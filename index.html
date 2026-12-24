@@ -41,6 +41,9 @@ main{flex:1;position:relative;overflow:hidden}
 #compassbtn.heading .arrow{color:#fff}
 #routeinfo{position:absolute;left:12px;right:12px;top:64px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:14px 16px;z-index:5;display:none;max-height:46%;overflow:auto}
 #routeinfo .close{position:absolute;right:8px;top:8px;border:none;background:none;font-size:20px;cursor:pointer;color:#666}
+#routeinfo .minbtn{position:absolute;right:40px;top:6px;border:none;background:none;font-size:20px;cursor:pointer;color:#666;padding:2px 8px}
+#routeinfo.minimized{max-height:none;padding:10px 16px}
+#routeinfo.minimized .route-body{display:none}
 .routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
@@ -659,7 +662,7 @@ function initMap(){
   });
 }
 // ---------- 経路案内（車／歩行） ----------
-let currentRoute=null;
+let currentRoute=null,routeMinimized=false;
 // 経路案内中は画面が自動で消えないようにする（Wake Lock API。対応ブラウザのみ）
 let wakeLock=null;
 async function acquireWakeLock(){
@@ -749,18 +752,29 @@ async function showRoute(m,s,profile){
   const gurl=`https://www.google.com/maps/dir/?api=1&origin=${pos.lat},${pos.lng}&destination=${s.latitude},${s.longitude}&travelmode=${gmode}`;
   const el=$("#routeinfo");
   el.innerHTML=`
+    <button class="minbtn" id="route-min" title="${routeMinimized?"大きくする":"小さくする"}">${routeMinimized?"⌄":"⌃"}</button>
     <button class="close" id="route-close">×</button>
     <b>${label}で ${MODES[m].label}${esc(stationLabel(m,s))} へ</b>
-    <div class="small">距離 ${fmtDist(route.distance)} ／ 所要時間 ${fmtDuration(route.duration)}（目安）<br>
-    ${wakeOk?"🔆 案内中は画面が自動で消えません":"※このブラウザでは画面の自動消灯を止められません"}</div>
+    <div class="small">距離 ${fmtDist(route.distance)} ／ 所要時間 ${fmtDuration(route.duration)}（目安）</div>
+    <div class="route-body">
+    <div class="small">${wakeOk?"🔆 案内中は画面が自動で消えません":"※このブラウザでは画面の自動消灯を止められません"}</div>
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
       <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">🧭 Googleマップで案内</a>
     </div>
-    ${steps?`<ol class="routesteps">${steps}</ol>`:""}`;
+    ${steps?`<ol class="routesteps">${steps}</ol>`:""}
+    </div>`;
+  el.classList.toggle("minimized",routeMinimized);
   el.style.display="block";
   $("#route-close").onclick=clearRoute;
+  $("#route-min").onclick=()=>{
+    routeMinimized=!routeMinimized;
+    el.classList.toggle("minimized",routeMinimized);
+    const b=$("#route-min");
+    b.textContent=routeMinimized?"⌄":"⌃";
+    b.title=routeMinimized?"大きくする":"小さくする";
+  };
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
   removeToast(activeToasts.get("route:loading"));
@@ -1640,6 +1654,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-route-minimize",date:"2026-12-25",title:"⌃ 経路案内の表示を小さくできるようになりました",
+   body:"経路案内カードの右上にある「⌃」を押すと、表示が小さくなって目的地・距離・所要時間だけになります。地図を広く見たいときにどうぞ。もう一度「⌄」を押すと元に戻ります。"},
   {id:"2026-12-25-wakelock",date:"2026-12-25",title:"🔆 経路案内中は画面が自動で消えなくなりました",
    body:"経路案内を表示している間は、スマホの画面が自動で消えないようになりました。案内カードの×で経路表示を閉じると、通常の自動消灯に戻ります。\n※対応ブラウザ（iOS 16.4以降のSafariなど）でのみ有効です。"},
   {id:"2026-12-25-route",date:"2026-12-25",title:"🧭 駅への経路案内（車／歩行）を追加しました",
