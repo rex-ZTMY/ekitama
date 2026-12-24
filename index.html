@@ -180,7 +180,9 @@ const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1",
   games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1",
   newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1",album:"stampquest.album.v1"};
-const FIRST_PT=50,REVISIT_PT=10,DAILY_PT=10;
+// 道の駅は鉄道駅より数が少なく密度も低いため、獲得ポイントを多めにする
+const PT={michi:{first:100,revisit:20},eki:{first:50,revisit:10}};
+const DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
 let visits={michi:{},eki:{}};
@@ -335,7 +337,7 @@ function awardPoints(m,s,first){
   // 各駅1日1回まで。翌日になれば再び獲得できる。
   const today=todayStr();
   if(points.log[m][s.id]===today)return 0;
-  const pt=first?FIRST_PT:REVISIT_PT;
+  const pt=first?PT[m].first:PT[m].revisit;
   points.log[m][s.id]=today;
   points[m]+=pt;points.earned[m]+=pt;
   savePoints();updateProgress();
@@ -573,7 +575,7 @@ function showDetail(m,s){
     <div class="small">${esc(s.prefecture)} ／ 緯度 ${s.latitude.toFixed(5)} 経度 ${s.longitude.toFixed(5)}<br>
     ${m==="eki"?(s.lines||[]).map(l=>esc(l[0])+" "+esc(l[1])).join("<br>")+"<br>":""}
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
-    ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${REVISIT_PT}pt`:`初訪問で +${FIRST_PT}pt`}</div>
+    ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${PT[m].revisit}pt`:`初訪問で +${PT[m].first}pt`}</div>
     <div>
       ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">スタンプ登録は、実際に現地へ行ってGPS判定で自動登録されます。</div>`}
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
@@ -1087,7 +1089,7 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
-    <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
+    <div class="small">駅を訪れるとポイントがもらえます（道の駅は初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt、鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt。再訪は各駅1日1回）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
   </div>
   ${pet.nameSet
     ?`<div class="card"><b>名前</b><div class="small" style="margin-top:6px">「${esc(pet.name)}」です。付けた名前は変更できません。アルバムにもこの名前で記録されます。</div></div>`
@@ -1177,7 +1179,7 @@ function renderGames(){
   <div id="game-area"></div>
   <div class="card"><b>🎮 ミニゲーム</b>
     <div class="small">お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて<b>1〜6ptの6段階</b>で、何回でも遊べます。<br>
-    ただし、おやつ（10pt）1個分でも数回は必要です。初訪問（+${FIRST_PT}pt）や再訪（+${REVISIT_PT}pt）のお出かけの方が、ずっと効率よく貯まります。<br>
+    ただし、おやつ（10pt）1個分でも数回は必要です。駅を訪れるお出かけ（道の駅は初訪問+${PT.michi.first}pt・再訪+${PT.michi.revisit}pt、鉄道駅は初訪問+${PT.eki.first}pt・再訪+${PT.eki.revisit}pt）の方が、ずっと効率よく貯まります。<br>
     現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt<br>
     🎁 デイリーボーナス（毎日、各+${DAILY_PT}pt）: ${dailyBonusDate===todayStr()?"本日分は受け取り済みです。明日また開くともらえます":"開くと自動でもらえます"}</div>
   </div>
@@ -1419,6 +1421,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-24-points",date:"2026-12-24",title:"🟠 道の駅の獲得ポイントを増やしました",
+   body:"道の駅は鉄道駅より数が少なく、密度も低いため、道の駅で獲得できるポイントを多めに調整しました。\n道の駅：初訪問 +100pt、再訪 +20pt（各駅1日1回）\n鉄道駅：初訪問 +50pt、再訪 +10pt（各駅1日1回、これまで通り）"},
   {id:"2026-12-24-naming",date:"2026-12-24",title:"✏️ 名前の付け方を変更しました",
    body:"名前を付けられるのは、たまごと出会ったときと、世代交代で新たにキャラを育て始めるときだけになりました。付けた名前は変更できません。\n名前を付けていないキャラは、育成タブに名前付けの欄が表示されます。\nアルバムには、プレイヤーが付けた名前が記録されます。"},
   {id:"2026-12-24-lifecycle",date:"2026-12-24",title:"🥚 キャラの世代交代・お見合い・アルバムを追加しました",
@@ -1514,7 +1518,7 @@ function importLegacy(silent){
 // ---------- 設定 ----------
 function radiusCard(){
   return `<div class="card"><b>登録半径：道の駅${REGISTER_RADIUS.michi}m／鉄道駅${REGISTER_RADIUS.eki}m（固定）</b>
-  <div class="small">現在地が登録半径内に入ると、未訪問の駅（鉄道駅は最寄りの1駅）を自動でスタンプ登録し、ポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。登録はGPS判定のみで、手動登録はできません。</div></div>`;
+  <div class="small">現在地が登録半径内に入ると、未訪問の駅（鉄道駅は最寄りの1駅）を自動でスタンプ登録し、ポイントがもらえます。道の駅は数が少なく密度も低いため多めで、初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt。鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt（再訪は各駅1日1回）。登録はGPS判定のみで、手動登録はできません。</div></div>`;
 }
 function renderSettings(){
   $("#settings").innerHTML=`
