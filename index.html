@@ -118,6 +118,12 @@ nav button{font-size:12px}
 .newsitem.unread{border-left:5px solid #7b1fa2}
 .newstag{display:inline-block;background:#c5221f;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
 .newsbody{white-space:pre-line;margin-top:8px}
+.childwrap{position:absolute;right:6px;bottom:0;width:34%;max-width:130px}
+.childwrap svg{width:100%;height:auto;display:block}
+.albumrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f3f4}
+.albumrow:last-child{border-bottom:none}
+.albumimg{flex:none;width:76px;background:linear-gradient(#e3f2fd,#e8f5e9);border-radius:12px}
+.albumimg svg{width:100%;height:auto;display:block}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
 </style>
 </head>
@@ -173,7 +179,7 @@ const MODES={
 const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points:"stampquest.points.v1",
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1",
   games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1",
-  newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1"};
+  newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1",album:"stampquest.album.v1"};
 const FIRST_PT=50,REVISIT_PT=10,DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
@@ -575,7 +581,9 @@ function showDetail(m,s){
     </div>`;
   sheet.style.display="block";
 }
+let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
+  if(name!=="news")prevView=name;
   if(name!=="game"&&typeof quitGame==="function")quitGame(true);
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
@@ -630,6 +638,8 @@ function renderBook(){
   $("#bvisited").onchange=e=>{bookVisitedOnly=e.target.checked;renderList()};
 }
 // ---------- キャラ育成 ----------
+// 5つの族 × 雌雄で見た目が分かれる。1族あたり たまご・幼体・子供・若者・大人1・大人2・大人3 の7種類。
+// 大人の姿（1〜3）は性格（使うポイントの比率）で決まる。Lv30で老体、Lv35の夜に老衰する。
 const STAGES=[
   {name:"たまご",minLevel:1},
   {name:"幼体",minLevel:2},
@@ -637,26 +647,56 @@ const STAGES=[
   {name:"若者",minLevel:10},
   {name:"大人",minLevel:17}
 ];
-function defaultPet(){
-  return {name:"たまちゃん",exp:0,hunger:80,mood:80,energy:80,sleeping:false,
-    spent:{michi:0,eki:0},bornAt:new Date().toISOString(),lastTick:Date.now(),payWith:"michi"};
+const TRIBES={
+  maru:{label:"まる族",body:"#ffb74d",belly:"#fff3e0",accent:"#e65100",rx:88,ry:94,desc:"まるい耳と大きなほっぺ"},
+  naga:{label:"なが族",body:"#a5d6a7",belly:"#e8f5e9",accent:"#2e7d32",rx:72,ry:104,desc:"長い耳と細長い体"},
+  toge:{label:"とげ族",body:"#ce93d8",belly:"#f3e5f5",accent:"#7b1fa2",rx:84,ry:92,desc:"頭のとげとぎざぎざ模様"},
+  hane:{label:"はね族",body:"#90caf9",belly:"#e3f2fd",accent:"#1565c0",rx:80,ry:94,desc:"小さな羽とくちばし"},
+  mizu:{label:"みず族",body:"#80deea",belly:"#e0f7fa",accent:"#00838f",rx:82,ry:98,desc:"頭のひれとしずく模様"}
+};
+const TRIBE_KEYS=Object.keys(TRIBES);
+const SEX_LABEL={male:"オス ♂",female:"メス ♀"};
+const randomTribe=()=>TRIBE_KEYS[Math.floor(Math.random()*TRIBE_KEYS.length)];
+const randomSex=()=>Math.random()<0.5?"male":"female";
+function addDaysStr(dateStr,days){
+  const d=new Date(dateStr+"T00:00:00");d.setDate(d.getDate()+days);return todayStr(d);
 }
-pet=Object.assign(defaultPet(),loadJSON(LS.pet,{}));
-pet.spent=Object.assign({michi:0,eki:0},pet.spent||{});
+function defaultPet(generation){
+  return {name:"たまちゃん",exp:0,hunger:80,mood:80,energy:80,sleeping:false,
+    spent:{michi:0,eki:0},bornAt:new Date().toISOString(),lastTick:Date.now(),payWith:"michi",
+    tribe:randomTribe(),sex:randomSex(),generation:generation||1,state:"alive",
+    partner:null,child:null,deathScheduled:null,matchDeclinedDate:"",matchNotifiedDate:"",endedAt:null};
+}
+pet=Object.assign(defaultPet(1),loadJSON(LS.pet,{}));
+function normalizePet(){
+  if(!TRIBES[pet.tribe])pet.tribe=randomTribe();
+  if(pet.sex!=="male"&&pet.sex!=="female")pet.sex=randomSex();
+  pet.generation=Math.max(1,+pet.generation||1);
+  if(!["alive","dead","empty"].includes(pet.state))pet.state="alive";
+  pet.spent=Object.assign({michi:0,eki:0},pet.spent||{});
+  if(pet.child&&!TRIBES[pet.child.tribe])pet.child=null;
+  if(pet.partner&&!TRIBES[pet.partner.tribe])pet.partner=null;
+}
+normalizePet();
 const savePet=()=>localStorage.setItem(LS.pet,JSON.stringify(pet));
+savePet(); // 族・性別などの移行結果を保存する
+let album=loadJSON(LS.album,[]);
+if(!Array.isArray(album))album=[];
+const saveAlbum=()=>localStorage.setItem(LS.album,JSON.stringify(album));
 // レベル: 累計経験値から算出（次のレベルまで 20+10*(Lv-1) exp）
 function levelFromExp(exp){
   let lv=1,need=20,rest=exp;
   while(rest>=need){rest-=need;lv++;need=20+10*(lv-1)}
   return {level:lv,into:rest,next:need};
 }
+function expForLevel(lv){let sum=0;for(let i=1;i<lv;i++)sum+=20+10*(i-1);return sum}
 function stageFromLevel(lv){
   let idx=0;
   STAGES.forEach((s,i)=>{if(lv>=s.minLevel)idx=i});
   return idx;
 }
 function personality(){
-  // 使ったポイントの比率で性格が決まる
+  // 使ったポイントの比率で性格が決まる（大人の姿1〜3に対応）
   const m=pet.spent.michi,e=pet.spent.eki,total=m+e;
   if(total<50)return {type:"balanced",label:"バランス型",desc:"まだ性格は定まっていません。道の駅と鉄道、どちらで育てるかで変わります。"};
   const ratio=m/total;
@@ -664,8 +704,20 @@ function personality(){
   if(ratio<=0.35)return {type:"eki",label:"速度・探索型",desc:"鉄道の風で育った、速く遠くへ行きたがる探索好きな性格。"};
   return {type:"balanced",label:"バランス型",desc:"道の駅と鉄道の両方で育った、バランスのよい性格。"};
 }
+function formFromPersonality(type){
+  if(type==="michi")return {num:1,label:"大人1（旅・グルメ型）"};
+  if(type==="eki")return {num:2,label:"大人2（速度・探索型）"};
+  return {num:3,label:"大人3（バランス型）"};
+}
+function stageLabelFor(level,persType,sex){
+  if(level>=30)return sex==="male"?"老体（じじ）":"老体（ばば）";
+  const stage=stageFromLevel(level);
+  if(stage===4)return formFromPersonality(persType).label;
+  return STAGES[stage].name;
+}
 function tickPet(now){
-  // 時間経過でパラメータが減る（死なない。下限あり）
+  // 時間経過でパラメータが減る（老衰以外では死なない。下限あり）
+  if(pet.state!=="alive")return;
   now=now||Date.now();
   const hours=Math.max(0,(now-(pet.lastTick||now))/3600000);
   if(hours<=0)return;
@@ -683,6 +735,7 @@ const PET_ACTIONS={
   trip:{label:"🧭 おでかけ",cost:30,desc:"機嫌 +20 / 経験値 +15 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 15}}
 };
 function petAction(key){
+  if(pet.state!=="alive")return;
   tickPet();
   const act=PET_ACTIONS[key];
   if(pet.sleeping){toast(`${pet.name}は寝ています。起こしてからにしましょう`,null,null,5000,"pet:sleeping");return}
@@ -691,118 +744,338 @@ function petAction(key){
     toast(`${MODES[cur].label}ポイントが足りません（${act.cost}pt必要）`,null,null,6000,"pet:nopoint");
     return;
   }
-  const beforeStage=stageFromLevel(levelFromExp(pet.exp).level);
+  const beforeLv=levelFromExp(pet.exp).level;
+  const beforeStage=stageFromLevel(beforeLv);
   points[cur]-=act.cost;pet.spent[cur]+=act.cost;
   const gained=act.apply();
   pet.exp+=gained;pet.lastTick=Date.now();
   savePoints();savePet();updateProgress();
   playPetChime();
   if(navigator.vibrate)try{navigator.vibrate([100,50,100])}catch(e){}
-  const afterStage=stageFromLevel(levelFromExp(pet.exp).level);
-  if(afterStage>beforeStage){
-    toast(`🌟 ${pet.name}が「${STAGES[afterStage].name}」に進化しました！`,null,null,10000,"pet:evolve:"+afterStage+":"+Date.now());
+  const afterLv=levelFromExp(pet.exp).level;
+  const afterStage=stageFromLevel(afterLv);
+  if(beforeLv<30&&afterLv>=30){
+    toast(`👴 ${pet.name}は老体になりました。お見合いはできなくなります`,null,null,10000,"pet:old:"+Date.now());
+    playNotes([523.25,659.25,783.99],0.18,0.24);
+  }else if(afterStage>beforeStage){
+    toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,null,null,10000,"pet:evolve:"+afterStage+":"+Date.now());
     playNotes([659.25,880,1046.5,1318.5],0.16,0.28);
   }else{
     toast(`${act.label} をあげました（経験値 +${gained}）`,null,null,4000,"pet:action:"+key+":"+Date.now());
   }
+  checkLifeEvents();
   renderPet();
 }
 function toggleSleep(){
+  if(pet.state!=="alive")return;
   tickPet();
   pet.sleeping=!pet.sleeping;pet.lastTick=Date.now();savePet();
   toast(pet.sleeping?`💤 ${pet.name}を寝かせました。元気度が回復します`:`☀️ ${pet.name}が起きました`,null,null,5000,"pet:sleep:"+Date.now());
   renderPet();
 }
-function petSVG(){
-  const lv=levelFromExp(pet.exp).level;
-  const stage=stageFromLevel(lv);
-  const pers=personality().type;
-  const body=pers==="michi"?"#ffb74d":pers==="eki"?"#81c784":"#ce93d8";
-  const belly=pers==="michi"?"#fff3e0":pers==="eki"?"#e8f5e9":"#f3e5f5";
-  const accent=pers==="michi"?"#e65100":pers==="eki"?"#0a7a42":"#7b1fa2";
-  const sleepy=pet.sleeping||pet.energy<25;
-  const happy=pet.mood>=60&&!sleepy;
-  const sad=pet.mood<30&&!sleepy;
-  // 段階ごとの大きさ
+// ---------- 見た目（族 × 雌雄 × 段階） ----------
+function petSVGFor(o){
+  const tribe=TRIBES[o.tribe]||TRIBES.maru,sex=o.sex==="female"?"female":"male";
+  const stage=o.stage,form=o.form||3,mood=o.mood||"normal";
+  const sleepy=mood==="sleepy",happy=mood==="happy",sad=mood==="sad";
+  if(stage===0){
+    // たまご: 族の色の模様＋雌雄で模様が違う（オス=青いギザギザ／メス=ピンクの水玉）
+    const sexPattern=sex==="male"
+      ?`<path d="M 92 210 l 20 -14 l 18 16 l 22 -16 l 18 16 l 20 -14 l 18 16" stroke="#1565c0" stroke-width="7" fill="none" stroke-linecap="round"/>`
+      :`<circle cx="104" cy="216" r="9" fill="#ec407a"/><circle cx="150" cy="228" r="9" fill="#ec407a"/><circle cx="196" cy="216" r="9" fill="#ec407a"/>`;
+    return `<svg viewBox="0 0 300 300" role="img" aria-label="たまご">
+      <ellipse cx="150" cy="268" rx="86" ry="14" fill="#000" opacity=".08"/>
+      <g class="bob">
+        <path d="M150 44 C 196 44 224 128 224 188 a 74 74 0 1 1 -148 0 C 76 128 104 44 150 44 Z" fill="#fff8e1" stroke="#e0c98a" stroke-width="4"/>
+        <circle cx="116" cy="138" r="19" fill="${tribe.body}"/>
+        <circle cx="184" cy="182" r="23" fill="${tribe.body}" opacity=".8"/>
+        <circle cx="152" cy="96" r="13" fill="${tribe.accent}"/>
+        ${sexPattern}
+      </g>
+      ${sleepy?'<text x="216" y="80" font-size="30">💤</text>':""}
+    </svg>`;
+  }
+  if(o.old){
+    // 老体は雌雄2種類（じじ／ばば）
+    const male=sex==="male";
+    return `<svg viewBox="0 0 300 300" role="img" aria-label="${male?"じじ":"ばば"}">
+      <ellipse cx="150" cy="272" rx="92" ry="14" fill="#000" opacity=".08"/>
+      <g class="bob">
+        ${male?`<path d="M 238 190 v 74 M 238 190 q 22 -4 18 16" stroke="#8d6e63" stroke-width="8" fill="none" stroke-linecap="round"/>`:""}
+        <ellipse cx="112" cy="262" rx="24" ry="11" fill="#757575"/><ellipse cx="188" cy="262" rx="24" ry="11" fill="#757575"/>
+        <ellipse cx="66" cy="196" rx="17" ry="30" fill="#bdbdbd" transform="rotate(24 66 196)"/>
+        <ellipse cx="234" cy="196" rx="17" ry="30" fill="#bdbdbd" transform="rotate(-24 234 196)"/>
+        <ellipse cx="150" cy="168" rx="84" ry="94" fill="#e0e0e0"/>
+        <ellipse cx="150" cy="206" rx="52" ry="54" fill="#f5f5f5"/>
+        ${male
+          ?`<path d="M 96 196 q 54 58 108 0 q -8 62 -54 62 q -46 0 -54 -62 Z" fill="#fafafa" stroke="#d6d6d6"/>`
+          :`<circle cx="150" cy="58" r="24" fill="#fafafa" stroke="#d6d6d6"/><path d="M 92 214 q 58 30 116 0 l -8 30 q -50 24 -100 0 Z" fill="#ba68c8"/>`}
+        <ellipse cx="98" cy="176" rx="13" ry="8" fill="#f8bbd0" opacity=".8"/><ellipse cx="202" cy="176" rx="13" ry="8" fill="#f8bbd0" opacity=".8"/>
+        ${sleepy
+          ?`<path d="M 103 150 q 13 9 26 0 M 171 150 q 13 9 26 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`
+          :`<circle cx="116" cy="150" r="8" fill="#333"/><circle cx="184" cy="150" r="8" fill="#333"/>`}
+        <circle cx="116" cy="150" r="24" fill="none" stroke="#616161" stroke-width="4"/>
+        <circle cx="184" cy="150" r="24" fill="none" stroke="#616161" stroke-width="4"/>
+        <path d="M 140 150 h 20" stroke="#616161" stroke-width="4"/>
+        ${male?"":`<path d="M 138 182 q 12 8 24 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+      </g>
+      ${sleepy?'<text x="222" y="70" font-size="32">💤</text>':""}
+    </svg>`;
+  }
   const scale=[0,0.62,0.78,0.92,1.05][stage];
   const eyeY=150,eyeDX=34;
   const eyes=sleepy
     ?`<path d="M ${150-eyeDX-13} ${eyeY} q 13 9 26 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>
       <path d="M ${150+eyeDX-13} ${eyeY} q 13 9 26 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`
     :`<circle cx="${150-eyeDX}" cy="${eyeY}" r="10" fill="#333"/><circle cx="${150+eyeDX}" cy="${eyeY}" r="10" fill="#333"/>
-      <circle cx="${150-eyeDX+3}" cy="${eyeY-3}" r="3.5" fill="#fff"/><circle cx="${150+eyeDX+3}" cy="${eyeY-3}" r="3.5" fill="#fff"/>`;
-  const mouth=sleepy?`<circle cx="150" cy="182" r="6" fill="none" stroke="#333" stroke-width="4"/>`
+      <circle cx="${150-eyeDX+3}" cy="${eyeY-3}" r="3.5" fill="#fff"/><circle cx="${150+eyeDX+3}" cy="${eyeY-3}" r="3.5" fill="#fff"/>
+      ${sex==="female"?`<path d="M ${150-eyeDX-12} ${eyeY-8} l -8 -6 M ${150+eyeDX+12} ${eyeY-8} l 8 -6" stroke="#333" stroke-width="4" stroke-linecap="round"/>`:""}
+      ${sex==="male"&&stage>=2?`<path d="M ${150-eyeDX-13} ${eyeY-20} h 26 M ${150+eyeDX-13} ${eyeY-20} h 26" stroke="#333" stroke-width="6" stroke-linecap="round"/>`:""}`;
+  const mouth=o.tribe==="hane"
+    ?`<path d="M 132 172 h 36 l -18 20 Z" fill="#fb8c00" stroke="#e65100" stroke-width="3"/>`
+    :sleepy?`<circle cx="150" cy="182" r="6" fill="none" stroke="#333" stroke-width="4"/>`
     :happy?`<path d="M 132 176 q 18 16 36 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`
     :sad?`<path d="M 134 188 q 16 -12 32 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`
     :`<path d="M 138 180 q 12 8 24 0" stroke="#333" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  const cheeks=`<ellipse cx="98" cy="176" rx="13" ry="8" fill="#f8bbd0" opacity=".85"/><ellipse cx="202" cy="176" rx="13" ry="8" fill="#f8bbd0" opacity=".85"/>`;
-  // 小物: 性格と段階で変わる
-  let accessory="";
-  if(stage>=2&&pers==="michi")accessory=`<g><ellipse cx="150" cy="62" rx="46" ry="24" fill="#fff" stroke="#ddd"/><rect x="112" y="62" width="76" height="20" rx="8" fill="#fff" stroke="#ddd"/></g>`; // コック帽
-  if(stage>=2&&pers==="eki")accessory=`<g><path d="M 104 84 a 52 40 0 0 1 92 0 z" fill="${accent}"/><rect x="96" y="80" width="108" height="12" rx="6" fill="${accent}"/><circle cx="150" cy="56" r="8" fill="#fff"/></g>`; // 車掌帽
-  if(stage>=2&&pers==="balanced")accessory=`<g><path d="M 150 44 q 6 -22 26 -26 q -2 22 -20 30 z" fill="#66bb6a"/><path d="M 150 44 q -4 -18 -20 -22 q 0 18 14 26 z" fill="#81c784"/></g>`; // 葉っぱ
-  if(stage>=3)accessory+=pers==="michi"
-    ?`<g transform="translate(228,196)"><rect x="-4" y="0" width="8" height="44" rx="4" fill="#bcaaa4"/><path d="M -12 -22 v 18 M 0 -24 v 20 M 12 -22 v 18 M -12 -4 h 24" stroke="#bcaaa4" stroke-width="6" fill="none" stroke-linecap="round"/></g>` // フォーク
-    :pers==="eki"
-    ?`<g><path d="M 96 214 q 54 26 108 0 l -6 22 q -48 20 -96 0 z" fill="#e53935"/><path d="M 196 228 l 26 34 l -16 8 l -22 -30 z" fill="#c62828"/></g>` // スカーフ
-    :`<g><circle cx="150" cy="222" r="12" fill="#fdd835" stroke="#f9a825" stroke-width="3"/></g>`; // 鈴
-  if(stage===0){
-    // たまご
-    return `<svg viewBox="0 0 300 300" role="img" aria-label="たまご">
-      <ellipse cx="150" cy="268" rx="86" ry="14" fill="#000" opacity=".08"/>
-      <g class="bob">
-        <path d="M150 44 C 196 44 224 128 224 188 a 74 74 0 1 1 -148 0 C 76 128 104 44 150 44 Z" fill="#fff8e1" stroke="#e0c98a" stroke-width="4"/>
-        <circle cx="118" cy="140" r="17" fill="${body}" opacity=".75"/>
-        <circle cx="182" cy="186" r="21" fill="${body}" opacity=".6"/>
-        <circle cx="150" cy="98" r="12" fill="${accent}" opacity=".55"/>
-        <path d="M 96 196 l 18 -12 l 16 14 l 20 -14 l 16 14 l 18 -12 l 20 14" stroke="#e0c98a" stroke-width="4" fill="none" stroke-linecap="round"/>
-      </g>
-      ${pet.sleeping?'<text x="216" y="80" font-size="30">💤</text>':""}
-    </svg>`;
+  const cheekR=o.tribe==="maru"?17:12;
+  const cheeks=`<ellipse cx="98" cy="176" rx="${cheekR}" ry="9" fill="#f8bbd0" opacity=".9"/><ellipse cx="202" cy="176" rx="${cheekR}" ry="9" fill="#f8bbd0" opacity=".9"/>`;
+  // 族の特徴（後ろ側）
+  let back="",front="";
+  if(o.tribe==="maru")back=`<circle cx="86" cy="92" r="24" fill="${tribe.body}"/><circle cx="214" cy="92" r="24" fill="${tribe.body}"/><circle cx="86" cy="92" r="11" fill="${tribe.belly}"/><circle cx="214" cy="92" r="11" fill="${tribe.belly}"/>`;
+  if(o.tribe==="naga")back=`<ellipse cx="104" cy="48" rx="17" ry="52" fill="${tribe.body}" transform="rotate(-12 104 48)"/><ellipse cx="196" cy="48" rx="17" ry="52" fill="${tribe.body}" transform="rotate(12 196 48)"/><ellipse cx="104" cy="52" rx="8" ry="36" fill="${tribe.belly}" transform="rotate(-12 104 52)"/><ellipse cx="196" cy="52" rx="8" ry="36" fill="${tribe.belly}" transform="rotate(12 196 52)"/>`;
+  if(o.tribe==="toge")back=`<path d="M 84 104 L 96 52 L 118 92 L 138 40 L 156 88 L 182 44 L 196 92 L 220 58 L 218 110 Q 150 76 84 104 Z" fill="${tribe.accent}"/>`;
+  if(o.tribe==="hane"&&stage>=2)back=`<ellipse cx="52" cy="188" rx="20" ry="44" fill="${tribe.accent}" opacity=".75" transform="rotate(28 52 188)"/><ellipse cx="248" cy="188" rx="20" ry="44" fill="${tribe.accent}" opacity=".75" transform="rotate(-28 248 188)"/>`;
+  if(o.tribe==="mizu")back=`<path d="M 150 30 q 30 34 0 62 q -30 -28 0 -62 Z" fill="${tribe.accent}"/>`;
+  if(o.tribe==="toge")front=`<path d="M 104 228 l 14 -12 l 14 12 l 14 -12 l 14 12 l 14 -12 l 14 12" stroke="${tribe.accent}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  if(o.tribe==="mizu")front=`<path d="M 118 214 q 12 14 0 24 q -12 -10 0 -24 Z M 182 214 q 12 14 0 24 q -12 -10 0 -24 Z" fill="${tribe.accent}" opacity=".8"/>`;
+  // 雌雄の印（メス=ピンクのリボン／オス=青い蝶ネクタイ）
+  const sexMark=sex==="female"
+    ?`<g transform="translate(206,84)"><path d="M 0 0 L -26 -14 L -24 14 Z M 0 0 L 26 -14 L 24 14 Z" fill="#ec407a"/><circle r="8" fill="#c2185b"/></g>`
+    :`<g transform="translate(150,226)"><path d="M 0 0 L -24 -12 L -24 12 Z M 0 0 L 24 -12 L 24 12 Z" fill="#1565c0"/><circle r="7" fill="#0d47a1"/></g>`;
+  // 大人の姿1〜3の小物（若者は小さめに先取り）
+  let formItem="";
+  if(stage>=3){
+    if(form===1)formItem=`<g><ellipse cx="150" cy="62" rx="46" ry="24" fill="#fff" stroke="#ddd"/><rect x="112" y="62" width="76" height="20" rx="8" fill="#fff" stroke="#ddd"/></g>`
+      +(stage>=4?`<g transform="translate(232,196)"><rect x="-4" y="0" width="8" height="44" rx="4" fill="#bcaaa4"/><path d="M -12 -22 v 18 M 0 -24 v 20 M 12 -22 v 18 M -12 -4 h 24" stroke="#bcaaa4" stroke-width="6" fill="none" stroke-linecap="round"/></g>`:"");
+    if(form===2)formItem=`<g><path d="M 104 84 a 52 40 0 0 1 92 0 z" fill="#0a7a42"/><rect x="96" y="80" width="108" height="12" rx="6" fill="#0a7a42"/><circle cx="150" cy="56" r="8" fill="#fff"/></g>`
+      +(stage>=4?`<g><path d="M 96 214 q 54 26 108 0 l -6 22 q -48 20 -96 0 z" fill="#e53935"/><path d="M 196 228 l 26 34 l -16 8 l -22 -30 z" fill="#c62828"/></g>`:"");
+    if(form===3)formItem=`<g><path d="M 150 44 q 6 -22 26 -26 q -2 22 -20 30 z" fill="#66bb6a"/><path d="M 150 44 q -4 -18 -20 -22 q 0 18 14 26 z" fill="#81c784"/></g>`
+      +(stage>=4?`<g><circle cx="150" cy="246" r="12" fill="#fdd835" stroke="#f9a825" stroke-width="3"/></g>`:"");
   }
-  const feet=stage>=2?`<ellipse cx="112" cy="262" rx="24" ry="11" fill="${accent}"/><ellipse cx="188" cy="262" rx="24" ry="11" fill="${accent}"/>`:"";
-  const arms=stage>=2?`<ellipse cx="66" cy="196" rx="17" ry="30" fill="${body}" transform="rotate(24 66 196)"/><ellipse cx="234" cy="196" rx="17" ry="30" fill="${body}" transform="rotate(-24 234 196)"/>`:"";
-  const tail=stage>=3?`<path d="M 224 238 q 44 4 40 -34 q 26 34 -8 52 z" fill="${accent}" opacity=".8"/>`:"";
-  const ears=stage>=1?`<path d="M 96 84 l -14 -34 l 40 16 z" fill="${body}"/><path d="M 204 84 l 14 -34 l -40 16 z" fill="${body}"/>`:"";
-  return `<svg viewBox="0 0 300 300" role="img" aria-label="${esc(pet.name)}">
+  const feet=stage>=2?`<ellipse cx="112" cy="262" rx="24" ry="11" fill="${tribe.accent}"/><ellipse cx="188" cy="262" rx="24" ry="11" fill="${tribe.accent}"/>`:"";
+  const arms=stage>=2&&o.tribe!=="hane"?`<ellipse cx="66" cy="196" rx="17" ry="30" fill="${tribe.body}" transform="rotate(24 66 196)"/><ellipse cx="234" cy="196" rx="17" ry="30" fill="${tribe.body}" transform="rotate(-24 234 196)"/>`:"";
+  const tail=stage>=3?`<path d="M 224 238 q 44 4 40 -34 q 26 34 -8 52 z" fill="${tribe.accent}" opacity=".8"/>`:"";
+  return `<svg viewBox="0 0 300 300" role="img" aria-label="${TRIBES[o.tribe].label}">
     <ellipse cx="150" cy="272" rx="92" ry="14" fill="#000" opacity=".08"/>
     <g class="bob" transform="translate(150 268) scale(${scale}) translate(-150 -268)">
-      ${tail}${feet}${arms}${ears}
-      <ellipse cx="150" cy="168" rx="86" ry="96" fill="${body}"/>
-      <ellipse cx="150" cy="206" rx="52" ry="54" fill="${belly}"/>
-      ${cheeks}${eyes}${mouth}${accessory}
+      ${tail}${back}${feet}${arms}
+      <ellipse cx="150" cy="168" rx="${tribe.rx}" ry="${tribe.ry}" fill="${tribe.body}"/>
+      <ellipse cx="150" cy="206" rx="52" ry="54" fill="${tribe.belly}"/>
+      ${front}${cheeks}${eyes}${mouth}${formItem}${sexMark}
     </g>
-    ${pet.sleeping?'<text x="222" y="70" font-size="32">💤</text>':""}
-    ${pet.hunger<25&&!pet.sleeping?'<text x="30" y="70" font-size="28">🍽️</text>':""}
+    ${sleepy?'<text x="222" y="70" font-size="32">💤</text>':""}
+    ${mood==="hungry"?'<text x="30" y="70" font-size="28">🍽️</text>':""}
   </svg>`;
+}
+function petMood(){
+  if(pet.sleeping||pet.energy<25)return "sleepy";
+  if(pet.hunger<25)return "hungry";
+  if(pet.mood>=60)return "happy";
+  if(pet.mood<30)return "sad";
+  return "normal";
+}
+function petSVG(){
+  const lv=levelFromExp(pet.exp).level;
+  return petSVGFor({tribe:pet.tribe,sex:pet.sex,stage:stageFromLevel(lv),
+    form:formFromPersonality(personality().type).num,old:lv>=30,mood:petMood()});
 }
 function statBar(label,cls,val){
   return `<div class="statrow"><span class="lab">${label}</span><span class="bar ${cls}"><i style="width:${Math.round(val)}%"></i></span><span class="val">${Math.round(val)}</span></div>`;
 }
+// ---------- 世代交代・お見合い・お別れ・アルバム ----------
+function archivePet(outcome){
+  const lv=levelFromExp(pet.exp).level,pers=personality();
+  album.push({
+    id:Date.now()+"-"+pet.generation,generation:pet.generation,name:pet.name,
+    tribe:pet.tribe,sex:pet.sex,level:lv,stage:stageFromLevel(lv),
+    form:formFromPersonality(pers.type).num,old:lv>=30,
+    stageLabel:stageLabelFor(lv,pers.type,pet.sex),
+    bornAt:pet.bornAt,endedAt:new Date().toISOString(),outcome,
+    partnerTribe:pet.partner?pet.partner.tribe:null,
+    childTribe:pet.child?pet.child.tribe:null
+  });
+  saveAlbum();
+}
+function startNewEgg(){
+  pet=defaultPet(1);
+  savePet();
+  toast(`🥚 第1世代のたまご（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）の育成を始めました`,null,null,8000,"pet:newegg:"+Date.now());
+  playNotes([659.25,880,1046.5],0.15,0.24);
+  renderPet();
+}
+function farewell(){
+  if(pet.state!=="alive")return;
+  if(!confirm(`${pet.name}とお別れしますか？\n育てていたキャラは旅立ち、部屋が空っぽになります。アルバムには記録が残ります。`))return;
+  archivePet("お別れ");
+  pet.state="empty";pet.endedAt=new Date().toISOString();pet.child=null;pet.partner=null;
+  savePet();
+  toast(`👋 ${pet.name}は旅立ちました。部屋が空っぽになりました`,null,null,8000,"pet:farewell:"+Date.now());
+  renderPet();
+}
+function matchmakingEligible(){
+  if(pet.state!=="alive"||pet.child)return false;
+  const lv=levelFromExp(pet.exp).level;
+  return lv>=20&&lv<30;
+}
+function acceptMatchmaking(){
+  if(!matchmakingEligible())return;
+  const partner={tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
+  // 子供の族は8割でお見合い相手の族、2割で自分の族
+  const childTribe=Math.random()<0.8?partner.tribe:pet.tribe;
+  const today=todayStr();
+  pet.partner=partner;
+  pet.child={tribe:childTribe,sex:randomSex(),bornDate:today,handoverDate:addDaysStr(today,2)};
+  savePet();
+  toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました。${pet.child.handoverDate.replace(/-/g,"/")}の朝に子供へバトンタッチします`,null,null,12000,"pet:marriage:"+Date.now());
+  playNotes([659.25,880,1046.5,1318.5],0.16,0.28);
+  renderPet();
+}
+function declineMatchmaking(){
+  pet.matchDeclinedDate=todayStr();savePet();
+  toast("💌 今日のお見合いは見送りました。明日また案内が来ます",null,null,6000,"pet:match-decline:"+Date.now());
+  renderPet();
+}
+let lifeChecking=false;
+function checkLifeEvents(){
+  if(lifeChecking||pet.state!=="alive")return;
+  lifeChecking=true;
+  try{
+    const today=todayStr(),lv=levelFromExp(pet.exp).level;
+    // 子供へのバトンタッチ（生まれて2日目の夜に旅立ち、翌朝交代）
+    if(pet.child&&today>=pet.child.handoverDate){
+      const child=pet.child,parentName=pet.name,gen=pet.generation,payWith=pet.payWith;
+      archivePet("子供へバトンタッチ");
+      pet=defaultPet(gen+1);
+      pet.name=parentName;pet.payWith=payWith;
+      pet.tribe=child.tribe;pet.sex=child.sex;
+      pet.exp=expForLevel(2); // 幼体からスタート
+      savePet();
+      toast(`🌅 ${parentName}はこっそり旅立ち、第${pet.generation}世代の子供（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）にバトンタッチしました`,null,null,12000,"pet:handover:"+Date.now());
+      playNotes([523.25,659.25,880,1046.5],0.16,0.26);
+      return;
+    }
+    // 老衰（Lv35になった日の夜を迎えると死亡。それ以外では死なない）
+    if(lv>=35){
+      if(!pet.deathScheduled){pet.deathScheduled=addDaysStr(today,1);savePet()}
+      else if(today>=pet.deathScheduled){
+        archivePet("老衰");
+        pet.state="dead";pet.endedAt=new Date().toISOString();
+        savePet();
+        toast(`🪦 ${pet.name}は老衰のため旅立ちました`,null,null,12000,"pet:death:"+Date.now());
+        playNotes([392,330,262],0.3,0.2);
+        return;
+      }
+    }
+    // お見合いの案内（Lv20〜29、1日1回）
+    if(matchmakingEligible()&&pet.matchDeclinedDate!==today&&pet.matchNotifiedDate!==today){
+      pet.matchNotifiedDate=today;savePet();
+      setTimeout(()=>toast("💌 お見合いの案内が届いています","育成タブへ",()=>switchView("pet"),10000,"pet:match:"+today),800);
+    }
+  }finally{lifeChecking=false}
+}
+function albumCard(){
+  if(!album.length)return `<div class="card"><b>📖 アルバム</b><div class="small">まだ記録がありません。世代交代・お別れ・老衰のときに、ここへ記録が残ります。</div></div>`;
+  const rows=album.slice().reverse().map(a=>`
+    <div class="albumrow">
+      <div class="albumimg">${petSVGFor({tribe:a.tribe,sex:a.sex,stage:a.stage,form:a.form,old:a.old,mood:"happy"})}</div>
+      <div>
+        <b>第${a.generation}世代 ${esc(a.name)}</b>
+        <div class="small">${TRIBES[a.tribe]?TRIBES[a.tribe].label:""}・${SEX_LABEL[a.sex]||""} ／ Lv.${a.level} ${esc(a.stageLabel||"")}<br>
+        ${a.bornAt?new Date(a.bornAt).toLocaleDateString("ja-JP"):""} 〜 ${a.endedAt?new Date(a.endedAt).toLocaleDateString("ja-JP"):""} ／ ${esc(a.outcome||"")}
+        ${a.partnerTribe?`<br>お相手: ${TRIBES[a.partnerTribe].label}`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}</div>
+      </div>
+    </div>`).join("");
+  return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${rows}</div>`;
+}
 function renderPet(){
+  checkLifeEvents();
   tickPet();
-  const lvInfo=levelFromExp(pet.exp),stage=stageFromLevel(lvInfo.level),pers=personality();
   const el=$("#pet");
+  if(pet.state==="empty"){
+    el.innerHTML=`
+    <div class="card" style="text-align:center">
+      <div style="font-size:64px">🏠</div>
+      <b style="font-size:18px">部屋は空っぽです</b>
+      <div class="small">新たなキャラを育てますか？選ぶと第1世代のたまご（族と性別はランダム）からスタートします。</div>
+      <button class="btn" id="pet-newegg" style="margin-top:12px">🥚 新たなたまごを育てる</button>
+    </div>
+    ${albumCard()}`;
+    $("#pet-newegg").onclick=startNewEgg;
+    return;
+  }
+  if(pet.state==="dead"){
+    el.innerHTML=`
+    <div class="card" style="text-align:center">
+      <div style="font-size:72px">🪦</div>
+      <b style="font-size:18px">第${pet.generation}世代 ${esc(pet.name)}</b>
+      <div class="small">${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]} ／ Lv.${levelFromExp(pet.exp).level}<br>
+      ${pet.bornAt?new Date(pet.bornAt).toLocaleDateString("ja-JP"):""} 〜 ${pet.endedAt?new Date(pet.endedAt).toLocaleDateString("ja-JP"):""}<br>
+      老衰のため旅立ちました。</div>
+      <div class="small" style="margin-top:8px">新たなたまごを育てますか？選ぶと第1世代としてスタートします。</div>
+      <button class="btn" id="pet-newegg" style="margin-top:12px">🥚 新たなたまごを育てる</button>
+    </div>
+    ${albumCard()}`;
+    $("#pet-newegg").onclick=startNewEgg;
+    return;
+  }
+  const lvInfo=levelFromExp(pet.exp),stage=stageFromLevel(lvInfo.level),pers=personality();
+  const tribe=TRIBES[pet.tribe];
+  const childHTML=pet.child?`<div class="childwrap" title="子供">${petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:"happy"})}</div>`:"";
+  const nextInfo=lvInfo.level>=35
+    ?`<br>Lv.35になりました。今夜、老衰のため旅立ちます`
+    :lvInfo.level>=30
+    ?`<br>老体です。お見合いはできません（Lv.35の夜に老衰します）`
+    :stage<STAGES.length-1
+    ?`<br>次の進化「${STAGES[stage+1].name}」は Lv.${STAGES[stage+1].minLevel} から`
+    :lvInfo.level<20
+    ?`<br>Lv.20になると、1日1回お見合いの案内が来ます`
+    :`<br>Lv.30で老体になり、お見合いができなくなります`;
+  const matchBanner=matchmakingEligible()&&pet.matchDeclinedDate!==todayStr()?`
+  <div class="card" style="border:2px solid #ec407a">
+    <b>💌 お見合いの案内が届いています</b>
+    <div class="small">お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチします。</div>
+    <div style="margin-top:10px">
+      <button class="btn" id="pet-match" style="background:#ec407a">💒 お見合いする</button>
+      <button class="btn gray" id="pet-match-decline">今日はやめておく</button>
+    </div>
+  </div>`:"";
+  const familyCard=pet.child?`
+  <div class="card"><b>👨‍👩‍👧 家族</b>
+    <div class="small">お相手: ${TRIBES[pet.partner.tribe].label}・${SEX_LABEL[pet.partner.sex]}<br>
+    子供: ${TRIBES[pet.child.tribe].label}・${SEX_LABEL[pet.child.sex]}（幼体）<br>
+    ${pet.child.handoverDate.replace(/-/g,"/")}の朝、子供へバトンタッチして第${pet.generation+1}世代の育成が始まります。</div>
+  </div>`:"";
   el.innerHTML=`
+  ${matchBanner}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b style="font-size:18px">${esc(pet.name)}</b>
-      <span class="small">Lv.${lvInfo.level} ／ ${STAGES[stage].name} ／ ${pers.label}</span>
+      <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)} ／ ${pers.label}</span>
     </div>
-    <div class="petstage">${petSVG()}</div>
-    <div class="small" style="text-align:center">${pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}</div>
+    <div class="petstage">${petSVG()}${childHTML}</div>
+    <div class="small" style="text-align:center">${pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
       ${statBar("😊 機嫌","mood",pet.mood)}
       ${statBar("⚡ 元気度","energy",pet.energy)}
       <div class="statrow"><span class="lab">⭐ 経験値</span><span class="bar exp"><i style="width:${Math.round(lvInfo.into/lvInfo.next*100)}%"></i></span><span class="val">${lvInfo.into}/${lvInfo.next}</span></div>
     </div>
-    <div class="small">${pers.desc}<br>
-    使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt
-    ${stage<STAGES.length-1?`<br>次の進化「${STAGES[stage+1].name}」は Lv.${STAGES[stage+1].minLevel} から`:"<br>最終形態です"}</div>
+    <div class="small">${tribe.label}：${tribe.desc}。${pers.desc}<br>
+    使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt${nextInfo}</div>
   </div>
+  ${familyCard}
   <div class="card"><b>お世話する</b>
-    <div class="small">使うポイントを選んでください。道の駅ポイントで育てると旅・グルメ型に、鉄道ポイントで育てると速度・探索型に育ちます。</div>
+    <div class="small">使うポイントを選んでください。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。</div>
     <div class="segstatic" id="payseg" style="margin-top:10px">
       <button data-cur="michi" class="${pet.payWith==="michi"?"active-michi":""}">🟠 道の駅 ${points.michi}pt</button>
       <button data-cur="eki" class="${pet.payWith==="eki"?"active-eki":""}">🟢 鉄道 ${points.eki}pt</button>
@@ -811,15 +1084,23 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
-    <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。満腹度・機嫌・元気度は時間とともに少しずつ減りますが、放置しても死ぬことはありません。</div>
+    <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
   </div>
   <div class="card"><b>名前</b><div style="margin-top:8px">
     <input id="petname" maxlength="12" value="${esc(pet.name)}">
     <button class="btn gray" id="pet-rename">名前を変える</button>
-  </div></div>`;
+  </div></div>
+  ${albumCard()}
+  <div class="card"><b>お別れ</b>
+    <div class="small">お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。</div>
+    <button class="btn gray" id="pet-farewell" style="margin-top:10px">👋 お別れする</button>
+  </div>`;
   document.querySelectorAll("#payseg button").forEach(b=>b.onclick=()=>{pet.payWith=b.dataset.cur;savePet();renderPet()});
   document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>petAction(b.dataset.action));
   $("#pet-sleep").onclick=toggleSleep;
+  $("#pet-farewell").onclick=farewell;
+  const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
+  const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
   $("#pet-rename").onclick=()=>{
     const v=$("#petname").value.trim();
     if(!v){toast("名前を入力してください",null,null,5000,"pet:name");return}
@@ -827,7 +1108,7 @@ function renderPet(){
     toast(`名前を「${v}」にしました`,null,null,5000,"pet:name-ok");
   };
 }
-setInterval(()=>{tickPet();claimDailyBonus(true);if($("#view-pet").classList.contains("active"))renderPet()},60000);
+setInterval(()=>{tickPet();claimDailyBonus(true);checkLifeEvents();if($("#view-pet").classList.contains("active"))renderPet()},60000);
 // ---------- ミニゲーム ----------
 // お出かけ（初訪問+50pt／再訪+10pt）が主役になるよう、ミニゲームは1回1〜6ptの6段階。
 // 何回でも遊べるが、数回では微々たるポイントしか貯まらない設計。
@@ -1128,6 +1409,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-24-lifecycle",date:"2026-12-24",title:"🥚 キャラの世代交代・お見合い・アルバムを追加しました",
+   body:"キャラの見た目が大きく増えました。5つの族（まる族・なが族・とげ族・はね族・みず族）×雌雄で、たまご・幼体・子供・若者・大人1・大人2・大人3の70種類です。たまごから生まれる族と性別はランダムです。\nLv.20になると1日1回お見合いの案内が来ます。お見合いすると結婚して幼体が一緒についてきて、生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチします（子供の族は8割の確率でお相手の族）。\nLv.30で老体（じじ／ばば）になりお見合いはできなくなり、Lv.35の夜に老衰します。お墓が出て、新たなたまごを育てるか選べます。老衰以外では死にません。\nお別れもできるようになりました。何世代目かは育成タブで確認でき、今まで育てたキャラはアルバムで見返せます。\nあわせて、📬ボタンをもう一度押すとメールボックスが閉じるようになりました。"},
   {id:"2026-12-24-mailbox",date:"2026-12-24",title:"📬 お知らせ（メールボックス）を追加しました",
    body:"画面右上の📬ボタンから、更新内容のお知らせを見られるようになりました。\n未読のお知らせがあると、赤いバッジで件数が表示されます。お知らせをタップすると内容が開き、既読になります。\n今後の更新内容も、ここでお知らせします。"},
   {id:"2026-12-24-daily",date:"2026-12-24",title:"🎁 デイリーボーナスを追加しました",
@@ -1187,7 +1470,11 @@ function notifyUnreadNews(){
   localStorage.setItem(LS.newsNotified,unread[0].id);
   setTimeout(()=>toast(`📬 新しいお知らせが${unread.length}件あります`,"開く",()=>switchView("news"),10000,"info:news:"+unread[0].id),2200);
 }
-$("#mailbtn").onclick=()=>switchView("news");
+$("#mailbtn").onclick=()=>{
+  // もう一度押すと閉じて、元の画面に戻る
+  if($("#view-news").classList.contains("active"))switchView(prevView||"map");
+  else switchView("news");
+};
 updateMailBadge();
 // ---------- 既存アプリからの記録取り込み ----------
 function importLegacy(silent){
@@ -1270,7 +1557,7 @@ function renderSettings(){
   $("#s-locate").onclick=()=>{switchView("map");startWatch();if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14})};
   $("#s-import-legacy").onclick=()=>importLegacy(false);
   $("#s-export").onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,daily:dailyBonusDate,newsRead:[...newsRead],exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,daily:dailyBonusDate,newsRead:[...newsRead],album,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ekitama-backup.json";a.click();URL.revokeObjectURL(a.href);
   };
   $("#s-import").onchange=e=>{
@@ -1306,10 +1593,16 @@ function renderSettings(){
         }
         saveGameStats();renderGames();
       }
-      if(d.pet&&typeof d.pet==="object"&&typeof d.pet.exp==="number"&&d.pet.exp>pet.exp){
-        pet=Object.assign(defaultPet(),d.pet);
-        pet.spent=Object.assign({michi:0,eki:0},pet.spent||{});
-        pet.lastTick=Date.now();savePet();
+      if(Array.isArray(d.album)){
+        const ids=new Set(album.map(a=>a.id));
+        d.album.forEach(a=>{if(a&&typeof a==="object"&&a.id&&!ids.has(a.id))album.push(a)});
+        saveAlbum();
+      }
+      if(d.pet&&typeof d.pet==="object"&&typeof d.pet.exp==="number"
+        &&(pet.state!=="alive"||d.pet.exp>pet.exp||(+d.pet.generation||1)>pet.generation)){
+        pet=Object.assign(defaultPet(1),d.pet);
+        normalizePet();
+        pet.lastTick=Date.now();savePet();renderPet();
       }
       saveVisits();savePoints();refreshPins();renderBook();
       toast(`バックアップを読み込みました（新規${added}駅）`,null,null,6000,"info:import");
@@ -1343,6 +1636,7 @@ async function boot(){
   byId.eki=new Map(stations.eki.map(s=>[s.id,s]));
   tickPet();
   claimDailyBonus(true);
+  checkLifeEvents();
   // 初回起動時に既存2アプリの記録を自動取り込み
   if(!localStorage.getItem(LS.imported)){
     const added=importLegacy(true);
