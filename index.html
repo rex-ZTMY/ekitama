@@ -169,6 +169,14 @@ nav button{font-size:12px}
 @keyframes playjump{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-22px) rotate(-4deg)}70%{transform:translateY(0) rotate(4deg)}}
 .petstage.give-recover svg{animation:glowup 1.6s ease-in-out}
 @keyframes glowup{0%,100%{filter:none;transform:scale(1)}50%{filter:brightness(1.18) saturate(1.3);transform:scale(1.06)}}
+.helpbtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid #90a4ae;background:#eceff1;color:#37474f;font-size:13px;font-weight:800;cursor:pointer;vertical-align:middle;margin-left:6px;padding:0;line-height:1}
+.helpbtn:active{background:#cfd8dc}
+#helpmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+#helpmodal.open{display:flex}
+.helpbox{background:#fff;border-radius:16px;max-width:480px;width:100%;max-height:80vh;overflow:auto;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.helpbox h3{margin:0 0 10px;font-size:16px}
+.helpbox .helpbody{font-size:14px;line-height:1.75;white-space:pre-wrap;color:#263238}
+.helpbox .btn{width:100%;margin-top:14px}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
 </style>
 </head>
@@ -205,6 +213,11 @@ nav button{font-size:12px}
   <section id="view-settings" class="view"><div class="scroll" id="settings"></div></section>
   <div id="sheet"></div>
   <div id="toasts"></div>
+  <div id="helpmodal"><div class="helpbox">
+    <h3 id="helptitle"></h3>
+    <div class="helpbody" id="helpbody"></div>
+    <button class="btn" id="helpclose">閉じる</button>
+  </div></div>
 </main>
 <nav>
   <button data-view="map" class="active">🗺 地図</button>
@@ -220,6 +233,39 @@ nav button{font-size:12px}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ---------- 説明（？ボタン） ----------
+const HELP={
+  stamp:{title:"スタンプ登録とポイント",body:"現在地が登録半径内（道の駅300m・鉄道駅200m）に入ると「スタンプを押す」ボタンが押せるようになり、押すと未訪問の駅（鉄道駅は最寄りの1駅）がスタンプ登録され、ポイントがもらえます。範囲外では押しても登録できません。\n\nポイントは道の駅が初訪問+100pt・再訪+40pt、鉄道駅が初訪問+50pt・再訪+20ptです（再訪は各駅1日1回）。道の駅は数が少なく密度も低いため多めになっています。登録はGPS判定で範囲内にいる場合のみ可能で、登録の取り消しはできません。"},
+  notify:{title:"通知について",body:"未登録の駅が通知距離内に入ると、ポップ・通知音・バイブレーションでお知らせします（同じ駅は10分に1回まで。登録済みの駅では通知しません）。\n\n登録通知は、「スタンプを押す」で登録されたときに音・バイブレーション・スマホ通知でお知らせします。登録範囲内に入ると、押せる状態になったこともお知らせします。\n\nアプリを開いている間（画面表示中）のみ動作し、アプリを閉じた状態では通知できません。音・バイブレーション・スマホ通知の可否は端末やブラウザによります（iPhoneのスマホ通知は、ホーム画面に追加した場合のみ使えます）。"},
+  location:{title:"位置情報について",body:"位置情報を許可すると、開いたときに現在地周辺を表示し、登録範囲内で「スタンプを押す」を押して登録・ポイント獲得ができます。\n\n許可しない場合も地図・一覧・育成は使えますが、スタンプ登録はできません。"},
+  legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
+  backup:{title:"記録のバックアップ",body:"スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。\n\n移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。"},
+  license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
+  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌・元気度は100から24時間で0になる速さで減ります（寝ている間の元気度は回復）。どれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。"},
+  health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
+  match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内はLv.20〜29の間、1日1回来ます。"},
+  name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
+  farewell:{title:"お別れについて",body:"お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。"},
+  album:{title:"アルバムについて",body:"今まで育てたキャラの記録です。世代交代・お別れ・老衰・病気のときに、名前や族、レベル、結末などがここへ記録されます。"},
+  market:{title:"えきたまマーケット",body:"お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30）。\n\n買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。特効薬は重病を治します。\n\n好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。"},
+  games:{title:"ミニゲームについて",body:"お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて2〜8ptの6段階で、何回でも遊べます。\n\nあわせて、えきたまマーケットで使えるお金（コイン🪙）も1回🪙5〜30貯まります。駅巡りの方が効率よく貯まるので、お出かけと組み合わせて遊んでください。"},
+  "game-catch":{title:"🧺 おみやげキャッチ",body:"30秒間、屋台に現れる特産品をタップ！通常+1点、⭐は+3点、🪨は-2点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-stop":{title:"🚃 ぴったり停車チャレンジ",body:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-spot":{title:"🔍 ちがいさがし",body:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  belongings:{title:"もちものについて",body:"マーケットで買った食べ物・回復アイテム・おもちゃです。食べ物と回復アイテムは使うと消費され、おもちゃは使っても消えません。\n\nおもちゃの経験値は各おもちゃ1日1回までです（機嫌は毎回上がります）。大好きな族のものはボーナスが付きます。"}
+};
+function helpBtn(key){return `<button class="helpbtn" data-help="${key}" aria-label="説明を見る">?</button>`}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-help]");
+  if(b&&HELP[b.dataset.help]){
+    $("#helptitle").textContent=HELP[b.dataset.help].title;
+    $("#helpbody").textContent=HELP[b.dataset.help].body;
+    $("#helpmodal").classList.add("open");
+    return;
+  }
+  if(e.target.id==="helpclose"||e.target.id==="helpmodal")$("#helpmodal").classList.remove("open");
+});
 const MODES={
   michi:{label:"道の駅",unit:"駅",color:"#f57c00",light:"#ffb74d",emoji:"🟠",data:"data/michinoeki.json",
     notifyOptions:[500,1000,2000],legacyVisits:"michinoeki.visits.v1"},
@@ -1825,7 +1871,7 @@ function checkLifeEvents(){
   }finally{lifeChecking=false}
 }
 function albumCard(){
-  if(!album.length)return `<div class="card"><b>📖 アルバム</b><div class="small">まだ記録がありません。世代交代・お別れ・老衰のときに、ここへ記録が残ります。</div></div>`;
+  if(!album.length)return `<div class="card"><b>📖 アルバム</b>${helpBtn("album")}<div class="small">まだ記録がありません。</div></div>`;
   const rows=album.slice().reverse().map(a=>`
     <div class="albumrow">
       <div class="albumimg">${petSVGFor({tribe:a.tribe,sex:a.sex,stage:a.stage,form:a.form,old:a.old,mood:"happy"})}</div>
@@ -1836,7 +1882,7 @@ function albumCard(){
         ${a.partnerTribe?`<br>お相手: ${TRIBES[a.partnerTribe].label}`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}</div>
       </div>
     </div>`).join("");
-  return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${rows}</div>`;
+  return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${helpBtn("album")}${rows}</div>`;
 }
 function renderPet(){
   checkLifeEvents();
@@ -1883,8 +1929,7 @@ function renderPet(){
     :`<br>Lv.30で老体になり、お見合いができなくなります`;
   const matchBanner=matchmakingEligible()&&pet.matchDeclinedDate!==todayStr()?`
   <div class="card" style="border:2px solid #ec407a">
-    <b>💌 お見合いの案内が届いています</b>
-    <div class="small">お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチします。</div>
+    <b>💌 お見合いの案内が届いています</b>${helpBtn("match")}
     <div style="margin-top:10px">
       <button class="btn" id="pet-match" style="background:#ec407a">💒 お見合いする</button>
       <button class="btn gray" id="pet-match-decline">今日はやめておく</button>
@@ -1894,17 +1939,17 @@ function renderPet(){
   const zeroStats=STAT_KEYS.filter(k=>pet[k]<=0).map(k=>STAT_LABEL[k]).join("・");
   const healthBanner=pet.sickStage===1?`
   <div class="card" style="border:2px solid #fb8c00">
-    <b>🎈 ${esc(pet.name)}が膨れてきました</b>
-    <div class="small">${zeroStats}が0のまま1時間以上たっています。このまま3時間たつと病気になります。お世話やもちもので回復させましょう。</div>
+    <b>🎈 ${esc(pet.name)}が膨れてきました</b>${helpBtn("health")}
+    <div class="small">${zeroStats}が0です。3時間たつと病気になります。</div>
   </div>`:pet.sickStage===2?`
   <div class="card" style="border:2px solid #c5221f">
-    <b>🤒 ${esc(pet.name)}は病気です</b>
-    <div class="small">治療以外のボタンは受け付けません。治療ボタンを押してください（1〜2回、ポイントやコインはかかりません）。このまま12時間たつと重病になります。</div>
+    <b>🤒 ${esc(pet.name)}は病気です</b>${helpBtn("health")}
+    <div class="small">治療ボタンを押してください（無料）。</div>
     <button class="btn" id="pet-treat" style="background:#c5221f;margin-top:10px">💊 治療する${pet.treatCount?`（${pet.treatCount}回目）`:""}</button>
   </div>`:pet.sickStage===3?`
   <div class="card" style="border:2px solid #880e4f">
-    <b>🥵 ${esc(pet.name)}は重病です</b>
-    <div class="small">治療以外のボタンは受け付けません。直すには特効薬（🪙1000）が必要です。このまま24時間たつと死神が現れます。コインが足りない場合はミニゲームで貯められます。</div>
+    <b>🥵 ${esc(pet.name)}は重病です</b>${helpBtn("health")}
+    <div class="small">特効薬（🪙1000）が必要です。</div>
     <div style="margin-top:10px">
       ${(market.foods.specialmedicine||0)>0
         ?`<button class="btn" id="pet-medicine" style="background:#880e4f">💊 特効薬を使う（所持 ${market.foods.specialmedicine}個）</button>`
@@ -1926,7 +1971,7 @@ function renderPet(){
   ${matchBanner}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>
+      <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)} ／ ${pers.label}</span>
     </div>
     <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
@@ -1937,12 +1982,10 @@ function renderPet(){
       ${statBar("⚡ 元気度","energy",pet.energy)}
       <div class="statrow"><span class="lab">⭐ 経験値</span><span class="bar exp"><i style="width:${Math.round(lvInfo.into/lvInfo.next*100)}%"></i></span><span class="val">${lvInfo.into}/${lvInfo.next}</span></div>
     </div>
-    <div class="small">${tribe.label}：${tribe.desc}。${pers.desc}<br>
-    使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt${nextInfo}</div>
+    <div class="small">使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt${nextInfo}</div>
   </div>
   ${familyCard}
-  <div class="card"><b>お世話する</b>
-    <div class="small">使うポイントを選んでください。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。</div>
+  <div class="card"><b>お世話する</b>${helpBtn("care")}
     <div class="segstatic" id="payseg" style="margin-top:10px">
       <button data-cur="michi" class="${pet.payWith==="michi"?"active-michi":""}" ${locked?"disabled":""}>🟠 道の駅 ${points.michi}pt</button>
       <button data-cur="eki" class="${pet.payWith==="eki"?"active-eki":""}" ${locked?"disabled":""}>🟢 鉄道 ${points.eki}pt</button>
@@ -1951,20 +1994,17 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${locked||pet.sleeping||points[pet.payWith]<a.cost||(a.energyCost&&pet.energy<a.energyCost)?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}${a.energyCost&&pet.energy<a.energyCost?"（元気度不足）":""}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" ${locked?"disabled":""} style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
-    <div class="small">駅を訪れるとポイントがもらえます（道の駅は初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt、鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt。再訪は各駅1日1回）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。満腹度・機嫌・元気度は100から24時間で0になる速さで減り（寝ている間の元気度は回復）、どれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。</div>
   </div>
   ${belongingsCard()}
   ${pet.nameSet
-    ?`<div class="card"><b>名前</b><div class="small" style="margin-top:6px">「${esc(pet.name)}」です。付けた名前は変更できません。アルバムにもこの名前で記録されます。</div></div>`
-    :`<div class="card" style="border:2px solid #fb8c00"><b>✏️ 名前を付けてあげてください</b>
-      <div class="small">名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。</div>
+    ?`<div class="card"><b>名前</b>${helpBtn("name")}<div class="small" style="margin-top:6px">「${esc(pet.name)}」です。</div></div>`
+    :`<div class="card" style="border:2px solid #fb8c00"><b>✏️ 名前を付けてあげてください</b>${helpBtn("name")}
       <div style="margin-top:10px">
         <input id="petname" maxlength="12" placeholder="名前を入力（12文字まで）" ${locked?"disabled":""}>
         <button class="btn orange" id="pet-naming" ${locked?"disabled":""}>この名前にする</button>
       </div></div>`}
   ${albumCard()}
-  <div class="card"><b>お別れ</b>
-    <div class="small">お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。</div>
+  <div class="card"><b>お別れ</b>${helpBtn("farewell")}
     <button class="btn gray" id="pet-farewell" ${locked?"disabled":""} style="margin-top:10px">👋 お別れする</button>
   </div>`;
   document.querySelectorAll("#payseg button").forEach(b=>b.onclick=()=>{pet.payWith=b.dataset.cur;savePet();renderPet()});
@@ -2080,17 +2120,16 @@ function renderMarket(){
   const recovers=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="recover"||MARKET_ITEMS[k].kind==="medicine");
   const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy");
   el.innerHTML=`
-  <div class="card"><b style="font-size:18px">🛒 えきたまマーケット</b>
-    <div class="small">お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30）。買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。</div>
+  <div class="card"><b style="font-size:18px">🛒 えきたまマーケット</b>${helpBtn("market")}
     <div style="font-size:18px;margin-top:8px"><b>所持金 🪙 ${market.coins}</b> <span class="small">（これまでに貯めた合計 🪙${market.earned}）</span></div>
     <button class="btn green" id="market-gogame">🎮 ミニゲームで貯める</button>
     <button class="btn blue" id="market-gopet">🥚 育成タブのもちものへ</button>
   </div>
-  <div class="small" style="margin:4px 2px 8px"><b>🍽️ 食べ物（使うと消費されます）</b></div>
+  <div class="small" style="margin:4px 2px 8px"><b>🍽️ 食べ物</b></div>
   <div class="marketgrid">${foods.map(card).join("")}</div>
-  <div class="small" style="margin:14px 2px 8px"><b>💊 回復・治療アイテム（使うと消費されます。特効薬は重病を治します）</b></div>
+  <div class="small" style="margin:14px 2px 8px"><b>💊 回復・治療アイテム</b></div>
   <div class="marketgrid">${recovers.map(card).join("")}</div>
-  <div class="small" style="margin:14px 2px 8px"><b>🧸 おもちゃ（買ったら消えません）</b></div>
+  <div class="small" style="margin:14px 2px 8px"><b>🧸 おもちゃ</b></div>
   <div class="marketgrid">${toys.map(card).join("")}</div>`;
   el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
   $("#market-gogame").onclick=()=>switchView("game");
@@ -2111,9 +2150,9 @@ function belongingsCard(){
       <button class="btn ${disabled?"gray":"orange"}" data-use-item="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
     </div>`;
   };
-  return `<div class="card"><b>🎒 もちもの</b> <span class="small">所持金 🪙${market.coins}</span>
+  return `<div class="card"><b>🎒 もちもの</b>${helpBtn("belongings")} <span class="small">所持金 🪙${market.coins}</span>
     ${foods.length||toys.length?foods.concat(toys).map(row).join("")
-      :`<div class="small" style="margin-top:6px">まだ何も持っていません。ミニゲームでコインを貯めて、えきたまマーケットで買い物しましょう。</div>`}
+      :`<div class="small" style="margin-top:6px">まだ何も持っていません。</div>`}
     <button class="btn ${pet.sickStage>=4?"gray":"orange"}" id="pet-gomarket" ${pet.sickStage>=4?"disabled":""} style="margin-top:10px">🛒 えきたまマーケットへ</button>
   </div>`;
 }
@@ -2229,9 +2268,8 @@ function gameCard(key){
   const g=GAMES[key],st=gameStats[key]||{plays:0,best:null};
   const curLabel=g.cur==="michi"?"🟠 道の駅ポイント":"🟢 鉄道ポイント";
   return `<div class="card">
-    <div class="gamehead"><b style="font-size:17px">${g.icon} ${g.title}</b><span class="small">${curLabel}</span></div>
-    <div class="small" style="margin-top:4px">${g.desc}</div>
-    <div class="small">成績で <b>2〜8pt＋🪙5〜30</b>（6段階）${st.plays?` ／ プレイ ${st.plays}回 ／ ベスト ${st.best}${g.unit}`:""}</div>
+    <div class="gamehead"><b style="font-size:17px">${g.icon} ${g.title}</b>${helpBtn("game-"+key)}<span class="small">${curLabel}</span></div>
+    <div class="small">成績で <b>2〜8pt＋🪙5〜30</b>${st.plays?` ／ プレイ ${st.plays}回 ／ ベスト ${st.best}${g.unit}`:""}</div>
     <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}">あそぶ</button>
   </div>`;
 }
@@ -2239,10 +2277,8 @@ function renderGames(){
   const el=$("#game");if(!el)return;
   el.innerHTML=`
   <div id="game-area"></div>
-  <div class="card"><b>🎮 ミニゲーム</b>
-    <div class="small">お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて<b>2〜8ptの6段階</b>で、何回でも遊べます。あわせて、えきたまマーケットで使えるお金（コイン🪙）も<b>1回🪙5〜30</b>貯まります。<br>
-    ただし、おやつ（10pt）1個分でも数回は必要です。駅を訪れるお出かけ（道の駅は初訪問+${PT.michi.first}pt・再訪+${PT.michi.revisit}pt、鉄道駅は初訪問+${PT.eki.first}pt・再訪+${PT.eki.revisit}pt）の方が、ずっと効率よく貯まります。<br>
-    現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt ／ 所持金 🪙${market.coins}<br>
+  <div class="card"><b>🎮 ミニゲーム</b>${helpBtn("games")}
+    <div class="small">現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt ／ 所持金 🪙${market.coins}<br>
     🎁 デイリーボーナス（毎日、各+${DAILY_PT}pt）: ${dailyBonusDate===todayStr()?"本日分は受け取り済みです。明日また開くともらえます":"開くと自動でもらえます"}</div>
   </div>
   <div class="small" style="margin:4px 2px 8px"><b>🟠 道の駅ポイントが貯まるゲーム</b></div>
@@ -2484,6 +2520,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-help-buttons",date:"2026-12-25",title:"❓ 説明を「？」ボタンにまとめました",
+   body:"画面に書いてあった長い説明を、各カードのタイトルの横にある「？」ボタンにまとめました。？を押すと説明がポップアップで表示されます。\n育成・マーケット・ゲーム・設定の各画面がすっきり見やすくなりました。説明の内容は今まで通り読めます。"},
   {id:"2026-12-25-toy-bonus-anim",date:"2026-12-25",title:"🎁 おもちゃの大好きボーナスとアニメーションを追加しました",
    body:"おもちゃは、大好きな族のキャラが遊ぶと上昇値の半分（最低でも機嫌+15・経験値+3）がボーナスとして追加されるようになりました。例えばミニギター（とげ族が大好き）は機嫌+40に加えてボーナス機嫌+20・経験値+8が付きます。マーケットともちものの説明にもボーナス値が表示されます。\nまた、食べ物・おもちゃ・回復アイテムやお世話をあげたときに、アニメーションが付きました。アイテムがキャラへ飛んでいき、食べ物はもぐもぐ、おもちゃはぴょんぴょん跳ね、回復アイテムはキラキラ光ります。"},
   {id:"2026-12-25-sickness",date:"2026-12-25",title:"🤒 病気・重病・死神の仕組みを追加しました",
@@ -2614,13 +2652,12 @@ function importLegacy(silent){
 }
 // ---------- 設定 ----------
 function radiusCard(){
-  return `<div class="card"><b>登録半径：道の駅${REGISTER_RADIUS.michi}m／鉄道駅${REGISTER_RADIUS.eki}m（固定）</b>
-  <div class="small">現在地が登録半径内に入ると「スタンプを押す」ボタンが押せるようになり、押すと未訪問の駅（鉄道駅は最寄りの1駅）がスタンプ登録され、ポイントがもらえます。範囲外では押しても登録できません。道の駅は数が少なく密度も低いため多めで、初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt。鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt（再訪は各駅1日1回）。登録はGPS判定で範囲内にいる場合のみ可能です。</div></div>`;
+  return `<div class="card"><b>登録半径：道の駅${REGISTER_RADIUS.michi}m／鉄道駅${REGISTER_RADIUS.eki}m（固定）</b>${helpBtn("stamp")}</div>`;
 }
 function renderSettings(){
   $("#settings").innerHTML=`
   ${radiusCard()}
-  <div class="card"><b>通知</b><div>
+  <div class="card"><b>通知</b>${helpBtn("notify")}<div>
     <label class="radio"><input type="checkbox" id="s-notify" ${settings.notify?"checked":""}>接近通知</label>
     <label class="radio"><input type="checkbox" id="s-register-notify" ${settings.registerNotify?"checked":""}>登録通知</label>
   </div>
@@ -2631,23 +2668,18 @@ function renderSettings(){
     ${MODES.eki.notifyOptions.map(r=>`<label class="radio"><input type="radio" name="notifyDist-eki" value="${r}" ${settings.notifyDist.eki===r?"checked":""}>${r<1000?r+"m":(r/1000)+"km"}</label>`).join("")}
   </div><div>
     <button class="btn gray" id="s-notify-perm">${!("Notification" in window)?"スマホの通知はこの環境では使えません":Notification.permission==="granted"?"スマホの通知は許可済みです":Notification.permission==="denied"?"スマホの通知はブロックされています":"スマホの通知を許可する"}</button>
-  </div><div class="small">未登録の駅が通知距離内に入ると、ポップ・通知音・バイブレーションでお知らせします（同じ駅は10分に1回まで。登録済みの駅では通知しません）。登録通知は、「スタンプを押す」で登録されたときに音・バイブレーション・スマホ通知でお知らせします。登録範囲内に入ると、押せる状態になったこともお知らせします。アプリを開いている間（画面表示中）のみ動作し、アプリを閉じた状態では通知できません。音・バイブレーション・スマホ通知の可否は端末やブラウザによります（iPhoneのスマホ通知は、ホーム画面に追加した場合のみ使えます）。</div></div>
-  <div class="card"><b>位置情報</b><div>
+  </div></div>
+  <div class="card"><b>位置情報</b>${helpBtn("location")}<div>
     <button class="btn blue" id="s-locate">位置情報を取得する</button>
-  </div><div class="small">位置情報を許可すると、開いたときに現在地周辺を表示し、登録範囲内で「スタンプを押す」を押して登録・ポイント獲得ができます。許可しない場合も地図・一覧・育成は使えますが、スタンプ登録はできません。</div></div>
-  <div class="card"><b>既存アプリの記録を取り込む</b><div>
+  </div></div>
+  <div class="card"><b>既存アプリの記録を取り込む</b>${helpBtn("legacy")}<div>
     <button class="btn orange" id="s-import-legacy">道の駅版・鉄道駅版の記録を取り込む</button>
-  </div><div class="small">同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。</div></div>
-  <div class="card"><b>記録のバックアップ</b><div>
+  </div></div>
+  <div class="card"><b>記録のバックアップ</b>${helpBtn("backup")}<div>
     <button class="btn gray" id="s-export">バックアップを取る</button>
     <label class="btn gray">バックアップを読み込む<input type="file" id="s-import" accept="application/json" hidden></label>
-  </div><div class="small">スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。</div></div>
-  <div class="card"><b>出典・ライセンス</b><div class="small">
-    道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。<br>
-    鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。<br>
-    地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap<br>
-    ホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。
-  </div></div>`;
+  </div></div>
+  <div class="card"><b>出典・ライセンス</b>${helpBtn("license")}</div>`;
   for(const m of ["michi","eki"]){
     document.querySelectorAll(`input[name=notifyDist-${m}]`).forEach(r=>r.onchange=()=>{
       settings.notifyDist[m]=+r.value;saveSettings();
