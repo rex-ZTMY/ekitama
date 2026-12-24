@@ -9,9 +9,9 @@
     { "purpose": "any", "sizes": "any", "src": "icons/icon.svg", "type": "image/svg+xml" }
   ],
   "lang": "ja",
-  "name": "スタンプクエスト",
+  "name": "えきたま",
   "scope": ".",
-  "short_name": "スタンプクエスト",
+  "short_name": "えきたま",
   "start_url": ".",
   "theme_color": "#7b1fa2"
 }
