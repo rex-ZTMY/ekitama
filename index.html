@@ -317,14 +317,8 @@ function awardPoints(m,s,first){
   savePoints();updateProgress();
   return pt;
 }
-function revokePoints(m,s,pt){
-  if(!pt)return;
-  points[m]=Math.max(0,points[m]-pt);
-  points.earned[m]=Math.max(0,points.earned[m]-pt);
-  if(points.log[m][s.id]===todayStr())delete points.log[m][s.id];
-  savePoints();updateProgress();
-}
 // ---------- 登録・判定 ----------
+// 登録の取り消しは不可（取り消して再登録すると初訪問ポイントを繰り返し稼げてしまうため）
 function register(m,s,auto){
   if(visits[m][s.id])return false;
   autoSuppressed.delete(m+":"+s.id);
@@ -333,11 +327,7 @@ function register(m,s,auto){
   const pt=awardPoints(m,s,true);
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
-  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt）`:""}`,"取り消す",()=>{
-    delete visits[m][s.id];autoSuppressed.add(m+":"+s.id);lastAutoCheckState=`suppressed:${m}:${s.id}`;
-    revokePoints(m,s,pt);
-    saveVisits();refreshPins();if(bookMode===m)renderBook();
-  },10000,`stamp:${m}:${s.id}:${date}`);
+  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
   if(auto&&settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
@@ -543,13 +533,11 @@ function showDetail(m,s){
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
     ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${REVISIT_PT}pt`:`初訪問で +${FIRST_PT}pt`}</div>
     <div>
-      ${v?`<button class="btn gray" id="d-remove">登録を取り消す</button>`:`<div class="small">スタンプ登録は、実際に現地へ行ってGPS判定で自動登録されます。</div>`}
+      ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">スタンプ登録は、実際に現地へ行ってGPS判定で自動登録されます。</div>`}
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
       <a class="btn gray" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}">地図アプリで開く</a>
     </div>`;
   sheet.style.display="block";
-  const rem=$("#d-remove");
-  if(rem)rem.onclick=()=>{delete visits[m][s.id];autoSuppressed.add(m+":"+s.id);lastAutoCheckState=`suppressed:${m}:${s.id}`;saveVisits();refreshPins();if(bookMode===m)renderBook();showDetail(m,s);toast("登録を取り消しました",null,null,6000,"info:removed")};
 }
 function switchView(name){
   if(name!=="game"&&typeof quitGame==="function")quitGame(true);
