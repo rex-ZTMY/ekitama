@@ -164,8 +164,8 @@ const MODES={
 };
 const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points:"stampquest.points.v1",
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1",
-  games:"stampquest.games.v1"};
-const FIRST_PT=50,REVISIT_PT=10;
+  games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1"};
+const FIRST_PT=50,REVISIT_PT=10,DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
 let visits={michi:{},eki:{}};
@@ -325,6 +325,24 @@ function awardPoints(m,s,first){
   points[m]+=pt;points.earned[m]+=pt;
   savePoints();updateProgress();
   return pt;
+}
+let dailyBonusDate=localStorage.getItem(LS.daily)||"";
+function claimDailyBonus(showToast){
+  // デイリーボーナス: 1日1回、道の駅・鉄道ポイントを各+10pt（その日最初に開いたときに自動付与）
+  const today=todayStr();
+  if(dailyBonusDate===today)return false;
+  dailyBonusDate=today;
+  localStorage.setItem(LS.daily,today);
+  points.michi+=DAILY_PT;points.eki+=DAILY_PT;
+  points.earned.michi+=DAILY_PT;points.earned.eki+=DAILY_PT;
+  savePoints();updateProgress();
+  if(showToast){
+    setTimeout(()=>{
+      toast(`🎁 デイリーボーナス！ 🟠道の駅 +${DAILY_PT}pt ／ 🟢鉄道 +${DAILY_PT}pt`,null,null,8000,"info:daily:"+today);
+      playPointChime();
+    },600);
+  }
+  return true;
 }
 // ---------- 登録・判定 ----------
 // 登録の取り消しは不可（取り消して再登録すると初訪問ポイントを繰り返し稼げてしまうため）
@@ -783,7 +801,7 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
-    <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。満腹度・機嫌・元気度は時間とともに少しずつ減りますが、放置しても死ぬことはありません。</div>
+    <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。満腹度・機嫌・元気度は時間とともに少しずつ減りますが、放置しても死ぬことはありません。</div>
   </div>
   <div class="card"><b>名前</b><div style="margin-top:8px">
     <input id="petname" maxlength="12" value="${esc(pet.name)}">
@@ -799,7 +817,7 @@ function renderPet(){
     toast(`名前を「${v}」にしました`,null,null,5000,"pet:name-ok");
   };
 }
-setInterval(()=>{tickPet();if($("#view-pet").classList.contains("active"))renderPet()},60000);
+setInterval(()=>{tickPet();claimDailyBonus(true);if($("#view-pet").classList.contains("active"))renderPet()},60000);
 // ---------- ミニゲーム ----------
 // お出かけ（初訪問+50pt／再訪+10pt）が主役になるよう、ミニゲームは1回1〜6ptの6段階。
 // 何回でも遊べるが、数回では微々たるポイントしか貯まらない設計。
@@ -859,7 +877,8 @@ function renderGames(){
   <div class="card"><b>🎮 ミニゲーム</b>
     <div class="small">お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて<b>1〜6ptの6段階</b>で、何回でも遊べます。<br>
     ただし、おやつ（10pt）1個分でも数回は必要です。初訪問（+${FIRST_PT}pt）や再訪（+${REVISIT_PT}pt）のお出かけの方が、ずっと効率よく貯まります。<br>
-    現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt</div>
+    現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt<br>
+    🎁 デイリーボーナス（毎日、各+${DAILY_PT}pt）: ${dailyBonusDate===todayStr()?"本日分は受け取り済みです。明日また開くともらえます":"開くと自動でもらえます"}</div>
   </div>
   <div class="small" style="margin:4px 2px 8px"><b>🟠 道の駅ポイントが貯まるゲーム</b></div>
   ${gameCard("catch")}${gameCard("pair")}
@@ -1177,7 +1196,7 @@ function renderSettings(){
   $("#s-locate").onclick=()=>{switchView("map");startWatch();if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14})};
   $("#s-import-legacy").onclick=()=>importLegacy(false);
   $("#s-export").onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,daily:dailyBonusDate,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ekitama-backup.json";a.click();URL.revokeObjectURL(a.href);
   };
   $("#s-import").onchange=e=>{
@@ -1195,6 +1214,9 @@ function renderSettings(){
         points.eki=Math.max(points.eki,+d.points.eki||0);
         if(d.points.earned){points.earned.michi=Math.max(points.earned.michi,+d.points.earned.michi||0);points.earned.eki=Math.max(points.earned.eki,+d.points.earned.eki||0)}
         if(d.points.log)for(const m of ["michi","eki"])Object.assign(points.log[m],(d.points.log||{})[m]||{});
+      }
+      if(typeof d.daily==="string"&&d.daily>dailyBonusDate){
+        dailyBonusDate=d.daily;localStorage.setItem(LS.daily,dailyBonusDate);
       }
       if(d.games&&typeof d.games==="object"){
         for(const k in GAMES){
@@ -1242,6 +1264,7 @@ async function boot(){
   byId.michi=new Map(stations.michi.map(s=>[s.id,s]));
   byId.eki=new Map(stations.eki.map(s=>[s.id,s]));
   tickPet();
+  claimDailyBonus(true);
   // 初回起動時に既存2アプリの記録を自動取り込み
   if(!localStorage.getItem(LS.imported)){
     const added=importLegacy(true);
