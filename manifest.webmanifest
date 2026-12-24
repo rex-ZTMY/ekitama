@@ -1,0 +1,17 @@
+{
+  "background_color": "#ffffff",
+  "description": "道の駅と鉄道駅を巡ってスタンプとポイントを集め、キャラクターを育てるWebアプリ",
+  "display": "standalone",
+  "icons": [
+    { "purpose": "any", "sizes": "192x192", "src": "icons/icon-192.png", "type": "image/png" },
+    { "purpose": "any", "sizes": "512x512", "src": "icons/icon-512.png", "type": "image/png" },
+    { "purpose": "maskable", "sizes": "512x512", "src": "icons/icon-512.png", "type": "image/png" },
+    { "purpose": "any", "sizes": "any", "src": "icons/icon.svg", "type": "image/svg+xml" }
+  ],
+  "lang": "ja",
+  "name": "スタンプクエスト",
+  "scope": ".",
+  "short_name": "スタンプクエスト",
+  "start_url": ".",
+  "theme_color": "#7b1fa2"
+}
