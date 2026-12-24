@@ -672,8 +672,8 @@ function initMap(){
     applyModeColors();updatePosGraphics();
   });
 }
-// ---------- 経路案内（車／歩行） ----------
-let currentRoute=null,routeMinimized=false;
+// ---------- 経路案内（車／歩行／公共交通機関） ----------
+let currentRoute=null,routeMinimized=false,transitState=null;
 // 経路案内中は画面が自動で消えないようにする（Wake Lock API。対応ブラウザのみ）
 let wakeLock=null;
 async function acquireWakeLock(){
@@ -689,7 +689,7 @@ function releaseWakeLock(){
 }
 document.addEventListener("visibilitychange",()=>{
   // 画面復帰時にWake Lockが外れていたら、経路案内中は取り直す
-  if(document.visibilityState==="visible"&&currentRoute)acquireWakeLock();
+  if(document.visibilityState==="visible"&&(currentRoute||transitState))acquireWakeLock();
 });
 function ensureRouteLayer(){
   if(!map||!mapReady)return false;
@@ -697,13 +697,13 @@ function ensureRouteLayer(){
     map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"route-line",type:"line",source:"route",
       layout:{"line-cap":"round","line-join":"round"},
-      paint:{"line-color":"#1a73e8","line-width":6,"line-opacity":0.85}});
+      paint:{"line-color":["coalesce",["get","color"],"#1a73e8"],"line-width":6,"line-opacity":0.85}});
   }
   return true;
 }
 function clearRoute(){
   if(navActive)stopNav(true);
-  currentRoute=null;
+  currentRoute=null;transitState=null;
   releaseWakeLock();
   if(map&&mapReady&&map.getSource("route"))
     map.getSource("route").setData({type:"FeatureCollection",features:[]});
@@ -749,6 +749,7 @@ async function showRoute(m,s,profile,keepNav){
   const cum=[0];
   for(let i=1;i<coords.length;i++)
     cum.push(cum[i-1]+haversine(coords[i-1][1],coords[i-1][0],coords[i][1],coords[i][0]));
+  transitState=null;
   currentRoute={m,station:s,profile,route,coords,cum,totalLen:cum[cum.length-1],
     steps:(route.legs&&route.legs[0]&&route.legs[0].steps)||[]};
   if(keepNav){navStepIdx=1;navSpoken={}}else if(navActive)stopNav(true);
@@ -780,6 +781,7 @@ async function showRoute(m,s,profile,keepNav){
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
+      <button class="btn gray" id="route-transit">🚃🚌 公共交通機関</button>
       <button class="btn" id="route-nav" style="background:#2e7d32">▶ ナビ開始</button>
       <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで案内</a>
     </div>
@@ -798,6 +800,152 @@ async function showRoute(m,s,profile,keepNav){
   $("#route-nav").onclick=startNav;
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
+  $("#route-transit").onclick=()=>showTransitRoute(m,s);
+  removeToast(activeToasts.get("route:loading"));
+}
+// ---------- 経路案内（公共交通機関：Transit API、料金表示あり） ----------
+function fmtClock(secs){
+  const day=secs>=86400?"翌":secs<0?"前日":"";
+  const t=((Math.round(secs)%86400)+86400)%86400;
+  return day+String(Math.floor(t/3600)).padStart(2,"0")+":"+String(Math.floor(t%3600/60)).padStart(2,"0");
+}
+function transitIcon(mode){
+  return {rail:"🚃",subway:"🚃",bus:"🚌",tram:"🚊",ferry:"⛴️",air:"✈️",
+    cablecar:"🚠",gondola:"🚠",funicular:"🚠"}[mode]||"🚃";
+}
+function fareText(fare){
+  if(!fare)return null;
+  const parts=[];
+  if(fare.ticket!=null)parts.push(fare.ticket.toLocaleString()+"円");
+  if(fare.ic!=null)parts.push("IC "+fare.ic.toLocaleString()+"円");
+  return parts.length?parts.join("／"):null;
+}
+function drawTransitOption(opt,fit){
+  if(!ensureRouteLayer())return;
+  const segs=(opt&&opt.map&&opt.map.segments)||[];
+  const features=[];
+  for(const seg of segs){
+    const coords=(seg.polyline||[]).filter(p=>typeof p.lat==="number"&&typeof p.lon==="number")
+      .map(p=>[p.lon,p.lat]);
+    if(coords.length<2)continue;
+    const color=seg.kind==="walk"?"#757575":
+      (/^[0-9a-fA-F]{6}$/.test(seg.color||"")?"#"+seg.color:"#1a73e8");
+    features.push({type:"Feature",geometry:{type:"LineString",coordinates:coords},properties:{color}});
+  }
+  map.getSource("route").setData({type:"FeatureCollection",features});
+  if(fit&&features.length){
+    const b=opt.map&&opt.map.bounds;
+    const bounds=b?new maplibregl.LngLatBounds([b.minLon,b.minLat],[b.maxLon,b.maxLat]):
+      features.flatMap(f=>f.geometry.coordinates)
+        .reduce((bb,c)=>bb.extend(c),new maplibregl.LngLatBounds(features[0].geometry.coordinates[0],features[0].geometry.coordinates[0]));
+    map.fitBounds(bounds,{padding:{top:90,bottom:220,left:50,right:50},bearing:0,duration:1000});
+  }
+}
+function renderTransit(selected,fit){
+  const st=transitState;if(!st)return;
+  const {m,s,options,wakeOk,gurl,feedNames,error}=st;
+  const destName=`${m==="michi"?"道の駅 ":""}${s.name}${m==="eki"?"駅":""}`;
+  const walkMin=secs=>Math.max(1,Math.round(secs/60));
+  const optHtml=options.map((opt,i)=>{
+    const j=opt.journey,legs=j.legs||[];
+    const leave=j.departureSecs-(j.accessWalkSecs||0);
+    const fare=fareText(j.fare||(opt.metrics&&opt.metrics.fare));
+    const items=[];
+    if(j.accessWalkSecs>0&&legs[0])
+      items.push(`🚶 徒歩 約${walkMin(j.accessWalkSecs)}分（現在地→${esc(legs[0].from.name)}）`);
+    for(const leg of legs){
+      if(leg.kind==="walk"){
+        const dur=leg.arrivalSecs-leg.departureSecs;
+        items.push(leg.from.name===leg.to.name?
+          `🚶 乗換徒歩 約${walkMin(dur)}分（${esc(leg.from.name)}）`:
+          `🚶 徒歩 約${walkMin(dur)}分（${esc(leg.from.name)}→${esc(leg.to.name)}）`);
+      }else{
+        const head=(leg.headsign||"").replace(/\s+/g," ").trim();
+        items.push(`${transitIcon(leg.mode)} ${esc(leg.routeName||"公共交通機関")}${head?" "+esc(head):""}<br>`+
+          `${fmtClock(leg.departureSecs)} ${esc(leg.from.name)} → ${fmtClock(leg.arrivalSecs)} ${esc(leg.to.name)}`);
+      }
+    }
+    if(j.egressWalkSecs>0&&legs.length)
+      items.push(`🚶 徒歩 約${walkMin(j.egressWalkSecs)}分（${esc(legs[legs.length-1].to.name)}→${esc(destName)}）`);
+    return `<div style="border-top:1px solid #ddd;padding:8px 0">
+      <b>候補${i+1}　${fmtClock(leave)}発 → ${fmtClock(j.arrivalSecs)}着</b>
+      <div class="small">所要時間 ${fmtDuration(j.arrivalSecs-leave)} ／ 乗換 ${j.transferCount||0}回</div>
+      <div>${fare?`<b>料金 ${esc(fare)}</b>`:`料金：取得できませんでした（Googleマップで確認できます）`}</div>
+      <ol class="routesteps">${items.map(t=>`<li>${t}</li>`).join("")}</ol>
+      ${options.length>1?`<button class="btn ${i===selected?"blue":"gray"}" data-transit-opt="${i}">候補${i+1}を地図に表示</button>`:""}
+    </div>`;
+  }).join("");
+  const sel=options[selected];
+  let summary="候補が見つかりませんでした";
+  if(sel){
+    const j=sel.journey,leave=j.departureSecs-(j.accessWalkSecs||0);
+    const fare=fareText(j.fare||(sel.metrics&&sel.metrics.fare));
+    summary=`候補${options.length}件 ／ ${fmtClock(leave)}発→${fmtClock(j.arrivalSecs)}着${fare?" ／ 料金 "+fare:""}`;
+  }
+  const el=$("#routeinfo");
+  el.innerHTML=`
+    <button class="minbtn" id="route-min" title="${routeMinimized?"大きくする":"小さくする"}">${routeMinimized?"⌄":"⌃"}</button>
+    <button class="close" id="route-close">×</button>
+    <b>🚃🚌 公共交通機関で ${MODES[m].label}${esc(stationLabel(m,s))} へ</b>
+    <div class="small">${esc(summary)}</div>
+    <div class="route-body">
+    <div class="small">${wakeOk?"🔆 案内中は画面が自動で消えません":"※このブラウザでは画面の自動消灯を止められません"}</div>
+    <div style="margin:8px 0">
+      <button class="btn gray" id="route-car">🚗 車</button>
+      <button class="btn gray" id="route-foot">🚶 歩行</button>
+      <button class="btn blue" id="route-transit">🚃🚌 公共交通機関</button>
+      <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで案内</a>
+    </div>
+    ${options.length?optHtml:`<div class="small">${error?
+      "経路を取得できませんでした。通信環境をご確認ください。Googleマップでも確認できます。":
+      "公共交通機関の候補が見つかりませんでした。未収載の路線・事業者は候補に出ない場合があります。Googleマップでも確認できます。"}</div>`}
+    <div class="small">経路データ：Transit API（各事業者のGTFS／公共交通オープンデータ等${feedNames?"："+esc(feedNames):""}）。時刻・料金は目安です。</div>
+    </div>`;
+  el.classList.toggle("minimized",routeMinimized);
+  el.style.display="block";
+  $("#route-close").onclick=clearRoute;
+  $("#route-min").onclick=()=>{
+    routeMinimized=!routeMinimized;
+    el.classList.toggle("minimized",routeMinimized);
+    const b=$("#route-min");
+    b.textContent=routeMinimized?"⌄":"⌃";
+    b.title=routeMinimized?"大きくする":"小さくする";
+  };
+  $("#route-car").onclick=()=>showRoute(m,s,"car");
+  $("#route-foot").onclick=()=>showRoute(m,s,"foot");
+  $("#route-transit").onclick=()=>showTransitRoute(m,s);
+  el.querySelectorAll("[data-transit-opt]").forEach(b=>{
+    b.onclick=()=>renderTransit(Number(b.dataset.transitOpt),true);
+  });
+  if(sel)drawTransitOption(sel,fit);
+  else if(ensureRouteLayer())
+    map.getSource("route").setData({type:"FeatureCollection",features:[]});
+}
+async function showTransitRoute(m,s){
+  if(!pos){startWatch();toast("現在地が取得できていません。位置情報を許可してください",null,null,6000,"route:nopos");return}
+  toast("🚃🚌 公共交通機関の経路を検索しています…",null,null,8000,"route:loading");
+  const url=`https://api.transit.ls8h.com/api/v1/guidance/plan?from=geo:${pos.lat},${pos.lng}&to=geo:${s.latitude},${s.longitude}&numItineraries=3`;
+  let data=null;
+  try{
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),20000);
+    const res=await fetch(url,{signal:ctrl.signal});
+    clearTimeout(timer);
+    data=await res.json();
+  }catch(e){data=null}
+  const options=((data&&data.options)||[])
+    .filter(o=>o.journey&&(o.journey.legs||[]).some(l=>l.kind==="transit"))
+    .slice(0,3);
+  const feedNames=[...new Set(((data&&data.coverage&&data.coverage.feeds)||[]).map(f=>f.name).filter(Boolean))].join("・");
+  if(navActive)stopNav(true);
+  currentRoute=null;
+  const wakeOk=await acquireWakeLock();
+  stopTracking();
+  switchView("map");
+  $("#sheet").style.display="none";
+  transitState={m,s,options,wakeOk,feedNames,error:!data,
+    gurl:`https://www.google.com/maps/dir/?api=1&origin=${pos.lat},${pos.lng}&destination=${s.latitude},${s.longitude}&travelmode=transit`};
+  renderTransit(0,true);
   removeToast(activeToasts.get("route:loading"));
 }
 // ---------- アプリ内ナビ（現在地追従・次の案内・リルート） ----------
@@ -947,7 +1095,8 @@ function showDetail(m,s){
       ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す（${t.first?"初訪問 +"+PT[m].first+"pt":"再訪 +"+PT[m].revisit+"pt"}）</button>`:""})()}
       <div style="margin:10px 0 4px"><b style="font-size:14px">経路案内</b><br>
       <button class="btn blue" id="sheet-route-car">🚗 車で案内</button>
-      <button class="btn blue" id="sheet-route-foot">🚶 歩いて案内</button></div>
+      <button class="btn blue" id="sheet-route-foot">🚶 歩いて案内</button>
+      <button class="btn blue" id="sheet-route-transit">🚃🚌 公共交通機関で案内</button></div>
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
       <a class="btn gray" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}">地図アプリで開く</a>
     </div>`;
@@ -956,6 +1105,7 @@ function showDetail(m,s){
   if(sb)sb.onclick=()=>{pressStamp(m);showDetail(m,s)};
   $("#sheet-route-car").onclick=()=>showRoute(m,s,"car");
   $("#sheet-route-foot").onclick=()=>showRoute(m,s,"foot");
+  $("#sheet-route-transit").onclick=()=>showTransitRoute(m,s);
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
@@ -1804,6 +1954,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-transit",date:"2026-12-25",title:"🚃🚌 公共交通機関での経路案内（料金表示）を追加しました",
+   body:"駅の詳細画面の経路案内に「🚃🚌 公共交通機関で案内」を追加しました。現在地から電車・バス等を使った候補を最大3件、発着時刻・所要時間・乗換回数・料金（切符／IC）と一緒に表示し、経路を地図にも描きます。候補を選んで地図表示を切り替えられます。\n※料金データがない路線では料金を表示できない場合があります。その場合は「Googleマップで案内」から確認できます。時刻・料金は目安です。"},
   {id:"2026-12-25-nav-distance",date:"2026-12-25",title:"🧭 ナビの「あと○m」表示を刻み表示にしました",
    body:"アプリ内ナビの「あと○mで右折」などの残り距離表示を、見やすい刻みにしました。\n・10〜100m：10m刻み\n・100m〜1km：100m刻み\n・1〜4km：0.1km刻み\n・4km以上：1km刻み"},
   {id:"2026-12-25-nav",date:"2026-12-25",title:"▶ アプリ内ナビを追加しました",
