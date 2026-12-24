@@ -39,6 +39,9 @@ main{flex:1;position:relative;overflow:hidden}
 #compassbtn .arrow{display:block;font-size:16px;color:#e53935;transition:transform .3s}
 #compassbtn.heading{background:#1a73e8;color:#fff}
 #compassbtn.heading .arrow{color:#fff}
+#routeinfo{position:absolute;left:12px;right:12px;top:64px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:14px 16px;z-index:5;display:none;max-height:46%;overflow:auto}
+#routeinfo .close{position:absolute;right:8px;top:8px;border:none;background:none;font-size:20px;cursor:pointer;color:#666}
+.routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
 #checkbtn.ready{background:#e53935;animation:stampPulse 1.2s ease-in-out infinite}
@@ -157,6 +160,7 @@ nav button{font-size:12px}
     <button id="checkbtn" class="disabled">スタンプを押す</button>
     <button id="compassbtn" title="地図の向き：ノースアップ（上が北）。タップでヘディングアップに切り替え"><span class="arrow" id="compassarrow">↑</span>N</button>
     <button id="locbtn" title="現在地を追跡する">◎</button>
+    <div id="routeinfo"></div>
   </section>
   <section id="view-book" class="view"><div class="scroll" id="book"></div></section>
   <section id="view-pet" class="view"><div class="scroll" id="pet"></div></section>
@@ -654,6 +658,93 @@ function initMap(){
     applyModeColors();updatePosGraphics();
   });
 }
+// ---------- 経路案内（車／歩行） ----------
+let currentRoute=null;
+function ensureRouteLayer(){
+  if(!map||!mapReady)return false;
+  if(!map.getSource("route")){
+    map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addLayer({id:"route-line",type:"line",source:"route",
+      layout:{"line-cap":"round","line-join":"round"},
+      paint:{"line-color":"#1a73e8","line-width":6,"line-opacity":0.85}});
+  }
+  return true;
+}
+function clearRoute(){
+  currentRoute=null;
+  if(map&&mapReady&&map.getSource("route"))
+    map.getSource("route").setData({type:"FeatureCollection",features:[]});
+  const el=$("#routeinfo");if(el)el.style.display="none";
+}
+function fmtDuration(sec){
+  const min=Math.round(sec/60);
+  if(min<60)return `約${min}分`;
+  return `約${Math.floor(min/60)}時間${min%60?min%60+"分":""}`;
+}
+function stepText(step){
+  const man=step.maneuver||{},name=step.name?`「${step.name}」`:"";
+  const mod=man.modifier||"";
+  const turn={"left":"左折","right":"右折","slight left":"やや左へ","slight right":"やや右へ",
+    "sharp left":"大きく左折","sharp right":"大きく右折","straight":"直進","uturn":"Uターン"}[mod]||"";
+  let base;
+  if(man.type==="depart")base=`出発${name?"して"+name+"へ":""}`;
+  else if(man.type==="arrive")base="目的地に到着";
+  else if(man.type==="roundabout"||man.type==="rotary")base="ロータリーを進む";
+  else if(man.type==="merge")base=`合流${name?"して"+name+"へ":""}`;
+  else if(man.type==="fork")base=`分岐を${turn||"進む"}${name?"（"+name+"）":""}`;
+  else if(man.type==="end of road")base=`突き当たりを${turn||"進む"}${name?"（"+name+"）":""}`;
+  else base=`${turn||"進む"}${name?"（"+name+"）":""}`;
+  return step.distance>=20?`${base} ・ ${fmtDist(step.distance)}`:base;
+}
+async function showRoute(m,s,profile){
+  // profile: "car"（車）／"foot"（歩行）
+  if(!pos){startWatch();toast("現在地が取得できていません。位置情報を許可してください",null,null,6000,"route:nopos");return}
+  const label=profile==="car"?"🚗 車":"🚶 歩行";
+  toast(`${label}の経路を検索しています…`,null,null,6000,"route:loading");
+  const url=`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${pos.lng},${pos.lat};${s.longitude},${s.latitude}?overview=full&geometries=geojson&steps=true`;
+  let data;
+  try{
+    const res=await fetch(url);
+    data=await res.json();
+  }catch(e){data=null}
+  if(!data||data.code!=="Ok"||!data.routes||!data.routes[0]){
+    toast("経路を取得できませんでした。通信環境をご確認ください",null,null,8000,"route:error");
+    return;
+  }
+  const route=data.routes[0];
+  currentRoute={m,station:s,profile};
+  stopTracking();
+  switchView("map");
+  $("#sheet").style.display="none";
+  if(ensureRouteLayer()){
+    map.getSource("route").setData({type:"Feature",geometry:route.geometry,properties:{}});
+    const coords=route.geometry.coordinates;
+    const bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
+    map.fitBounds(bounds,{padding:{top:90,bottom:190,left:50,right:50},bearing:0,duration:1000});
+  }
+  const steps=(route.legs&&route.legs[0]&&route.legs[0].steps||[])
+    .filter(st=>st.maneuver&&st.maneuver.type!=="arrive")
+    .slice(0,10)
+    .map(st=>`<li>${esc(stepText(st))}</li>`).join("");
+  const gmode=profile==="car"?"driving":"walking";
+  const gurl=`https://www.google.com/maps/dir/?api=1&origin=${pos.lat},${pos.lng}&destination=${s.latitude},${s.longitude}&travelmode=${gmode}`;
+  const el=$("#routeinfo");
+  el.innerHTML=`
+    <button class="close" id="route-close">×</button>
+    <b>${label}で ${MODES[m].label}${esc(stationLabel(m,s))} へ</b>
+    <div class="small">距離 ${fmtDist(route.distance)} ／ 所要時間 ${fmtDuration(route.duration)}（目安）</div>
+    <div style="margin:8px 0">
+      <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
+      <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
+      <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">🧭 Googleマップで案内</a>
+    </div>
+    ${steps?`<ol class="routesteps">${steps}</ol>`:""}`;
+  el.style.display="block";
+  $("#route-close").onclick=clearRoute;
+  $("#route-car").onclick=()=>showRoute(m,s,"car");
+  $("#route-foot").onclick=()=>showRoute(m,s,"foot");
+  removeToast(activeToasts.get("route:loading"));
+}
 function showDetail(m,s){
   const v=visits[m][s.id];
   const dist=pos?fmtDist(haversine(pos.lat,pos.lng,s.latitude,s.longitude)):"—";
@@ -670,12 +761,17 @@ function showDetail(m,s){
     <div>
       ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">実際に現地へ行き、登録範囲内（半径内）で「スタンプを押す」を押すと登録されます。</div>`}
       ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す（${t.first?"初訪問 +"+PT[m].first+"pt":"再訪 +"+PT[m].revisit+"pt"}）</button>`:""})()}
+      <div style="margin:10px 0 4px"><b style="font-size:14px">経路案内</b><br>
+      <button class="btn blue" id="sheet-route-car">🚗 車で案内</button>
+      <button class="btn blue" id="sheet-route-foot">🚶 歩いて案内</button></div>
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
       <a class="btn gray" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}">地図アプリで開く</a>
     </div>`;
   sheet.style.display="block";
   const sb=$("#sheet-stamp");
   if(sb)sb.onclick=()=>{pressStamp(m);showDetail(m,s)};
+  $("#sheet-route-car").onclick=()=>showRoute(m,s,"car");
+  $("#sheet-route-foot").onclick=()=>showRoute(m,s,"foot");
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
@@ -1524,6 +1620,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-route",date:"2026-12-25",title:"🧭 駅への経路案内（車／歩行）を追加しました",
+   body:"駅の詳細画面に「経路案内」を追加しました。🚗車で案内／🚶歩いて案内を選ぶと、現在地からその駅までの経路が地図に表示され、距離と所要時間の目安、進み方の手順が見られます。\n案内カードのボタンで車／歩行を切り替えたり、Googleマップのナビを開いたりもできます。"},
   {id:"2026-12-25-heading",date:"2026-12-25",title:"🧭 地図の向き（ヘディングアップ／ノースアップ）を切り替えられるようにしました",
    body:"地図画面にコンパスボタン（↑N）を追加しました。タップするたびに、地図の向きが切り替わります。\n・ノースアップ（白いボタン）：上方向を北に固定\n・ヘディングアップ（青いボタン）：追跡モード中、進行方向が画面上方になるよう地図が回転\nヘディングアップにすると追跡モードも一緒に始まります。進行方向はGPSで取得するため、移動中に向きが更新され、止まっている間は直前の向きを維持します。地図をドラッグして自由表示に戻ると、向きは北固定に戻ります。"},
   {id:"2026-12-25-tracking",date:"2026-12-25",title:"◎ 現在地の追跡モードを追加しました",
