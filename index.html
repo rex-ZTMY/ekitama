@@ -34,6 +34,7 @@ main{flex:1;position:relative;overflow:hidden}
 #map{position:absolute;inset:0}
 #mapfallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#5f6368;background:#e8f0e8}
 #locbtn{position:absolute;right:12px;bottom:96px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:22px;cursor:pointer;z-index:4;color:#1a73e8}
+#locbtn.tracking{background:#1a73e8;color:#fff}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
 #checkbtn.ready{background:#e53935;animation:stampPulse 1.2s ease-in-out infinite}
@@ -217,7 +218,7 @@ function stationLabel(m,s){return m==="eki"?`「${s.name}駅」`:`「${s.name}�
 function lineSummary(s,max,q){let ls=(s.lines||[]).map(l=>l[1]);if(q)ls=[...ls.filter(x=>x.includes(q)),...ls.filter(x=>!x.includes(q))];return ls.slice(0,max||2).join("・")+(ls.length>(max||2)?` ほか${ls.length-(max||2)}路線`:"")}
 function matchesQuery(m,s,q){return s.name.includes(q)||s.prefecture.includes(q)||(m==="eki"&&(s.lines||[]).some(l=>l[0].includes(q)||l[1].includes(q)))}
 // ---------- ポップ（既存版の重複防止を踏襲） ----------
-let map=null,mapReady=false,pos=null,accuracy=null,posMarker=null,userMoved=false,centeredOnce=false,watchId=null;
+let map=null,mapReady=false,pos=null,accuracy=null,posMarker=null,userMoved=false,centeredOnce=false,watchId=null,tracking=false;
 let lastAutoCheckState=null;const autoSuppressed=new Set(),seenToastKeys=new Set(),activeToasts=new Map();
 const TOAST_MAX=2,shownAutoInfo=new Set();let lastAutoInfoAt=0,lastCheckAt=0,lastCheckPos=null,lastPosSaveAt=0;
 const toastTimers=new Map();
@@ -402,7 +403,7 @@ function checkApproach(m){
   for(const k in notifyCooldown)if(now-notifyCooldown[k]>=600000)delete notifyCooldown[k];
   saveNotifyState();
   toast(`🔔 未登録の${MODES[m].label}${stationLabel(m,best)}が近くにあります（あと${fmtDist(bestD)}）`,"地図で見る",()=>{
-    setMode(m);switchView("map");userMoved=true;
+    setMode(m);switchView("map");userMoved=true;stopTracking();
     if(map)map.flyTo({center:[best.longitude,best.latitude],zoom:14});
     showDetail(m,best);
   },10000,`approach:${m}:${best.id}`);
@@ -506,14 +507,22 @@ function checkAll(auto){
   checkApproach(mode);
   checkApproach(other);
 }
+function updateLocButton(){
+  const btn=$("#locbtn");if(!btn)return;
+  btn.classList.toggle("tracking",tracking);
+  btn.title=tracking?"現在地を追跡中（地図をドラッグすると解除）":"現在地を追跡する";
+  btn.textContent=tracking?"◉":"◎";
+}
+function stopTracking(){if(tracking){tracking=false;updateLocButton()}}
 function onPos(p){
   pos={lat:p.coords.latitude,lng:p.coords.longitude};
   accuracy=p.coords.accuracy;
   if(Date.now()-lastPosSaveAt>10000){lastPosSaveAt=Date.now();localStorage.setItem(LS.pos,JSON.stringify({...pos,t:Date.now()}))}
   removeToast(activeToasts.get("loc:acquiring"));
-  $("#statuschip").textContent=`現在地を表示中${accuracy?"（±"+Math.round(accuracy)+"m）":""}`;
+  $("#statuschip").textContent=`${tracking?"現在地を追跡中":"現在地を表示中"}${accuracy?"（±"+Math.round(accuracy)+"m）":""}`;
   updatePosGraphics();
-  if(!centeredOnce&&!userMoved&&map){centeredOnce=true;map.flyTo({center:[pos.lng,pos.lat],zoom:14,duration:1200})}
+  if(tracking&&map){centeredOnce=true;map.easeTo({center:[pos.lng,pos.lat],duration:600})}
+  else if(!centeredOnce&&!userMoved&&map){centeredOnce=true;map.flyTo({center:[pos.lng,pos.lat],zoom:14,duration:1200})}
   const now=Date.now();
   const moved=lastCheckPos?haversine(lastCheckPos.lat,lastCheckPos.lng,pos.lat,pos.lng):1e18;
   if(now-lastCheckAt>=4000||moved>=20){lastCheckAt=now;lastCheckPos={...pos};checkAll(true)}
@@ -574,8 +583,8 @@ function initMap(){
   });
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   map.addControl(new maplibregl.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
-  map.on("dragstart",e=>{if(e.originalEvent)userMoved=true});
-  map.on("zoomstart",e=>{if(e.originalEvent)userMoved=true});
+  map.on("dragstart",e=>{if(e.originalEvent){userMoved=true;stopTracking()}});
+  map.on("zoomstart",e=>{if(e.originalEvent&&!tracking)userMoved=true});
   map.on("error",e=>{if(!mapReady)$("#mapfallback").style.display="flex"});
   map.on("load",()=>{
     mapReady=true;$("#mapfallback").style.display="none";
@@ -1477,6 +1486,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-tracking",date:"2026-12-25",title:"◎ 現在地の追跡モードを追加しました",
+   body:"地図画面で現在地ボタン（◎）を押すと、現在地点を追跡するモードになり、移動に合わせて地図が追従します。追跡中はボタンが青くなり「◉」に変わります。\n地図をドラッグして自由に動かすと追跡は解除され、今まで通り自由に地図を見られます。再度現在地ボタンを押せば追跡に戻ります。"},
   {id:"2026-12-25-manual-stamp",date:"2026-12-25",title:"🔴 スタンプは手動で押す方式に変更しました",
    body:"駅の登録が、範囲内に入ったときの自動登録から、手動で「スタンプを押す」操作に変わりました。\n登録範囲内（道の駅300m／鉄道駅200m）に入ると、地図画面のボタンが赤くなって押せるようになり、お知らせも出ます。範囲外では押しても登録できません。再訪ポイントも、範囲内でスタンプを押すともらえます。\nあわせて、育成の「おでかけ」の経験値が2倍（+15→+30）になり、「ごはん」の使用ポイントが10pt（20pt→10pt）になりました。"},
   {id:"2026-12-25-exp",date:"2026-12-25",title:"⭐ 大人になるまでの必要経験値を短くしました",
@@ -1688,7 +1699,12 @@ function renderSettings(){
   };
 }
 $("#checkbtn").onclick=()=>pressStamp(mode);
-$("#locbtn").onclick=()=>{userMoved=false;if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14});else{startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring")}};
+$("#locbtn").onclick=()=>{
+  tracking=true;userMoved=false;updateLocButton();
+  if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:Math.max(map.getZoom(),14)});
+  else{startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring")}
+  toast("◎ 現在地の追跡を開始しました。地図をドラッグすると解除されます",null,null,5000,"loc:tracking");
+};
 $("#statuschip").onclick=()=>toast("位置情報が使えない場合は、ブラウザのサイト設定で位置情報を許可してください。スタンプ登録にはGPS判定が必要です",null,null,8000,"loc:help");
 const searchEl=$("#search"),suggestEl=$("#suggest");
 searchEl.addEventListener("input",()=>{
@@ -1699,7 +1715,7 @@ searchEl.addEventListener("input",()=>{
   suggestEl.style.display="block";
   suggestEl.querySelectorAll("div[data-id]").forEach(d=>d.onclick=()=>{
     const s=byId[mode].get(+d.dataset.id);suggestEl.style.display="none";searchEl.value=s.name;
-    switchView("map");userMoved=true;
+    switchView("map");userMoved=true;stopTracking();
     if(map)map.flyTo({center:[s.longitude,s.latitude],zoom:14});
     showDetail(mode,s);
   });
