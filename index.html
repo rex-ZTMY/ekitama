@@ -101,6 +101,15 @@ nav button{font-size:12px}
 .zone::after{content:"ホーム";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#065f33;white-space:nowrap}
 .train{position:absolute;bottom:6px;font-size:40px;transform:translateX(-50%);line-height:1}
 .bigstop{width:100%;padding:18px;font-size:20px;margin:0}
+.pairgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.paircard{height:84px;font-size:40px;border:none;border-radius:16px;background:#f57c00;color:#fff;cursor:pointer;padding:0}
+.paircard.open{background:#fff3e0}
+.paircard.done{background:#e6f4ea;outline:3px solid #0a7a42}
+.paircard:active{transform:scale(.95)}
+.spotgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.spotcell{height:58px;font-size:30px;border:none;border-radius:12px;background:#e8f5e9;cursor:pointer;padding:0}
+.spotcell:active{transform:scale(.94)}
+.spotcell.wrong{background:#fce8e6;opacity:.55}
 .gamehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .scorebig{font-size:22px;font-weight:800;color:#7b1fa2}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
@@ -802,15 +811,15 @@ const GAMES={
   catch:{cur:"michi",icon:"🧺",title:"おみやげキャッチ",unit:"点",
     desc:"30秒間、屋台に現れる特産品をタップ！⭐は+3点、🪨は-2点です。",
     thresholds:[10,16,22,29,37]},
-  michiQuiz:{cur:"michi",icon:"🗾",title:"道の駅どこだクイズ",unit:"問正解",
-    desc:"道の駅の名前から、ある都道府県を当てる全10問クイズです。",
-    thresholds:[3,5,7,8,9]},
+  pair:{cur:"michi",icon:"🃏",title:"特産品ペアさがし",unit:"点",
+    desc:"カードをめくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。",
+    thresholds:[25,42,58,74,88]},
   stop:{cur:"eki",icon:"🚃",title:"ぴったり停車チャレンジ",unit:"点",
     desc:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点です。",
     thresholds:[25,42,58,74,88]},
-  ekiQuiz:{cur:"eki",icon:"🚉",title:"路線クイズ",unit:"問正解",
-    desc:"駅名から、その駅を通る路線を当てる全10問クイズです。",
-    thresholds:[3,5,7,8,9]}
+  spot:{cur:"eki",icon:"🔍",title:"ちがいさがし",unit:"個",
+    desc:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。",
+    thresholds:[3,5,7,9,11]}
 };
 let gameStats=loadJSON(LS.games,{});
 const saveGameStats=()=>localStorage.setItem(LS.games,JSON.stringify(gameStats));
@@ -853,9 +862,9 @@ function renderGames(){
     現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt</div>
   </div>
   <div class="small" style="margin:4px 2px 8px"><b>🟠 道の駅ポイントが貯まるゲーム</b></div>
-  ${gameCard("catch")}${gameCard("michiQuiz")}
+  ${gameCard("catch")}${gameCard("pair")}
   <div class="small" style="margin:4px 2px 8px"><b>🟢 鉄道ポイントが貯まるゲーム</b></div>
-  ${gameCard("stop")}${gameCard("ekiQuiz")}`;
+  ${gameCard("stop")}${gameCard("spot")}`;
   document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>startGame(b.dataset.game));
 }
 function gameArea(html){
@@ -868,8 +877,9 @@ function startGame(key){
   stopGameTimers();
   unlockAudio();
   if(key==="catch")startCatch();
+  else if(key==="pair")startPair();
   else if(key==="stop")startStop();
-  else startQuiz(key);
+  else if(key==="spot")startSpot();
 }
 function finishGame(key,score,detail){
   if(!gameState||gameState.key!==key||gameState.finished)return;
@@ -940,78 +950,98 @@ function startCatch(){
     if(left<=0)finishGame("catch",gameState.score,"30秒で集めた特産品の点数です。");
   },200));
 }
-// --- クイズ共通（道の駅どこだ／路線） ---
-function uniqueNameStations(m){
-  const counts={};
-  stations[m].forEach(s=>counts[s.name]=(counts[s.name]||0)+1);
-  return stations[m].filter(s=>counts[s.name]===1);
-}
-function makeQuizQuestions(key){
-  if(key==="michiQuiz"){
-    const prefs=[...new Set(stations.michi.map(s=>s.prefecture))];
-    return sample(uniqueNameStations("michi"),10).map(s=>({
-      q:`道の駅「${s.name}」は、どの都道府県にあるでしょう？`,
-      choices:shuffle([s.prefecture,...sample(prefs.filter(p=>p!==s.prefecture),3)]),
-      answer:s.prefecture,
-      explain:`道の駅「${s.name}」は${s.prefecture}にあります。`
-    }));
-  }
-  const pool=uniqueNameStations("eki").filter(s=>(s.lines||[]).length);
-  const allLines=[...new Map(stations.eki.flatMap(s=>s.lines||[]).map(l=>[l[0]+"|"+l[1],l])).values()];
-  return sample(pool,10).map(s=>{
-    const correct=s.lines[Math.floor(Math.random()*s.lines.length)];
-    const mine=new Set(s.lines.map(l=>l[0]+"|"+l[1]));
-    const wrong=sample(allLines.filter(l=>!mine.has(l[0]+"|"+l[1])),3);
-    const label=l=>`${l[0]} ${l[1]}`;
-    return {
-      q:`「${s.name}駅」（${s.prefecture}）を通る路線は、どれでしょう？`,
-      choices:shuffle([correct,...wrong].map(label)),
-      answer:label(correct),
-      explain:`「${s.name}駅」を通るのは ${s.lines.map(label).join("、")} です。`
-    };
-  });
-}
-function startQuiz(key){
-  if(!stations.michi.length||!stations.eki.length){
-    toast("駅データを読み込み中です。少し待ってからもう一度お試しください",null,null,6000,"game:loading");
-    return;
-  }
-  gameState={key,score:0,idx:0,questions:makeQuizQuestions(key),timers:[],finished:false};
-  renderQuizQuestion();
-}
-function renderQuizQuestion(){
-  const gs=gameState,g=GAMES[gs.key],q=gs.questions[gs.idx];
+// --- 特産品ペアさがし（道の駅） ---
+function startPair(){
+  const faces=["🍎","🍊","🍇","🌽","🍦","🍓"];
+  const deck=shuffle([...faces,...faces]);
+  gameState={key:"pair",deck,open:[],done:new Set(),mismatches:0,lock:false,timers:[],finished:false};
   gameArea(`<div class="card">
-    <div class="gamehead"><b>${g.icon} ${g.title}</b><span class="small">第${gs.idx+1}問 / 全${gs.questions.length}問</span></div>
-    <div class="small">現在の正解数: <b>${gs.score}問</b></div>
-    <div style="font-size:18px;font-weight:700;margin:14px 0 6px">${esc(q.q)}</div>
-    <div id="quiz-choices">${q.choices.map((c,i)=>`<button class="choice" data-choice="${i}">${esc(c)}</button>`).join("")}</div>
-    <div id="quiz-after"></div>
+    <div class="gamehead"><b>🃏 特産品ペアさがし</b><span class="small">そろったペア <b id="pair-found">0</b> / 6組</span></div>
+    <div class="small">カードを2枚めくって、同じ特産品のペアをそろえましょう。間違いが少ないほど高得点です。</div>
+    <div class="scorebig" id="pair-info">間違い 0回</div>
+    <div class="pairgrid">${deck.map((f,i)=>`<button class="paircard" data-card="${i}" aria-label="カード${i+1}">？</button>`).join("")}</div>
     <button class="btn gray" id="game-quit" style="margin-top:14px">やめる（ポイントなし）</button>
   </div>`);
   $("#game-quit").onclick=()=>quitGame(false);
-  document.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{
-    if(!gameState||gameState.answered)return;
-    gameState.answered=true;
-    const picked=q.choices[+b.dataset.choice],ok=picked===q.answer;
-    if(ok){gameState.score++;playPointChime()}else playNotes([392,330],0.16,0.18);
-    document.querySelectorAll("[data-choice]").forEach(x=>{
-      x.disabled=true;
-      if(q.choices[+x.dataset.choice]===q.answer)x.classList.add("correct");
-      else if(x===b)x.classList.add("wrong");
-    });
-    const last=gs.idx>=gs.questions.length-1;
-    $("#quiz-after").innerHTML=`
-      <div style="margin-top:12px;font-size:17px"><b>${ok?"⭕ 正解！":"❌ 不正解"}</b></div>
-      <div class="small">${esc(q.explain)}</div>
-      <button class="btn ${g.cur==="michi"?"orange":"green"}" id="quiz-next">${last?"結果を見る":"次の問題へ"}</button>`;
-    $("#quiz-next").onclick=()=>{
-      if(!gameState)return;
-      gameState.answered=false;
-      if(last)finishGame(gs.key,gameState.score,`全${gs.questions.length}問中 ${gameState.score}問正解でした。`);
-      else{gameState.idx++;renderQuizQuestion()}
-    };
+  const cards=[...document.querySelectorAll(".paircard")];
+  cards.forEach(c=>c.onclick=()=>{
+    const gs=gameState;
+    if(!gs||gs.key!=="pair"||gs.finished||gs.lock)return;
+    const i=+c.dataset.card;
+    if(gs.done.has(i)||gs.open.includes(i))return;
+    c.textContent=gs.deck[i];c.classList.add("open");
+    gs.open.push(i);
+    if(gs.open.length<2)return;
+    const [a,b]=gs.open;gs.open=[];
+    if(gs.deck[a]===gs.deck[b]){
+      gs.done.add(a);gs.done.add(b);
+      cards[a].classList.add("done");cards[b].classList.add("done");
+      $("#pair-found").textContent=gs.done.size/2;
+      playPointChime();
+      if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
+      if(gs.done.size===gs.deck.length){
+        const score=Math.max(0,100-7*gs.mismatches);
+        gs.timers.push(setTimeout(()=>finishGame("pair",score,`6組すべてそろえました（間違い${gs.mismatches}回）。`),600));
+      }
+    }else{
+      gs.mismatches++;gs.lock=true;
+      $("#pair-info").textContent=`間違い ${gs.mismatches}回`;
+      playNotes([392,330],0.14,0.15);
+      gs.timers.push(setTimeout(()=>{
+        cards[a].textContent="？";cards[b].textContent="？";
+        cards[a].classList.remove("open");cards[b].classList.remove("open");
+        gs.lock=false;
+      },800));
+    }
   });
+}
+// --- ちがいさがし（鉄道） ---
+function startSpot(){
+  gameState={key:"spot",found:0,mistakes:0,timers:[],finished:false,endAt:Date.now()+30000};
+  gameArea(`<div class="card">
+    <div class="gamehead"><b>🔍 ちがいさがし</b><span class="small">残り <b id="spot-time">30</b>秒</span></div>
+    <div class="small">並んだ絵の中から、1つだけ違うものをタップ！間違えると1個分減ります。</div>
+    <div class="scorebig" id="spot-score">0個</div>
+    <div class="spotgrid" id="spot-grid"></div>
+    <button class="btn gray" id="game-quit" style="margin-top:14px">やめる（ポイントなし）</button>
+  </div>`);
+  $("#game-quit").onclick=()=>quitGame(false);
+  const themes=[["🚃","🚅"],["🚂","🚃"],["🚉","🚇"],["🎫","🎟️"],["🚦","🚥"],["🧳","🎒"],["🛤️","🚏"],["🚏","📍"],["🔵","🟢"],["🟢","🟡"]];
+  const updateScore=()=>{
+    const el=$("#spot-score");
+    if(el)el.textContent=Math.max(0,gameState.found-gameState.mistakes)+"個";
+  };
+  const nextGrid=()=>{
+    const gs=gameState;
+    if(!gs||gs.key!=="spot"||gs.finished)return;
+    const [base,odd]=themes[Math.floor(Math.random()*themes.length)];
+    const oddAt=Math.floor(Math.random()*25);
+    const grid=$("#spot-grid");if(!grid)return;
+    grid.innerHTML=Array.from({length:25},(_,i)=>
+      `<button class="spotcell" data-cell="${i}" aria-label="絵${i+1}">${i===oddAt?odd:base}</button>`).join("");
+    grid.querySelectorAll(".spotcell").forEach(c=>c.onclick=()=>{
+      if(!gameState||gameState.key!=="spot"||gameState.finished||c.disabled)return;
+      if(+c.dataset.cell===oddAt){
+        gameState.found++;updateScore();
+        if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+        nextGrid();
+      }else{
+        gameState.mistakes++;updateScore();
+        c.disabled=true;c.classList.add("wrong");
+        playNotes([330],0.12,0.12);
+      }
+    });
+  };
+  nextGrid();
+  gameState.timers.push(setInterval(()=>{
+    if(!gameState||gameState.key!=="spot")return;
+    const left=Math.max(0,Math.ceil((gameState.endAt-Date.now())/1000));
+    const t=$("#spot-time");if(t)t.textContent=left;
+    if(left<=0){
+      const score=Math.max(0,gameState.found-gameState.mistakes);
+      finishGame("spot",score,`30秒で${gameState.found}個見つけました（間違い${gameState.mistakes}回）。`);
+    }
+  },200));
 }
 // --- ぴったり停車チャレンジ（鉄道） ---
 function startStop(){
