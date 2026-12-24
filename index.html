@@ -112,6 +112,12 @@ nav button{font-size:12px}
 .spotcell.wrong{background:#fce8e6;opacity:.55}
 .gamehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .scorebig{font-size:22px;font-weight:800;color:#7b1fa2}
+#mailbtn{position:relative;flex:none;width:44px;height:44px;border:none;border-radius:50%;background:#f3e5f5;font-size:22px;cursor:pointer;padding:0}
+#mailbadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#c5221f;color:#fff;font-size:12px;font-weight:800;line-height:20px;padding:0 5px;display:none}
+.newsitem{cursor:pointer}
+.newsitem.unread{border-left:5px solid #7b1fa2}
+.newstag{display:inline-block;background:#c5221f;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.newsbody{white-space:pre-line;margin-top:8px}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
 </style>
 </head>
@@ -123,6 +129,7 @@ nav button{font-size:12px}
     <input id="search" type="search" placeholder="駅名・都道府県で検索" autocomplete="off">
     <div id="suggest"></div>
   </div>
+  <button id="mailbtn" title="お知らせ" aria-label="お知らせ">📬<span id="mailbadge"></span></button>
 </header>
 <main>
   <section id="view-map" class="view active">
@@ -139,6 +146,7 @@ nav button{font-size:12px}
   <section id="view-book" class="view"><div class="scroll" id="book"></div></section>
   <section id="view-pet" class="view"><div class="scroll" id="pet"></div></section>
   <section id="view-game" class="view"><div class="scroll" id="game"></div></section>
+  <section id="view-news" class="view"><div class="scroll" id="news"></div></section>
   <section id="view-settings" class="view"><div class="scroll" id="settings"></div></section>
   <div id="sheet"></div>
   <div id="toasts"></div>
@@ -164,7 +172,8 @@ const MODES={
 };
 const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points:"stampquest.points.v1",
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1",
-  games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1"};
+  games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1",
+  newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1"};
 const FIRST_PT=50,REVISIT_PT=10,DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
@@ -574,6 +583,7 @@ function switchView(name){
   if(name==="book")renderBook();
   if(name==="pet")renderPet();
   if(name==="game")renderGames();
+  if(name==="news")renderNews();
   if(name==="settings")renderSettings();
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
@@ -1115,6 +1125,70 @@ function renderStopRound(){
     };
   };
 }
+// ---------- お知らせ（メールボックス） ----------
+// 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
+const NEWS=[
+  {id:"2026-12-24-mailbox",date:"2026-12-24",title:"📬 お知らせ（メールボックス）を追加しました",
+   body:"画面右上の📬ボタンから、更新内容のお知らせを見られるようになりました。\n未読のお知らせがあると、赤いバッジで件数が表示されます。お知らせをタップすると内容が開き、既読になります。\n今後の更新内容も、ここでお知らせします。"},
+  {id:"2026-12-24-daily",date:"2026-12-24",title:"🎁 デイリーボーナスを追加しました",
+   body:"1日1回、その日最初にアプリを開いたときに、道の駅ポイントと鉄道ポイントが各+10pt自動で付与されるようになりました。\n「🎮 ゲーム」タブで、本日分の受け取り状況を確認できます。"},
+  {id:"2026-12-24-visual-games",date:"2026-12-24",title:"🎮 ミニゲームを視覚的なゲームに変更しました",
+   body:"クイズ2種を削除し、知識がなくても直感で遊べるゲームに置き換えました。\n・道の駅ポイント用：🃏 特産品ペアさがし（神経衰弱）\n・鉄道ポイント用：🔍 ちがいさがし（1つだけ違う絵を探す）\nポイントは今まで通り、成績に応じて1回1〜6ptの6段階です。"},
+  {id:"2026-12-24-no-cancel",date:"2026-12-24",title:"📌 駅登録の取り消しができなくなりました",
+   body:"登録を取り消して初訪問ポイントを繰り返し稼げてしまうため、駅の登録は取り消しできないようにしました。\n既存の記録・ポイント・育成データに変更はありません。"},
+  {id:"2026-12-24-minigames",date:"2026-12-24",title:"🎮 ミニゲームを追加しました",
+   body:"下のタブに「🎮 ゲーム」が増えました。お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。\n道の駅ポイント用と鉄道ポイント用に2種ずつ、成績に応じて1回1〜6ptの6段階です。何回でも遊べますが、お出かけの方がずっと効率よく貯まります。"},
+  {id:"2026-12-24-release",date:"2026-12-24",title:"🥚 「えきたま」を公開しました",
+   body:"道の駅（全1,234駅）と鉄道駅（全9,046駅）を巡ってスタンプとポイントを集め、キャラクターを育てるアプリ「えきたま」を公開しました。\n登録はGPS判定のみ（道の駅300m／鉄道駅200m）で、接近通知・登録通知もあります。\n既存の道の駅版・鉄道駅版の記録は、同じ開き方をすれば自動で取り込まれます。"}
+];
+let newsRead=new Set(loadJSON(LS.newsRead,[]));
+const expandedNews=new Set();
+const saveNewsRead=()=>localStorage.setItem(LS.newsRead,JSON.stringify([...newsRead]));
+function unreadNews(){return NEWS.filter(n=>!newsRead.has(n.id))}
+function updateMailBadge(){
+  const badge=$("#mailbadge");if(!badge)return;
+  const n=unreadNews().length;
+  badge.textContent=n>9?"9+":n;
+  badge.style.display=n?"block":"none";
+}
+function renderNews(){
+  const el=$("#news");if(!el)return;
+  const unread=unreadNews().length;
+  el.innerHTML=`
+  <div class="card"><div class="gamehead"><b style="font-size:18px">📬 お知らせ</b>
+    ${unread?`<button class="btn gray" id="news-readall" style="margin:0">すべて既読にする</button>`:""}</div>
+    <div class="small">更新内容のお知らせです。${unread?`未読が${unread}件あります。タップすると内容が開きます。`:"未読のお知らせはありません。"}</div>
+  </div>
+  ${NEWS.map(n=>{
+    const isUnread=!newsRead.has(n.id),open=expandedNews.has(n.id);
+    return `<div class="card newsitem ${isUnread?"unread":""}" data-news="${n.id}">
+      <div class="small">${n.date.replace(/-/g,"/")}</div>
+      <b>${esc(n.title)}${isUnread?'<span class="newstag">NEW</span>':""}</b>
+      ${open?`<div class="small newsbody">${esc(n.body)}</div>`:`<div class="small">タップして開く</div>`}
+    </div>`;
+  }).join("")}`;
+  document.querySelectorAll("[data-news]").forEach(d=>d.onclick=()=>{
+    const id=d.dataset.news;
+    if(expandedNews.has(id))expandedNews.delete(id);
+    else{expandedNews.add(id);newsRead.add(id);saveNewsRead();updateMailBadge()}
+    renderNews();
+  });
+  const all=$("#news-readall");
+  if(all)all.onclick=()=>{
+    NEWS.forEach(n=>newsRead.add(n.id));
+    saveNewsRead();updateMailBadge();renderNews();
+  };
+}
+function notifyUnreadNews(){
+  const unread=unreadNews();
+  updateMailBadge();
+  if(!unread.length)return;
+  if(localStorage.getItem(LS.newsNotified)===unread[0].id)return;
+  localStorage.setItem(LS.newsNotified,unread[0].id);
+  setTimeout(()=>toast(`📬 新しいお知らせが${unread.length}件あります`,"開く",()=>switchView("news"),10000,"info:news:"+unread[0].id),2200);
+}
+$("#mailbtn").onclick=()=>switchView("news");
+updateMailBadge();
 // ---------- 既存アプリからの記録取り込み ----------
 function importLegacy(silent){
   // 同一ドメイン（rex-ztmy.github.io）ではlocalStorageが共有されるため、
@@ -1196,7 +1270,7 @@ function renderSettings(){
   $("#s-locate").onclick=()=>{switchView("map");startWatch();if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14})};
   $("#s-import-legacy").onclick=()=>importLegacy(false);
   $("#s-export").onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,daily:dailyBonusDate,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({app:"ekitama",visits,points,pet,settings,games:gameStats,daily:dailyBonusDate,newsRead:[...newsRead],exportedAt:new Date().toISOString()},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ekitama-backup.json";a.click();URL.revokeObjectURL(a.href);
   };
   $("#s-import").onchange=e=>{
@@ -1214,6 +1288,10 @@ function renderSettings(){
         points.eki=Math.max(points.eki,+d.points.eki||0);
         if(d.points.earned){points.earned.michi=Math.max(points.earned.michi,+d.points.earned.michi||0);points.earned.eki=Math.max(points.earned.eki,+d.points.earned.eki||0)}
         if(d.points.log)for(const m of ["michi","eki"])Object.assign(points.log[m],(d.points.log||{})[m]||{});
+      }
+      if(Array.isArray(d.newsRead)){
+        d.newsRead.forEach(id=>{if(typeof id==="string")newsRead.add(id)});
+        saveNewsRead();updateMailBadge();renderNews();
       }
       if(typeof d.daily==="string"&&d.daily>dailyBonusDate){
         dailyBonusDate=d.daily;localStorage.setItem(LS.daily,dailyBonusDate);
@@ -1271,7 +1349,8 @@ async function boot(){
     localStorage.setItem(LS.imported,"1");
     if(added.michi||added.eki)setTimeout(()=>toast(`既存アプリの記録を取り込みました（道の駅 +${added.michi}駅、鉄道駅 +${added.eki}駅）`,null,null,8000,"info:legacy-auto"),800);
   }
-  updateProgress();initMap();renderBook();renderPet();renderGames();renderSettings();applyModeColors();
+  updateProgress();initMap();renderBook();renderPet();renderGames();renderNews();renderSettings();applyModeColors();
+  notifyUnreadNews();
   startWatch();
 }
 boot();
