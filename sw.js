@@ -1,6 +1,6 @@
 // えきたま Service Worker
 // HTMLと駅データはネットワーク優先（常に最新版を取得し、オフライン時のみキャッシュ）。
-const CACHE = "stampquest-v2-20261224";
+const CACHE = "stampquest-v3-20261224";
 const ASSETS = [
   "./",
   "./index.html",

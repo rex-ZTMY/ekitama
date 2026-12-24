@@ -132,9 +132,9 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const MODES={
   michi:{label:"道の駅",unit:"駅",color:"#f57c00",light:"#ffb74d",emoji:"🟠",data:"data/michinoeki.json",
-    radiusOptions:[100,300,500],notifyOptions:[500,1000,2000],legacyVisits:"michinoeki.visits.v1"},
+    notifyOptions:[500,1000,2000],legacyVisits:"michinoeki.visits.v1"},
   eki:{label:"鉄道駅",unit:"駅",color:"#0a7a42",light:"#66bb8a",emoji:"🟢",data:"data/eki.json",
-    radiusOptions:[100,200,300],notifyOptions:[300,500,1000],legacyVisits:"eki.visits.v1"}
+    notifyOptions:[300,500,1000],legacyVisits:"eki.visits.v1"}
 };
 const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points:"stampquest.points.v1",
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1"};
@@ -142,14 +142,15 @@ const FIRST_PT=50,REVISIT_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
 let visits={michi:{},eki:{}};
-let settings={radius:{michi:300,eki:200},notifyDist:{michi:1000,eki:500},notify:true,registerNotify:true};
+const REGISTER_RADIUS={michi:300,eki:200}; // 登録半径は固定（道の駅300m／鉄道駅200m）
+let settings={notifyDist:{michi:1000,eki:500},notify:true,registerNotify:true};
 let points={michi:0,eki:0,earned:{michi:0,eki:0},log:{michi:{},eki:{}}};
 let pet=null;
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||"null");return v==null?fallback:v}catch(e){return fallback}}
 visits=Object.assign(visits,loadJSON(LS.visits,{}));
 visits.michi=visits.michi||{};visits.eki=visits.eki||{};
 Object.assign(settings,loadJSON(LS.settings,{}));
-settings.radius=Object.assign({michi:300,eki:200},settings.radius||{});
+delete settings.radius; // 旧バージョンで保存された半径設定は無視する（固定値を使用）
 settings.notifyDist=Object.assign({michi:1000,eki:500},settings.notifyDist||{});
 settings.notify=settings.notify!==false;settings.registerNotify=settings.registerNotify!==false;
 points=Object.assign(points,loadJSON(LS.points,{}));
@@ -285,7 +286,7 @@ function updatePosGraphics(){
   else posMarker.setLngLat([pos.lng,pos.lat]);
   const acc=map.getSource("accuracy"),rad=map.getSource("radius");
   if(acc)acc.setData(circleGeo(pos.lng,pos.lat,Math.max(accuracy||0,10)));
-  if(rad)rad.setData(circleGeo(pos.lng,pos.lat,settings.radius[mode]));
+  if(rad)rad.setData(circleGeo(pos.lng,pos.lat,REGISTER_RADIUS[mode]));
 }
 // ---------- ポイント ----------
 function awardPoints(m,s,first){
@@ -364,7 +365,7 @@ function checkIn(m,auto){
     else toast(`GPS精度が粗いため判定を保留しました（±${Math.round(accuracy)}m）`,null,null,6000,"check:accuracy");
     return;
   }
-  const radius=settings.radius[m];
+  const radius=REGISTER_RADIUS[m];
   let hit=null,hitD=1e18,near=null,nearD=1e18;
   for(const s of stations[m]){
     const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
@@ -450,7 +451,7 @@ function applyModeColors(){
   document.querySelectorAll("#mapseg button").forEach(b=>{
     b.className=b.dataset.mode===mode?("active-"+mode):"";
   });
-  $("#checkbtn").textContent=`現在地で判定する（${MODES[mode].label}・半径${settings.radius[mode]}m）`;
+  $("#checkbtn").textContent=`現在地で判定する（${MODES[mode].label}・半径${REGISTER_RADIUS[mode]}m）`;
   if(!mapReady)return;
   const c=MODES[mode].color,light=MODES[mode].light;
   try{
@@ -806,15 +807,13 @@ function importLegacy(silent){
   return added;
 }
 // ---------- 設定 ----------
-function radiusCard(m){
-  return `<div class="card"><b>${MODES[m].emoji} ${MODES[m].label}の判定半径</b><div>
-    ${MODES[m].radiusOptions.map(r=>`<label class="radio"><input type="radio" name="radius-${m}" value="${r}" ${settings.radius[m]===r?"checked":""}>${r}m</label>`).join("")}
-  </div><div class="small">現在地がこの半径内に入ると、${m==="eki"?"最寄りの未訪問駅":"未訪問の道の駅"}を自動でスタンプ登録し、ポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。登録はGPS判定のみで、手動登録はできません。</div></div>`;
+function radiusCard(){
+  return `<div class="card"><b>登録半径：道の駅${REGISTER_RADIUS.michi}m／鉄道駅${REGISTER_RADIUS.eki}m（固定）</b>
+  <div class="small">現在地が登録半径内に入ると、未訪問の駅（鉄道駅は最寄りの1駅）を自動でスタンプ登録し、ポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。登録はGPS判定のみで、手動登録はできません。</div></div>`;
 }
 function renderSettings(){
   $("#settings").innerHTML=`
-  ${radiusCard("michi")}
-  ${radiusCard("eki")}
+  ${radiusCard()}
   <div class="card"><b>通知</b><div>
     <label class="radio"><input type="checkbox" id="s-notify" ${settings.notify?"checked":""}>接近通知</label>
     <label class="radio"><input type="checkbox" id="s-register-notify" ${settings.registerNotify?"checked":""}>登録通知</label>
@@ -844,10 +843,6 @@ function renderSettings(){
     ホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。
   </div></div>`;
   for(const m of ["michi","eki"]){
-    document.querySelectorAll(`input[name=radius-${m}]`).forEach(r=>r.onchange=()=>{
-      settings.radius[m]=+r.value;saveSettings();updatePosGraphics();applyModeColors();
-      toast(`${MODES[m].label}の判定半径を${settings.radius[m]}mにしました`,null,null,6000,"info:radius-"+m);
-    });
     document.querySelectorAll(`input[name=notifyDist-${m}]`).forEach(r=>r.onchange=()=>{
       settings.notifyDist[m]=+r.value;saveSettings();
       toast(`${MODES[m].label}の通知距離を${settings.notifyDist[m]<1000?settings.notifyDist[m]+"m":(settings.notifyDist[m]/1000)+"km"}にしました`,null,null,6000,"info:notify-dist-"+m);
