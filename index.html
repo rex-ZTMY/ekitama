@@ -181,7 +181,7 @@ const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points
   games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1",
   newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1",album:"stampquest.album.v1"};
 // 道の駅は鉄道駅より数が少なく密度も低いため、獲得ポイントを多めにする
-const PT={michi:{first:100,revisit:20},eki:{first:50,revisit:10}};
+const PT={michi:{first:100,revisit:40},eki:{first:50,revisit:20}};
 const DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
@@ -1089,7 +1089,7 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
-    <div class="small">駅を訪れるとポイントがもらえます（道の駅は初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt、鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt。再訪は各駅1日1回）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
+    <div class="small">駅を訪れるとポイントがもらえます（道の駅は初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt、鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt。再訪は各駅1日1回）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
   </div>
   ${pet.nameSet
     ?`<div class="card"><b>名前</b><div class="small" style="margin-top:6px">「${esc(pet.name)}」です。付けた名前は変更できません。アルバムにもこの名前で記録されます。</div></div>`
@@ -1122,11 +1122,11 @@ function renderPet(){
 }
 setInterval(()=>{tickPet();claimDailyBonus(true);checkLifeEvents();if($("#view-pet").classList.contains("active"))renderPet()},60000);
 // ---------- ミニゲーム ----------
-// お出かけ（初訪問+50pt／再訪+10pt）が主役になるよう、ミニゲームは1回1〜6ptの6段階。
+// 駅巡り（道の駅 初訪問+100pt・再訪+40pt／鉄道駅 初訪問+50pt・再訪+20pt）が主役になるよう、ミニゲームは1回2〜8ptの6段階。
 // 何回でも遊べるが、数回では微々たるポイントしか貯まらない設計。
 const GAME_TIERS=[
-  {pt:1,label:"参加賞"},{pt:2,label:"おためし"},{pt:3,label:"なかなか"},
-  {pt:4,label:"上出来"},{pt:5,label:"すごい！"},{pt:6,label:"完璧！"}
+  {pt:2,label:"参加賞"},{pt:3,label:"おためし"},{pt:4,label:"なかなか"},
+  {pt:6,label:"上出来"},{pt:7,label:"すごい！"},{pt:8,label:"完璧！"}
 ];
 const GAMES={
   catch:{cur:"michi",icon:"🧺",title:"おみやげキャッチ",unit:"点",
@@ -1169,7 +1169,7 @@ function gameCard(key){
   return `<div class="card">
     <div class="gamehead"><b style="font-size:17px">${g.icon} ${g.title}</b><span class="small">${curLabel}</span></div>
     <div class="small" style="margin-top:4px">${g.desc}</div>
-    <div class="small">成績で <b>1〜6pt</b>（6段階）${st.plays?` ／ プレイ ${st.plays}回 ／ ベスト ${st.best}${g.unit}`:""}</div>
+    <div class="small">成績で <b>2〜8pt</b>（6段階）${st.plays?` ／ プレイ ${st.plays}回 ／ ベスト ${st.best}${g.unit}`:""}</div>
     <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}">あそぶ</button>
   </div>`;
 }
@@ -1178,7 +1178,7 @@ function renderGames(){
   el.innerHTML=`
   <div id="game-area"></div>
   <div class="card"><b>🎮 ミニゲーム</b>
-    <div class="small">お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて<b>1〜6ptの6段階</b>で、何回でも遊べます。<br>
+    <div class="small">お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて<b>2〜8ptの6段階</b>で、何回でも遊べます。<br>
     ただし、おやつ（10pt）1個分でも数回は必要です。駅を訪れるお出かけ（道の駅は初訪問+${PT.michi.first}pt・再訪+${PT.michi.revisit}pt、鉄道駅は初訪問+${PT.eki.first}pt・再訪+${PT.eki.revisit}pt）の方が、ずっと効率よく貯まります。<br>
     現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt<br>
     🎁 デイリーボーナス（毎日、各+${DAILY_PT}pt）: ${dailyBonusDate===todayStr()?"本日分は受け取り済みです。明日また開くともらえます":"開くと自動でもらえます"}</div>
@@ -1421,6 +1421,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-revisit-points",date:"2026-12-25",title:"🎁 再訪ポイントとミニゲームのポイントを増やしました",
+   body:"経験値稼ぎがしやすくなるよう、再訪ポイントとミニゲームの獲得ポイントを少し上げました。\n道の駅：初訪問 +100pt、再訪 +40pt（各駅1日1回）\n鉄道駅：初訪問 +50pt、再訪 +20pt（各駅1日1回）\nミニゲーム：成績に応じて1回2〜8ptの6段階\n駅巡りの方がミニゲームより効率よく貯まるバランスはそのままです。"},
   {id:"2026-12-24-points",date:"2026-12-24",title:"🟠 道の駅の獲得ポイントを増やしました",
    body:"道の駅は鉄道駅より数が少なく、密度も低いため、道の駅で獲得できるポイントを多めに調整しました。\n道の駅：初訪問 +100pt、再訪 +20pt（各駅1日1回）\n鉄道駅：初訪問 +50pt、再訪 +10pt（各駅1日1回、これまで通り）"},
   {id:"2026-12-24-naming",date:"2026-12-24",title:"✏️ 名前の付け方を変更しました",
