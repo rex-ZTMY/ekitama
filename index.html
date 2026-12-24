@@ -253,7 +253,7 @@ const HELP={
   "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-stop":{title:"🚃 ぴったり停車チャレンジ",body:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-spot":{title:"🔍 ちがいさがし",body:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
-  belongings:{title:"もちものについて",body:"マーケットで買った食べ物・回復アイテム・おもちゃです。食べ物と回復アイテムは使うと消費され、おもちゃは使っても消えません。\n\nおもちゃの経験値は各おもちゃ1日1回までです（機嫌は毎回上がります）。大好きな族のものはボーナスが付きます。"}
+  belongings:{title:"もちものについて",body:"マーケットで買った食べ物・回復アイテム・おもちゃです。食べ物と回復アイテムは使うと消費され、おもちゃは使っても消えません。\n\nおもちゃは各1日1回まで遊べます。遊んだおもちゃは、日付が変わるまでボタンが押せなくなります。大好きな族のものはボーナスが付きます。"}
 };
 function helpBtn(key){return `<button class="helpbtn" data-help="${key}" aria-label="説明を見る">?</button>`}
 document.addEventListener("click",e=>{
@@ -2141,12 +2141,13 @@ function belongingsCard(){
   const row=key=>{
     const it=MARKET_ITEMS[key];
     const label=it.kind!=="toy"?`${it.emoji} ${it.name} ×${market.foods[key]}`:`${it.emoji} ${it.name}`;
-    const btn=it.kind==="food"?"たべる":it.kind==="toy"?"あそぶ":"つかう";
+    const playedToday=it.kind==="toy"&&market.toyExpDate[key]===todayStr();
+    const btn=it.kind==="food"?"たべる":it.kind==="toy"?(playedToday?"あそんだ":"あそぶ"):"つかう";
     const noEnergy=it.energy<0&&pet.energy<-it.energy;
     const locked=healthLocked()&&!(it.kind==="medicine"&&pet.sickStage===3);
-    const disabled=pet.sleeping||noEnergy||locked||(it.kind==="medicine"&&pet.sickStage!==3);
+    const disabled=pet.sleeping||noEnergy||locked||playedToday||(it.kind==="medicine"&&pet.sickStage!==3);
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f3f4">
-      <span>${label}<br><span class="small">${itemDesc(it)}${noEnergy?"（元気度不足）":""}${it.kind==="medicine"&&pet.sickStage!==3?"（重病のときに使えます）":""}</span></span>
+      <span>${label}<br><span class="small">${itemDesc(it)}${noEnergy?"（元気度不足）":""}${playedToday?"（今日はもう遊びました。明日また遊べます）":""}${it.kind==="medicine"&&pet.sickStage!==3?"（重病のときに使えます）":""}</span></span>
       <button class="btn ${disabled?"gray":"orange"}" data-use-item="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
     </div>`;
   };
@@ -2184,6 +2185,10 @@ function useItem(key){
     toast(`元気度が足りません（必要 ${-it.energy}／現在 ${Math.floor(pet.energy)}）。寝かせるか、回復アイテムで回復しましょう`,null,null,7000,"pet:noenergy");
     return;
   }
+  if(it.kind==="toy"&&market.toyExpDate[key]===todayStr()){
+    toast(`${it.emoji} ${it.name}は今日はもう遊びました。明日また遊べます`,null,null,6000,"pet:toy-daily");
+    return;
+  }
   if(it.kind!=="toy"){
     if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
     market.foods[key]--;
@@ -2200,10 +2205,7 @@ function useItem(key){
   pet.mood=Math.max(0,Math.min(100,pet.mood+(it.mood||0)+favMoodBonus));
   pet.energy=Math.max(0,Math.min(100,pet.energy+(it.energy||0)));
   let gained=it.exp+favExpBonus,expNote="";
-  if(it.kind==="toy"){
-    if(market.toyExpDate[key]===todayStr()){gained=0;expNote="（おもちゃの経験値は各1日1回まで）"}
-    else market.toyExpDate[key]=todayStr();
-  }
+  if(it.kind==="toy")market.toyExpDate[key]=todayStr(); // おもちゃは各1日1回まで
   pet.exp+=gained;pet.lastTick=Date.now();
   const reaction=fav&&it.reactionFav?it.reactionFav:it.reaction;
   petReaction={emoji:it.emoji,text:reaction,at:Date.now()};
@@ -2520,6 +2522,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-toy-daily",date:"2026-12-25",title:"🧸 おもちゃは1日1回までになりました",
+   body:"おもちゃは各1日1回まで遊べるようになりました。遊んだおもちゃは「あそんだ」と表示され、日付が変わるまでボタンが押せなくなります。"},
   {id:"2026-12-25-help-buttons",date:"2026-12-25",title:"❓ 説明を「？」ボタンにまとめました",
    body:"画面に書いてあった長い説明を、各カードのタイトルの横にある「？」ボタンにまとめました。？を押すと説明がポップアップで表示されます。\n育成・マーケット・ゲーム・設定の各画面がすっきり見やすくなりました。説明の内容は今まで通り読めます。"},
   {id:"2026-12-25-toy-bonus-anim",date:"2026-12-25",title:"🎁 おもちゃの大好きボーナスとアニメーションを追加しました",
