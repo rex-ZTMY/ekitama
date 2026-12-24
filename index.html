@@ -687,13 +687,22 @@ savePet(); // 族・性別などの移行結果を保存する
 let album=loadJSON(LS.album,[]);
 if(!Array.isArray(album))album=[];
 const saveAlbum=()=>localStorage.setItem(LS.album,JSON.stringify(album));
-// レベル: 累計経験値から算出（次のレベルまで 20+10*(Lv-1) exp）
+// レベル: 累計経験値から算出（次のレベルまで 15+5*(Lv-1) exp。大人Lv.17まで累計840exp）
 function levelFromExp(exp){
-  let lv=1,need=20,rest=exp;
-  while(rest>=need){rest-=need;lv++;need=20+10*(lv-1)}
+  let lv=1,need=15,rest=exp;
+  while(rest>=need){rest-=need;lv++;need=15+5*(lv-1)}
   return {level:lv,into:rest,next:need};
 }
-function expForLevel(lv){let sum=0;for(let i=1;i<lv;i++)sum+=20+10*(i-1);return sum}
+function expForLevel(lv){let sum=0;for(let i=1;i<lv;i++)sum+=15+5*(i-1);return sum}
+// 経験値カーブ短縮（旧: 20+10*(Lv-1)）で、調整だけで老衰Lv.35に到達してしまわないようにする
+(function(){
+  if(pet.state!=="alive"||pet.deathScheduled)return;
+  let oldLv=1,need=20,rest=pet.exp;
+  while(rest>=need){rest-=need;oldLv++;need=20+10*(oldLv-1)}
+  if(oldLv<35&&levelFromExp(pet.exp).level>=35){
+    pet.exp=expForLevel(35)-1;savePet();
+  }
+})();
 function stageFromLevel(lv){
   let idx=0;
   STAGES.forEach((s,i)=>{if(lv>=s.minLevel)idx=i});
@@ -1421,6 +1430,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-exp",date:"2026-12-25",title:"⭐ 大人になるまでの必要経験値を短くしました",
+   body:"成長に必要な経験値を少なく調整しました。大人（Lv.17）になるまでの累計経験値は、1520expから840expになりました。\n幼体（Lv.2）20→15exp、子供（Lv.5）140→90exp、若者（Lv.10）540→315exp、お見合い（Lv.20）2090→1140expが目安です。\n今育てているキャラの経験値はそのまま引き継がれるので、レベルが上がっている場合があります。"},
   {id:"2026-12-25-revisit-points",date:"2026-12-25",title:"🎁 再訪ポイントとミニゲームのポイントを増やしました",
    body:"経験値稼ぎがしやすくなるよう、再訪ポイントとミニゲームの獲得ポイントを少し上げました。\n道の駅：初訪問 +100pt、再訪 +40pt（各駅1日1回）\n鉄道駅：初訪問 +50pt、再訪 +20pt（各駅1日1回）\nミニゲーム：成績に応じて1回2〜8ptの6段階\n駅巡りの方がミニゲームより効率よく貯まるバランスはそのままです。"},
   {id:"2026-12-24-points",date:"2026-12-24",title:"🟠 道の駅の獲得ポイントを増やしました",
