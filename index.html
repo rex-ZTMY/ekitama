@@ -555,7 +555,11 @@ function updateLocButton(){
   btn.title=tracking?"現在地を追跡中（地図をドラッグすると解除）":"現在地を追跡する";
   btn.textContent=tracking?"◉":"◎";
 }
-let lastHeading=null,lastHeadingPos=null;
+let lastHeading=null,lastHeadingPos=null,lastHeadingAt=0;
+// 経路検索に渡せる進行方向（30秒以内の新しいものだけ。古い向きで逆方向に吸着させない）
+function freshHeading(){
+  return (lastHeading!=null&&Date.now()-lastHeadingAt<30000)?Math.round(lastHeading):null;
+}
 function updateCompassButton(){
   const btn=$("#compassbtn");if(!btn)return;
   btn.classList.toggle("heading",settings.headingUp);
@@ -583,9 +587,9 @@ function onPos(p){
   accuracy=p.coords.accuracy;
   // 進行方向: GPS heading（移動中のみ）を優先し、取れなければ移動軌跡から算出。停止中は直前の向きを維持。
   if(p.coords.heading!=null&&!Number.isNaN(p.coords.heading)&&(p.coords.speed==null||p.coords.speed>0.5)){
-    lastHeading=p.coords.heading;lastHeadingPos={...pos};
+    lastHeading=p.coords.heading;lastHeadingPos={...pos};lastHeadingAt=Date.now();
   }else if(lastHeadingPos&&haversine(lastHeadingPos.lat,lastHeadingPos.lng,pos.lat,pos.lng)>=15){
-    lastHeading=bearingBetween(lastHeadingPos,pos);lastHeadingPos={...pos};
+    lastHeading=bearingBetween(lastHeadingPos,pos);lastHeadingPos={...pos};lastHeadingAt=Date.now();
   }else if(!lastHeadingPos){lastHeadingPos={...pos}}
   if(Date.now()-lastPosSaveAt>10000){lastPosSaveAt=Date.now();localStorage.setItem(LS.pos,JSON.stringify({...pos,t:Date.now()}))}
   removeToast(activeToasts.get("loc:acquiring"));
@@ -763,11 +767,71 @@ function decodePolyline6(str){
   }
   return coords;
 }
+// 代替ルート候補の比較：所要時間を基本に、回り道・曲がり角の多さ・名前のない細い道に
+// ペナルティ、高速道路の利用に小さなボーナスを付けて選ぶ（冗長な案内を避けるため）。
+function routeCandidateScore(c,candidates,profile,avoid){
+  const minDist=Math.min(...candidates.map(x=>x.route.distance));
+  let score=c.route.duration;
+  score+=c.turns*(profile==="car"?6:3);
+  const excessKm=Math.max(0,c.route.distance-minDist*1.15)/1000;
+  score+=excessKm*(profile==="car"?45:120);
+  if(profile==="car")score+=(c.unnamedDist/1000)*20;
+  if(profile==="car"&&!avoid)score-=Math.min(c.highwayDist/1000,30)*4;
+  if(avoid&&(c.hasToll||c.hasHighway))score+=3600;
+  return score;
+}
+function pickBestCandidate(candidates,profile,avoid){
+  let best=null,bestScore=Infinity;
+  for(const c of candidates){
+    const sc=routeCandidateScore(c,candidates,profile,avoid);
+    if(sc<bestScore){bestScore=sc;best=c}
+  }
+  return best;
+}
+function osrmCandidate(route){
+  const steps=(route.legs&&route.legs[0]&&route.legs[0].steps)||[];
+  let turns=0,unnamedDist=0,highwayDist=0;
+  for(const st of steps){
+    const type=st.maneuver&&st.maneuver.type;
+    if(["turn","roundabout","rotary","fork","merge","on ramp","off ramp","end of road"].includes(type))turns++;
+    if(!st.name&&type!=="depart"&&type!=="arrive")unnamedDist+=st.distance||0;
+    if(/^E\d/.test(st.ref||"")||/自動車道|高速/.test(st.name||""))highwayDist+=st.distance||0;
+  }
+  return {route:{distance:route.distance,duration:route.duration},
+    coords:route.geometry.coordinates,steps,turns,unnamedDist,highwayDist,
+    hasToll:false,hasHighway:highwayDist>0};
+}
+async function fetchOsrmRoute(profile,s){
+  const heading=freshHeading();
+  const base=`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${pos.lng},${pos.lat};${s.longitude},${s.latitude}?overview=full&geometries=geojson&steps=true&alternatives=3`;
+  // 進行方向（新しい場合のみ）と吸着半径を付け、目的地周辺で遠くの道へ吸着しないようにする。
+  // 失敗したら条件なしで再試行する。
+  const urls=[base+(heading!=null?`&bearings=${heading},60;`:"")+"&radiuses=300;500",base];
+  for(const url of urls){
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),20000);
+    let data=null;
+    try{
+      const res=await fetch(url,{signal:ctrl.signal});
+      data=await res.json();
+    }catch(e){data=null}
+    clearTimeout(timer);
+    if(data&&data.code==="Ok"&&data.routes&&data.routes.length){
+      const candidates=data.routes.map(osrmCandidate);
+      const best=pickBestCandidate(candidates,profile,false);
+      return {...best,candidateCount:candidates.length,headingUsed:heading!=null&&url===urls[0]};
+    }
+  }
+  return null;
+}
 // 有料・高速道路を使わない車ルート（Valhalla。OSRM側は除外指定に未対応のため）
 async function fetchAvoidTollRoute(s){
-  const req={locations:[{lat:pos.lat,lon:pos.lng},{lat:s.latitude,lon:s.longitude}],
+  const heading=freshHeading();
+  const first={lat:pos.lat,lon:pos.lng};
+  if(heading!=null)first.heading=heading;
+  const req={locations:[first,{lat:s.latitude,lon:s.longitude}],
     costing:"auto",costing_options:{auto:{use_highways:0,use_tolls:0}},
-    directions_options:{units:"kilometers",language:"ja-JP"}};
+    directions_options:{units:"kilometers",language:"ja-JP"},alternates:2};
   const url="https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(req));
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),20000);
@@ -777,24 +841,39 @@ async function fetchAvoidTollRoute(s){
     data=await res.json();
   }catch(e){data=null}
   clearTimeout(timer);
-  const leg=data&&data.trip&&data.trip.legs&&data.trip.legs[0];
-  if(!leg||!leg.shape)return null;
-  const coords=decodePolyline6(leg.shape);
-  if(coords.length<2)return null;
+  if(!data||!data.trip)return null;
   const modifier={9:"slight right",10:"right",11:"sharp right",12:"uturn",13:"uturn",
     14:"sharp left",15:"left",16:"slight left",18:"slight right",19:"slight left",
     20:"slight right",21:"slight left",23:"slight right",24:"slight left"};
-  const steps=(leg.maneuvers||[]).map(man=>({
-    distance:(man.length||0)*1000,
-    name:(man.street_names&&man.street_names[0])||"",
-    maneuver:{
-      type:man.type<=3?"depart":man.type<=6?"arrive":man.type===26?"roundabout":man.type===25?"merge":"turn",
-      modifier:modifier[man.type]||"straight",
-      location:coords[Math.min(man.begin_shape_index||0,coords.length-1)]
-    }}));
-  const summary=leg.summary||{};
-  return {route:{distance:(summary.length||0)*1000,duration:summary.time||0},
-    coords,steps,hasToll:!!summary.has_toll,hasHighway:!!summary.has_highway};
+  const toCandidate=trip=>{
+    const leg=trip&&trip.legs&&trip.legs[0];
+    if(!leg||!leg.shape)return null;
+    const coords=decodePolyline6(leg.shape);
+    if(coords.length<2)return null;
+    let turns=0,unnamedDist=0,highwayDist=0;
+    const steps=(leg.maneuvers||[]).map(man=>{
+      if(man.type>=9&&man.type<=27)turns++;
+      if(!(man.street_names&&man.street_names[0]))unnamedDist+=(man.length||0)*1000;
+      if(man.highway)highwayDist+=(man.length||0)*1000;
+      return {
+        distance:(man.length||0)*1000,
+        name:(man.street_names&&man.street_names[0])||"",
+        maneuver:{
+          type:man.type<=3?"depart":man.type<=6?"arrive":man.type===26?"roundabout":man.type===25?"merge":"turn",
+          modifier:modifier[man.type]||"straight",
+          location:coords[Math.min(man.begin_shape_index||0,coords.length-1)]
+        }};
+    });
+    const summary=leg.summary||{};
+    return {route:{distance:(summary.length||0)*1000,duration:summary.time||0},
+      coords,steps,turns,unnamedDist,highwayDist,
+      hasToll:!!summary.has_toll,hasHighway:!!summary.has_highway};
+  };
+  const candidates=[data.trip,...(data.alternates||[]).map(a=>a.trip)]
+    .map(toCandidate).filter(Boolean);
+  if(!candidates.length)return null;
+  const best=pickBestCandidate(candidates,"car",true);
+  return {...best,candidateCount:candidates.length,headingUsed:heading!=null};
 }
 async function showRoute(m,s,profile,keepNav){
   // profile: "car"（車）／"foot"（歩行）
@@ -802,7 +881,7 @@ async function showRoute(m,s,profile,keepNav){
   const avoid=profile==="car"&&settings.avoidTollHighway;
   const label=profile==="car"?"🚗 車":"🚶 歩行";
   toast(`${label}${avoid?"（有料・高速を使わない）":""}の経路を検索しています…`,null,null,6000,"route:loading");
-  let route,coords,stepsRaw,avoidNote="";
+  let route,coords,stepsRaw,avoidNote="",routeNote="";
   if(avoid){
     const r=await fetchAvoidTollRoute(s);
     if(!r){
@@ -812,20 +891,16 @@ async function showRoute(m,s,profile,keepNav){
     route=r.route;coords=r.coords;stepsRaw=r.steps;
     if(r.hasToll||r.hasHighway)
       avoidNote="※この経路は一部区間で有料・高速道路を通ります（回避できる道がありませんでした）";
+    if(r.candidateCount>1)routeNote=`代替ルート${r.candidateCount}件を比較して、回り道の少ない経路を選びました`;
   }else{
-    const url=`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${pos.lng},${pos.lat};${s.longitude},${s.latitude}?overview=full&geometries=geojson&steps=true`;
-    let data;
-    try{
-      const res=await fetch(url);
-      data=await res.json();
-    }catch(e){data=null}
-    if(!data||data.code!=="Ok"||!data.routes||!data.routes[0]){
+    const r=await fetchOsrmRoute(profile,s);
+    if(!r){
       toast("経路を取得できませんでした。通信環境をご確認ください",null,null,8000,"route:error");
       return;
     }
-    route=data.routes[0];
-    coords=route.geometry.coordinates;
-    stepsRaw=(route.legs&&route.legs[0]&&route.legs[0].steps)||[];
+    route=r.route;coords=r.coords;stepsRaw=r.steps;
+    if(r.candidateCount>1)routeNote=`代替ルート${r.candidateCount}件を比較して、回り道の少ない経路を選びました`;
+    else if(r.headingUsed)routeNote="進行方向を考慮して経路を検索しました";
   }
   const cum=[0];
   for(let i=1;i<coords.length;i++)
@@ -859,6 +934,7 @@ async function showRoute(m,s,profile,keepNav){
     <div class="route-body">
     <div class="small">${wakeOk?"🔆 案内中は画面が自動で消えません":"※このブラウザでは画面の自動消灯を止められません"}</div>
     ${avoidNote?`<div class="small">${esc(avoidNote)}</div>`:""}
+    ${routeNote?`<div class="small">${esc(routeNote)}</div>`:""}
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
@@ -2220,6 +2296,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-route-choice",date:"2026-12-25",title:"🧭 経路の選び方を改善しました",
+   body:"車・歩行の経路案内で、代替ルートを複数取得して比較し、所要時間だけでなく回り道の少なさ・曲がり角の少なさ・細い道の少なさも考えて選ぶようになりました。高速道路を使う設定では、ICに乗る経路が少しだけ遅い見積もりでも選ばれやすくしています。\n移動中で進行方向が分かるときは、その向きも考慮して検索するので、反対方向へ回るような案内が減ります。有料・高速を使わない設定でも代替ルートを比較します。\n※渋滞情報は無料の経路データに含まれないため、渋滞を避ける案内はできません。"},
   {id:"2026-12-25-energy",date:"2026-12-25",title:"⚡ 元気度の消費ルールと回復アイテムを追加しました",
    body:"「あそぶ」「おでかけ」とおもちゃで遊ぶとき、残りの元気度が必要な元気度より少ない場合は実行できないようになりました（ボタンも押せなくなります）。\nあわせて、えきたまマーケットに元気度を回復する専用アイテムを追加しました。🍫チョコレート（🪙35・元気度+15）、🍵ハーブティー（🪙40・元気度+25）、🧃エナジードリンク（🪙80・元気度+50）です。寝かせなくても、もちものから使って回復できます（使うと消費されます）。"},
   {id:"2026-12-25-market",date:"2026-12-25",title:"🛒 えきたまマーケットを追加しました",
