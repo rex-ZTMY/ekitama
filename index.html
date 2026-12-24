@@ -228,6 +228,13 @@ try{const d=JSON.parse(localStorage.getItem(LS.notify)||"{}");notifyCooldown=d.c
 const saveNotifyState=()=>{try{localStorage.setItem(LS.notify,JSON.stringify({cooldown:notifyCooldown,lastApproachAt}))}catch(e){}};
 function haversine(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function fmtDist(m){return m<1000?Math.round(m)+"m":(m/1000).toFixed(m<10000?1:0)+"km"}
+// ナビの「あと○で○○」用：10〜100mは10m刻み、100m〜1kmは100m刻み、1〜4kmは0.1km刻み、4km以上は1km刻み
+function fmtNavDist(m){
+  if(m<100)return Math.max(10,Math.round(m/10)*10)+"m";
+  if(m<1000){const r=Math.round(m/100)*100;return r>=1000?"1.0km":r+"m"}
+  if(m<4000)return (Math.round(m/100)/10).toFixed(1)+"km";
+  return Math.round(m/1000)+"km";
+}
 function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function stationLabel(m,s){return m==="eki"?`「${s.name}駅」`:`「${s.name}」`}
 function lineSummary(s,max,q){let ls=(s.lines||[]).map(l=>l[1]);if(q)ls=[...ls.filter(x=>x.includes(q)),...ls.filter(x=>!x.includes(q))];return ls.slice(0,max||2).join("・")+(ls.length>(max||2)?` ほか${ls.length-(max||2)}路線`:"")}
@@ -907,7 +914,7 @@ async function updateNav(force){
   const loc=step&&step.maneuver&&step.maneuver.location;
   const toTurn=loc?haversine(pos.lat,pos.lng,loc[1],loc[0]):remaining;
   const isArrive=!step||step.maneuver.type==="arrive";
-  const mainText=isArrive?`あと${fmtDist(destDist)}で到着`:`あと${fmtDist(toTurn)}で${maneuverText(step)}`;
+  const mainText=isArrive?`あと${fmtNavDist(destDist)}で到着`:`あと${fmtNavDist(toTurn)}で${maneuverText(step)}`;
   renderNavBanner(
     {arrow:isArrive?"🏁":maneuverArrow(step),text:mainText},
     `${profile==="car"?"🚗 車":"🚶 歩行"} ／ 残り ${fmtDist(remaining)} ／ ${fmtDuration(remainSec)} ／ 目的地まで ${fmtDist(destDist)}`);
@@ -1797,6 +1804,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-nav-distance",date:"2026-12-25",title:"🧭 ナビの「あと○m」表示を刻み表示にしました",
+   body:"アプリ内ナビの「あと○mで右折」などの残り距離表示を、見やすい刻みにしました。\n・10〜100m：10m刻み\n・100m〜1km：100m刻み\n・1〜4km：0.1km刻み\n・4km以上：1km刻み"},
   {id:"2026-12-25-nav",date:"2026-12-25",title:"▶ アプリ内ナビを追加しました",
    body:"経路案内カードの「▶ ナビ開始」を押すと、アプリ内でナビゲーションが始まります。\n現在地に追従しながら、「あと○mで右折」などの次の案内・残り距離・所要時間を画面上部に表示します。音声案内（🔊でON/OFF）もあり、経路から外れたら自動で再検索します。到着するとお知らせします。\n案内中は画面が自動で消えません。「終了」ボタンでナビを終わらせられます。"},
   {id:"2026-12-25-route-minimize",date:"2026-12-25",title:"⌃ 経路案内の表示を小さくできるようになりました",
