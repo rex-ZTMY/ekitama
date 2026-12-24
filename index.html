@@ -35,6 +35,9 @@ main{flex:1;position:relative;overflow:hidden}
 #mapfallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#5f6368;background:#e8f0e8}
 #locbtn{position:absolute;right:12px;bottom:96px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:22px;cursor:pointer;z-index:4;color:#1a73e8}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
+#checkbtn.disabled{background:#9e9e9e;font-size:13px}
+#checkbtn.ready{background:#e53935;animation:stampPulse 1.2s ease-in-out infinite}
+@keyframes stampPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 #statuschip{position:absolute;left:12px;top:52px;background:rgba(255,255,255,.95);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:4;cursor:pointer;max-width:80%}
 .seg{position:absolute;left:12px;top:10px;z-index:4;display:flex;background:#fff;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
 .seg button{border:none;background:none;padding:9px 16px;font-size:14px;font-weight:700;color:#5f6368;cursor:pointer}
@@ -146,7 +149,7 @@ nav button{font-size:12px}
       <button data-mode="eki">🟢 鉄道駅</button>
     </div>
     <div id="statuschip">現在地を取得中…</div>
-    <button id="checkbtn">現在地で判定する</button>
+    <button id="checkbtn" class="disabled">スタンプを押す</button>
     <button id="locbtn" title="現在地へ戻る">◎</button>
   </section>
   <section id="view-book" class="view"><div class="scroll" id="book"></div></section>
@@ -372,7 +375,7 @@ function register(m,s,auto){
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
   toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
-  if(auto&&settings.registerNotify)notifyRegistered(m,s,pt);
+  if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
 }
@@ -409,53 +412,94 @@ function checkApproach(m){
     try{new Notification("えきたま",{body:`未登録の${MODES[m].label}${stationLabel(m,best)}が近くにあります（あと${fmtDist(bestD)}）`,tag:`approach-${m}-${best.id}`})}catch(e){}
   }
 }
-function checkIn(m,auto){
-  // 登録はGPS判定のみ。道の駅は半径内の最寄り未訪問駅、鉄道駅は最寄り1駅だけが対象。
-  if(!pos){if(!auto)toast("現在地が取得できていません。位置情報を許可してください",null,null,6000,"check:nopos");return}
-  if(accuracy&&accuracy>100){
-    if(auto){lastAutoCheckState="accuracy";autoInfoToast("accuracy",`GPS精度が粗いため判定を保留しました（±${Math.round(accuracy)}m）`,"check:accuracy")}
-    else toast(`GPS精度が粗いため判定を保留しました（±${Math.round(accuracy)}m）`,null,null,6000,"check:accuracy");
-    return;
-  }
-  const radius=REGISTER_RADIUS[m];
+const inRangeNotified=new Set();
+function findStampTarget(m){
+  // スタンプを押せる駅を探す。道の駅は半径内の最寄り未訪問駅（なければ再訪ポイントがもらえる最寄り登録済み駅）、
+  // 鉄道駅は最寄り1駅だけが対象。範囲外・GPS精度が粗い場合は対象なし。
+  if(!pos||(accuracy&&accuracy>100))return null;
+  const radius=REGISTER_RADIUS[m],today=todayStr();
   let hit=null,hitD=1e18,near=null,nearD=1e18;
   for(const s of stations[m]){
     const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
-    if(d>radius)autoSuppressed.delete(m+":"+s.id);
     if(d<nearD){nearD=d;near=s}
     if(m==="michi"&&d<=radius&&!visits[m][s.id]&&d<hitD){hitD=d;hit=s}
   }
-  if(m==="eki")hit=(near&&nearD<=radius&&!visits[m][near.id])?near:null;
-  if(hit&&auto&&autoSuppressed.has(m+":"+hit.id)){
-    lastAutoCheckState=`suppressed:${m}:${hit.id}`;return;
+  if(m==="eki"){
+    if(!near||nearD>radius)return null;
+    if(!visits[m][near.id])return {station:near,dist:nearD,first:true};
+    if(points.log[m][near.id]!==today)return {station:near,dist:nearD,first:false};
+    return null;
   }
-  if(hit){
-    if(auto)lastAutoCheckState=`hit:${m}:${hit.id}`;
-    register(m,hit,auto);
-  }else if(near&&visits[m][near.id]&&nearD<=radius){
-    // 登録済み駅でも、1日1回は再訪ポイントがもらえる。
-    const pt=awardPoints(m,near,false);
-    if(pt){
-      toast(`⭐ ${MODES[m].label}${stationLabel(m,near)}に再訪！ +${pt}pt`,null,null,8000,`points:${m}:${near.id}:${todayStr()}`);
-      playPointChime();
-      if(navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
-      if(auto)lastAutoCheckState=`points:${m}:${near.id}`;
-      return;
-    }
-    const state=`registered:${m}:${near.id}:${radius}`;
-    if(auto&&lastAutoCheckState===state)return;
-    if(auto&&lastAutoCheckState===`hit:${m}:${near.id}`){lastAutoCheckState=state;return}
-    if(auto){lastAutoCheckState=state;autoInfoToast(state,`${stationLabel(m,near)}は登録済みです（本日のポイントは獲得済み）`,`check:registered:${m}:${near.id}`)}
-    else toast(`${stationLabel(m,near)}は登録済みです（本日のポイントは獲得済み）`,null,null,6000,`check:registered:${m}:${near.id}`);
-  }else if(near){
-    const state=`none:${m}:${near.id}:${radius}`;
-    if(auto&&lastAutoCheckState===state)return;
-    if(auto){lastAutoCheckState=state;autoInfoToast(state,`半径${radius}m内に未訪問の${MODES[m].label}はありません（最寄り${stationLabel(m,near)}まで${fmtDist(nearD)}）`,`check:none:${m}:${near.id}`)}
-    else toast(`半径${radius}m内に未訪問の${MODES[m].label}はありません（最寄り${stationLabel(m,near)}まで${fmtDist(nearD)}）`,null,null,6000,`check:none:${m}:${near.id}`);
+  if(hit)return {station:hit,dist:hitD,first:true};
+  if(near&&nearD<=radius&&visits[m][near.id]&&points.log[m][near.id]!==today)
+    return {station:near,dist:nearD,first:false};
+  return null;
+}
+function updateStampButton(){
+  const btn=$("#checkbtn");if(!btn)return;
+  const t=findStampTarget(mode);
+  if(t){
+    btn.classList.add("ready");btn.classList.remove("disabled");
+    btn.textContent=`🔴 スタンプを押す（${MODES[mode].label}${stationLabel(mode,t.station)}・${t.first?"初訪問 +"+PT[mode].first+"pt":"再訪 +"+PT[mode].revisit+"pt"}）`;
+  }else{
+    btn.classList.remove("ready");btn.classList.add("disabled");
+    btn.textContent=`スタンプを押す（${MODES[mode].label}の登録範囲・半径${REGISTER_RADIUS[mode]}m内に入ると押せます）`;
   }
 }
+function pressStamp(m){
+  // 手動で「スタンプを押す」。範囲外では登録できない。
+  m=m||mode;
+  if(!pos){startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring");return}
+  if(accuracy&&accuracy>100){
+    toast(`GPS精度が粗いため判定を保留しました（±${Math.round(accuracy)}m）`,null,null,6000,"check:accuracy");
+    return;
+  }
+  const t=findStampTarget(m);
+  if(!t){
+    let near=null,nearD=1e18;
+    for(const s of stations[m]){
+      const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
+      if(d<nearD){nearD=d;near=s}
+    }
+    if(near&&nearD<=REGISTER_RADIUS[m]&&visits[m][near.id])
+      toast(`${stationLabel(m,near)}は登録済みです（本日のポイントは獲得済み）`,null,null,6000,`check:registered:${m}:${near.id}`);
+    else if(near)
+      toast(`登録範囲（半径${REGISTER_RADIUS[m]}m）の外です。最寄りの${MODES[m].label}${stationLabel(m,near)}まで${fmtDist(nearD)}`,null,null,6000,`check:none:${m}:${near.id}`);
+    updateStampButton();
+    return;
+  }
+  inRangeNotified.delete(m+":"+t.station.id);
+  if(t.first){
+    register(m,t.station,false);
+  }else{
+    const pt=awardPoints(m,t.station,false);
+    if(pt){
+      toast(`⭐ ${MODES[m].label}${stationLabel(m,t.station)}に再訪！ +${pt}pt`,null,null,8000,`points:${m}:${t.station.id}:${todayStr()}`);
+      playPointChime();
+      if(navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
+    }
+  }
+  updateStampButton();
+}
+function checkIn(m,auto){
+  // 自動判定では登録せず、範囲内に入ったことだけ知らせる。登録は「スタンプを押す」操作で行う。
+  if(!auto){pressStamp(m);return}
+  const t=findStampTarget(m);
+  if(m===mode)updateStampButton();
+  if(!t){
+    for(const k of [...inRangeNotified])if(k.startsWith(m+":"))inRangeNotified.delete(k);
+    return;
+  }
+  const key=m+":"+t.station.id;
+  if(inRangeNotified.has(key))return;
+  inRangeNotified.add(key);
+  toast(`📍 ${MODES[m].label}${stationLabel(m,t.station)}の登録範囲内です。「スタンプを押す」を押すと${t.first?"登録":"再訪ポイント獲得"}できます`,
+    "スタンプを押す",()=>{setMode(m);switchView("map");pressStamp(m)},12000,`inrange:${key}`);
+  if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
+  playChime();
+}
 function checkAll(auto){
-  // 両モードとも判定する（表示中モードを優先し、登録ポップが競合しないよう順に）。
+  // 両モードとも範囲内かどうか確認する（登録は手動）。
   checkIn(mode,auto);
   const other=mode==="michi"?"eki":"michi";
   checkIn(other,true);
@@ -503,7 +547,7 @@ function applyModeColors(){
   document.querySelectorAll("#mapseg button").forEach(b=>{
     b.className=b.dataset.mode===mode?("active-"+mode):"";
   });
-  $("#checkbtn").textContent=`現在地で判定する（${MODES[mode].label}・半径${REGISTER_RADIUS[mode]}m）`;
+  updateStampButton();
   if(!mapReady)return;
   const c=MODES[mode].color,light=MODES[mode].light;
   try{
@@ -577,11 +621,14 @@ function showDetail(m,s){
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
     ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${PT[m].revisit}pt`:`初訪問で +${PT[m].first}pt`}</div>
     <div>
-      ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">スタンプ登録は、実際に現地へ行ってGPS判定で自動登録されます。</div>`}
+      ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">実際に現地へ行き、登録範囲内（半径内）で「スタンプを押す」を押すと登録されます。</div>`}
+      ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す（${t.first?"初訪問 +"+PT[m].first+"pt":"再訪 +"+PT[m].revisit+"pt"}）</button>`:""})()}
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
       <a class="btn gray" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}">地図アプリで開く</a>
     </div>`;
   sheet.style.display="block";
+  const sb=$("#sheet-stamp");
+  if(sb)sb.onclick=()=>{pressStamp(m);showDetail(m,s)};
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
@@ -742,10 +789,10 @@ function tickPet(now){
   savePet();
 }
 const PET_ACTIONS={
-  meal:{label:"🍚 ごはん",cost:20,desc:"満腹度 +40 / 経験値 +6",apply(){pet.hunger=Math.min(100,pet.hunger+40);pet.mood=Math.min(100,pet.mood+5);return 6}},
+  meal:{label:"🍚 ごはん",cost:10,desc:"満腹度 +40 / 経験値 +6",apply(){pet.hunger=Math.min(100,pet.hunger+40);pet.mood=Math.min(100,pet.mood+5);return 6}},
   snack:{label:"🍬 おやつ",cost:10,desc:"満腹度 +15 / 機嫌 +15 / 経験値 +3",apply(){pet.hunger=Math.min(100,pet.hunger+15);pet.mood=Math.min(100,pet.mood+15);return 3}},
   play:{label:"🎾 あそぶ",cost:15,desc:"機嫌 +30 / 元気度 -15 / 経験値 +8",apply(){pet.mood=Math.min(100,pet.mood+30);pet.energy=Math.max(0,pet.energy-15);pet.hunger=Math.max(0,pet.hunger-10);return 8}},
-  trip:{label:"🧭 おでかけ",cost:30,desc:"機嫌 +20 / 経験値 +15 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 15}}
+  trip:{label:"🧭 おでかけ",cost:30,desc:"機嫌 +20 / 経験値 +30 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 30}}
 };
 function petAction(key){
   if(pet.state!=="alive")return;
@@ -1430,6 +1477,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-manual-stamp",date:"2026-12-25",title:"🔴 スタンプは手動で押す方式に変更しました",
+   body:"駅の登録が、範囲内に入ったときの自動登録から、手動で「スタンプを押す」操作に変わりました。\n登録範囲内（道の駅300m／鉄道駅200m）に入ると、地図画面のボタンが赤くなって押せるようになり、お知らせも出ます。範囲外では押しても登録できません。再訪ポイントも、範囲内でスタンプを押すともらえます。\nあわせて、育成の「おでかけ」の経験値が2倍（+15→+30）になり、「ごはん」の使用ポイントが10pt（20pt→10pt）になりました。"},
   {id:"2026-12-25-exp",date:"2026-12-25",title:"⭐ 大人になるまでの必要経験値を短くしました",
    body:"成長に必要な経験値を少なく調整しました。大人（Lv.17）になるまでの累計経験値は、1520expから840expになりました。\n幼体（Lv.2）20→15exp、子供（Lv.5）140→90exp、若者（Lv.10）540→315exp、お見合い（Lv.20）2090→1140expが目安です。\n今育てているキャラの経験値はそのまま引き継がれるので、レベルが上がっている場合があります。"},
   {id:"2026-12-25-revisit-points",date:"2026-12-25",title:"🎁 再訪ポイントとミニゲームのポイントを増やしました",
@@ -1531,7 +1580,7 @@ function importLegacy(silent){
 // ---------- 設定 ----------
 function radiusCard(){
   return `<div class="card"><b>登録半径：道の駅${REGISTER_RADIUS.michi}m／鉄道駅${REGISTER_RADIUS.eki}m（固定）</b>
-  <div class="small">現在地が登録半径内に入ると、未訪問の駅（鉄道駅は最寄りの1駅）を自動でスタンプ登録し、ポイントがもらえます。道の駅は数が少なく密度も低いため多めで、初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt。鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt（再訪は各駅1日1回）。登録はGPS判定のみで、手動登録はできません。</div></div>`;
+  <div class="small">現在地が登録半径内に入ると「スタンプを押す」ボタンが押せるようになり、押すと未訪問の駅（鉄道駅は最寄りの1駅）がスタンプ登録され、ポイントがもらえます。範囲外では押しても登録できません。道の駅は数が少なく密度も低いため多めで、初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt。鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt（再訪は各駅1日1回）。登録はGPS判定で範囲内にいる場合のみ可能です。</div></div>`;
 }
 function renderSettings(){
   $("#settings").innerHTML=`
@@ -1547,10 +1596,10 @@ function renderSettings(){
     ${MODES.eki.notifyOptions.map(r=>`<label class="radio"><input type="radio" name="notifyDist-eki" value="${r}" ${settings.notifyDist.eki===r?"checked":""}>${r<1000?r+"m":(r/1000)+"km"}</label>`).join("")}
   </div><div>
     <button class="btn gray" id="s-notify-perm">${!("Notification" in window)?"スマホの通知はこの環境では使えません":Notification.permission==="granted"?"スマホの通知は許可済みです":Notification.permission==="denied"?"スマホの通知はブロックされています":"スマホの通知を許可する"}</button>
-  </div><div class="small">未登録の駅が通知距離内に入ると、ポップ・通知音・バイブレーションでお知らせします（同じ駅は10分に1回まで。登録済みの駅では通知しません）。登録通知は、判定範囲に入って自動登録されたときに音・バイブレーション・スマホ通知でお知らせします。アプリを開いている間（画面表示中）のみ動作し、アプリを閉じた状態では通知できません。音・バイブレーション・スマホ通知の可否は端末やブラウザによります（iPhoneのスマホ通知は、ホーム画面に追加した場合のみ使えます）。</div></div>
+  </div><div class="small">未登録の駅が通知距離内に入ると、ポップ・通知音・バイブレーションでお知らせします（同じ駅は10分に1回まで。登録済みの駅では通知しません）。登録通知は、「スタンプを押す」で登録されたときに音・バイブレーション・スマホ通知でお知らせします。登録範囲内に入ると、押せる状態になったこともお知らせします。アプリを開いている間（画面表示中）のみ動作し、アプリを閉じた状態では通知できません。音・バイブレーション・スマホ通知の可否は端末やブラウザによります（iPhoneのスマホ通知は、ホーム画面に追加した場合のみ使えます）。</div></div>
   <div class="card"><b>位置情報</b><div>
     <button class="btn blue" id="s-locate">位置情報を取得する</button>
-  </div><div class="small">位置情報を許可すると、開いたときに現在地周辺を表示し、半径内の駅を自動登録してポイントがもらえます。許可しない場合も地図・一覧・育成は使えますが、スタンプ登録はできません。</div></div>
+  </div><div class="small">位置情報を許可すると、開いたときに現在地周辺を表示し、登録範囲内で「スタンプを押す」を押して登録・ポイント獲得ができます。許可しない場合も地図・一覧・育成は使えますが、スタンプ登録はできません。</div></div>
   <div class="card"><b>既存アプリの記録を取り込む</b><div>
     <button class="btn orange" id="s-import-legacy">道の駅版・鉄道駅版の記録を取り込む</button>
   </div><div class="small">同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。</div></div>
@@ -1638,7 +1687,7 @@ function renderSettings(){
     }catch(err){toast("バックアップを読み込めませんでした。バックアップファイルをご確認ください",null,null,6000,"info:import-error")}});
   };
 }
-$("#checkbtn").onclick=()=>{if(!pos){startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring")}else checkAll(false)};
+$("#checkbtn").onclick=()=>pressStamp(mode);
 $("#locbtn").onclick=()=>{userMoved=false;if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14});else{startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring")}};
 $("#statuschip").onclick=()=>toast("位置情報が使えない場合は、ブラウザのサイト設定で位置情報を許可してください。スタンプ登録にはGPS判定が必要です",null,null,8000,"loc:help");
 const searchEl=$("#search"),suggestEl=$("#suggest");
