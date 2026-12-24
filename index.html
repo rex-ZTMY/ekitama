@@ -1128,8 +1128,10 @@ function renderTransit(selected,fit){
       <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで案内</a>
     </div>
     ${options.length?optHtml:`<div class="small">${error?
-      "経路を取得できませんでした。通信環境をご確認ください。Googleマップでも確認できます。":
-      "公共交通機関の候補が見つかりませんでした。未収載の路線・事業者は候補に出ない場合があります。Googleマップでも確認できます。"}</div>`}
+      "経路を取得できませんでした。通信環境をご確認のうえ、もう一度お試しください。":
+      "公共交通機関の候補が見つかりませんでした。未収載の路線・事業者は候補に出ない場合があります。"}
+      <div style="margin-top:8px"><button class="btn blue" id="route-transit-retry">🔄 もう一度検索する</button>
+      <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで確認する</a></div></div>`}
     <div class="small">経路データ：Transit API（各事業者のGTFS／公共交通オープンデータ等${feedNames?"："+esc(feedNames):""}）。時刻・料金は目安です。</div>
     </div>`;
   el.classList.toggle("minimized",routeMinimized);
@@ -1145,6 +1147,7 @@ function renderTransit(selected,fit){
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
   $("#route-transit").onclick=()=>showTransitRoute(m,s);
+  const retry=$("#route-transit-retry");if(retry)retry.onclick=()=>showTransitRoute(m,s);
   el.querySelectorAll("[data-transit-opt]").forEach(b=>{
     b.onclick=()=>renderTransit(Number(b.dataset.transitOpt),true);
   });
@@ -1154,18 +1157,36 @@ function renderTransit(selected,fit){
 }
 async function showTransitRoute(m,s){
   if(!pos){startWatch();toast("現在地が取得できていません。位置情報を許可してください",null,null,6000,"route:nopos");return}
-  toast("🚃🚌 公共交通機関の経路を検索しています…",null,null,8000,"route:loading");
-  const url=`https://api.transit.ls8h.com/api/v1/guidance/plan?from=geo:${pos.lat},${pos.lng}&to=geo:${s.latitude},${s.longitude}&numItineraries=3`;
-  let data=null;
-  try{
-    const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(),20000);
-    const res=await fetch(url,{signal:ctrl.signal});
-    clearTimeout(timer);
-    data=await res.json();
-  }catch(e){data=null}
-  const options=((data&&data.options)||[])
-    .filter(o=>o.journey&&(o.journey.legs||[]).some(l=>l.kind==="transit"))
+  toast("🚃🚌 公共交通機関の経路を検索しています…",null,null,15000,"route:loading");
+  const q=`from=geo:${pos.lat},${pos.lng}&to=geo:${s.latitude},${s.longitude}&numItineraries=6`;
+  const fetchJson=async url=>{
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const ctrl=new AbortController();
+        const timer=setTimeout(()=>ctrl.abort(),20000);
+        const res=await fetch(url,{signal:ctrl.signal});
+        clearTimeout(timer);
+        if(!res.ok)throw new Error("http "+res.status);
+        return await res.json();
+      }catch(e){if(attempt===1)return null}
+    }
+    return null;
+  };
+  let data=await fetchJson(`https://api.transit.ls8h.com/api/v1/guidance/plan?${q}`);
+  let options=((data&&data.options)||[])
+    .filter(o=>o.journey&&(o.journey.legs||[]).some(l=>l.kind==="transit"));
+  if(!options.length){
+    // 候補が取れない場合は、もう一方の取得方法でも試す
+    const alt=await fetchJson(`https://api.transit.ls8h.com/api/v1/plan?${q}`);
+    const altOptions=((alt&&alt.journeys)||[])
+      .filter(j=>(j.legs||[]).some(l=>l.kind==="transit"))
+      .map(j=>({journey:j}));
+    if(altOptions.length){options=altOptions;if(!data)data=alt}
+    else if(!data)data=alt;
+  }
+  options=options
+    .sort((a,b)=>((a.journey.arrivalSecs-(a.journey.departureSecs-(a.journey.accessWalkSecs||0)))
+      -(b.journey.arrivalSecs-(b.journey.departureSecs-(b.journey.accessWalkSecs||0)))))
     .slice(0,3);
   const feedNames=[...new Set(((data&&data.coverage&&data.coverage.feeds)||[]).map(f=>f.name).filter(Boolean))].join("・");
   if(navActive)stopNav(true);
@@ -2523,6 +2544,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-transit-fix",date:"2026-12-25",title:"🚃🚌 公共交通機関の案内を改善しました",
+   body:"公共交通機関の経路が取得できない場合に、自動で再試行し、別の取得方法でも探すようにしました。候補が見つからないときは「もう一度検索する」ボタンとGoogleマップへのリンクを表示します。"},
   {id:"2026-12-25-nav-compact",date:"2026-12-25",title:"🧭 ナビ案内をコンパクトにしました",
    body:"ナビ中の案内ポップを小さくして、地図が見やすくなりました。経路カードも少しコンパクトにしています。\nあわせて、「スタンプを押す」ボタンの表示を短くしました。"},
   {id:"2026-12-25-toy-daily",date:"2026-12-25",title:"🧸 おもちゃは1日1回までになりました",
