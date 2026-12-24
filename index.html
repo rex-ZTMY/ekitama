@@ -39,13 +39,14 @@ main{flex:1;position:relative;overflow:hidden}
 #compassbtn .arrow{display:block;font-size:16px;color:#e53935;transition:transform .3s}
 #compassbtn.heading{background:#1a73e8;color:#fff}
 #compassbtn.heading .arrow{color:#fff}
-#routeinfo{position:absolute;left:12px;right:12px;top:64px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:14px 16px;z-index:5;display:none;max-height:46%;overflow:auto}
+#routeinfo{position:absolute;left:8px;right:8px;top:56px;background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.22);padding:10px 12px;z-index:5;display:none;max-height:46%;overflow:auto}
 #routeinfo .close{position:absolute;right:8px;top:8px;border:none;background:none;font-size:20px;cursor:pointer;color:#666}
 #routeinfo .minbtn{position:absolute;right:40px;top:6px;border:none;background:none;font-size:20px;cursor:pointer;color:#666;padding:2px 8px}
 #routeinfo.minimized{max-height:none;padding:10px 16px}
 #routeinfo.minimized .route-body{display:none}
-#navbanner{position:absolute;left:12px;right:12px;top:64px;background:#1a73e8;color:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.3);padding:14px 16px;z-index:6;display:none}
-#navbanner .small{color:#dbeafe}
+#navbanner{position:absolute;left:8px;right:8px;top:56px;background:rgba(26,115,232,.94);color:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:7px 10px;z-index:6;display:none}
+#navbanner .small{color:#dbeafe;font-size:11px;line-height:1.35}
+#navbanner .btn{padding:6px 10px;font-size:13px;margin:0}
 .routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
@@ -550,10 +551,10 @@ function updateStampButton(){
   const t=findStampTarget(mode);
   if(t){
     btn.classList.add("ready");btn.classList.remove("disabled");
-    btn.textContent=`🔴 スタンプを押す（${MODES[mode].label}${stationLabel(mode,t.station)}・${t.first?"初訪問 +"+PT[mode].first+"pt":"再訪 +"+PT[mode].revisit+"pt"}）`;
+    btn.textContent="🔴 スタンプを押す";
   }else{
     btn.classList.remove("ready");btn.classList.add("disabled");
-    btn.textContent=`スタンプを押す（${MODES[mode].label}の登録範囲・半径${REGISTER_RADIUS[mode]}m内に入ると押せます）`;
+    btn.textContent="スタンプを押す";
   }
 }
 function pressStamp(m){
@@ -1226,10 +1227,10 @@ function routeProgress(){
 function renderNavBanner(main,sub){
   const el=$("#navbanner");if(!el)return;
   el.innerHTML=`
-    <div style="display:flex;align-items:center;gap:12px">
-      <div style="font-size:40px;line-height:1">${main.arrow}</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="font-size:26px;line-height:1">${main.arrow}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:19px;font-weight:800">${esc(main.text)}</div>
+        <div style="font-size:15px;font-weight:800;line-height:1.3">${esc(main.text)}</div>
         <div class="small">${esc(sub)}</div>
       </div>
       <button class="btn gray" id="nav-voice" title="音声案内">${navVoice?"🔊":"🔇"}</button>
@@ -1322,7 +1323,7 @@ function showDetail(m,s){
     ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${PT[m].revisit}pt`:`初訪問で +${PT[m].first}pt`}</div>
     <div>
       ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">実際に現地へ行き、登録範囲内（半径内）で「スタンプを押す」を押すと登録されます。</div>`}
-      ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す（${t.first?"初訪問 +"+PT[m].first+"pt":"再訪 +"+PT[m].revisit+"pt"}）</button>`:""})()}
+      ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す</button>`:""})()}
       <div style="margin:10px 0 4px"><b style="font-size:14px">経路案内</b><br>
       <button class="btn blue" id="sheet-route-car">🚗 車で案内</button>
       <button class="btn blue" id="sheet-route-foot">🚶 歩いて案内</button>
@@ -2522,6 +2523,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-nav-compact",date:"2026-12-25",title:"🧭 ナビ案内をコンパクトにしました",
+   body:"ナビ中の案内ポップを小さくして、地図が見やすくなりました。経路カードも少しコンパクトにしています。\nあわせて、「スタンプを押す」ボタンの表示を短くしました。"},
   {id:"2026-12-25-toy-daily",date:"2026-12-25",title:"🧸 おもちゃは1日1回までになりました",
    body:"おもちゃは各1日1回まで遊べるようになりました。遊んだおもちゃは「あそんだ」と表示され、日付が変わるまでボタンが押せなくなります。"},
   {id:"2026-12-25-help-buttons",date:"2026-12-25",title:"❓ 説明を「？」ボタンにまとめました",
