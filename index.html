@@ -660,6 +660,23 @@ function initMap(){
 }
 // ---------- 経路案内（車／歩行） ----------
 let currentRoute=null;
+// 経路案内中は画面が自動で消えないようにする（Wake Lock API。対応ブラウザのみ）
+let wakeLock=null;
+async function acquireWakeLock(){
+  if(!("wakeLock" in navigator)||wakeLock)return !!wakeLock;
+  try{
+    wakeLock=await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release",()=>{wakeLock=null});
+    return true;
+  }catch(e){wakeLock=null;return false}
+}
+function releaseWakeLock(){
+  if(wakeLock){const w=wakeLock;wakeLock=null;w.release().catch(()=>{})}
+}
+document.addEventListener("visibilitychange",()=>{
+  // 画面復帰時にWake Lockが外れていたら、経路案内中は取り直す
+  if(document.visibilityState==="visible"&&currentRoute)acquireWakeLock();
+});
 function ensureRouteLayer(){
   if(!map||!mapReady)return false;
   if(!map.getSource("route")){
@@ -672,6 +689,7 @@ function ensureRouteLayer(){
 }
 function clearRoute(){
   currentRoute=null;
+  releaseWakeLock();
   if(map&&mapReady&&map.getSource("route"))
     map.getSource("route").setData({type:"FeatureCollection",features:[]});
   const el=$("#routeinfo");if(el)el.style.display="none";
@@ -713,6 +731,7 @@ async function showRoute(m,s,profile){
   }
   const route=data.routes[0];
   currentRoute={m,station:s,profile};
+  const wakeOk=await acquireWakeLock();
   stopTracking();
   switchView("map");
   $("#sheet").style.display="none";
@@ -732,7 +751,8 @@ async function showRoute(m,s,profile){
   el.innerHTML=`
     <button class="close" id="route-close">×</button>
     <b>${label}で ${MODES[m].label}${esc(stationLabel(m,s))} へ</b>
-    <div class="small">距離 ${fmtDist(route.distance)} ／ 所要時間 ${fmtDuration(route.duration)}（目安）</div>
+    <div class="small">距離 ${fmtDist(route.distance)} ／ 所要時間 ${fmtDuration(route.duration)}（目安）<br>
+    ${wakeOk?"🔆 案内中は画面が自動で消えません":"※このブラウザでは画面の自動消灯を止められません"}</div>
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
@@ -1620,6 +1640,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-wakelock",date:"2026-12-25",title:"🔆 経路案内中は画面が自動で消えなくなりました",
+   body:"経路案内を表示している間は、スマホの画面が自動で消えないようになりました。案内カードの×で経路表示を閉じると、通常の自動消灯に戻ります。\n※対応ブラウザ（iOS 16.4以降のSafariなど）でのみ有効です。"},
   {id:"2026-12-25-route",date:"2026-12-25",title:"🧭 駅への経路案内（車／歩行）を追加しました",
    body:"駅の詳細画面に「経路案内」を追加しました。🚗車で案内／🚶歩いて案内を選ぶと、現在地からその駅までの経路が地図に表示され、距離と所要時間の目安、進み方の手順が見られます。\n案内カードのボタンで車／歩行を切り替えたり、Googleマップのナビを開いたりもできます。"},
   {id:"2026-12-25-heading",date:"2026-12-25",title:"🧭 地図の向き（ヘディングアップ／ノースアップ）を切り替えられるようにしました",
