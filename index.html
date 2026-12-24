@@ -44,6 +44,8 @@ main{flex:1;position:relative;overflow:hidden}
 #routeinfo .minbtn{position:absolute;right:40px;top:6px;border:none;background:none;font-size:20px;cursor:pointer;color:#666;padding:2px 8px}
 #routeinfo.minimized{max-height:none;padding:10px 16px}
 #routeinfo.minimized .route-body{display:none}
+#navbanner{position:absolute;left:12px;right:12px;top:64px;background:#1a73e8;color:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.3);padding:14px 16px;z-index:6;display:none}
+#navbanner .small{color:#dbeafe}
 .routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
@@ -164,6 +166,7 @@ nav button{font-size:12px}
     <button id="compassbtn" title="地図の向き：ノースアップ（上が北）。タップでヘディングアップに切り替え"><span class="arrow" id="compassarrow">↑</span>N</button>
     <button id="locbtn" title="現在地を追跡する">◎</button>
     <div id="routeinfo"></div>
+    <div id="navbanner"></div>
   </section>
   <section id="view-book" class="view"><div class="scroll" id="book"></div></section>
   <section id="view-pet" class="view"><div class="scroll" id="pet"></div></section>
@@ -570,6 +573,7 @@ function onPos(p){
   const now=Date.now();
   const moved=lastCheckPos?haversine(lastCheckPos.lat,lastCheckPos.lng,pos.lat,pos.lng):1e18;
   if(now-lastCheckAt>=4000||moved>=20){lastCheckAt=now;lastCheckPos={...pos};checkAll(true)}
+  if(navActive)updateNav();
 }
 function startWatch(){
   if(!("geolocation" in navigator)){$("#statuschip").textContent="位置情報が使えない環境です（対処を見る）";return}
@@ -691,6 +695,7 @@ function ensureRouteLayer(){
   return true;
 }
 function clearRoute(){
+  if(navActive)stopNav(true);
   currentRoute=null;
   releaseWakeLock();
   if(map&&mapReady&&map.getSource("route"))
@@ -717,7 +722,7 @@ function stepText(step){
   else base=`${turn||"進む"}${name?"（"+name+"）":""}`;
   return step.distance>=20?`${base} ・ ${fmtDist(step.distance)}`:base;
 }
-async function showRoute(m,s,profile){
+async function showRoute(m,s,profile,keepNav){
   // profile: "car"（車）／"foot"（歩行）
   if(!pos){startWatch();toast("現在地が取得できていません。位置情報を許可してください",null,null,6000,"route:nopos");return}
   const label=profile==="car"?"🚗 車":"🚶 歩行";
@@ -733,16 +738,23 @@ async function showRoute(m,s,profile){
     return;
   }
   const route=data.routes[0];
-  currentRoute={m,station:s,profile};
+  const coords=route.geometry.coordinates;
+  const cum=[0];
+  for(let i=1;i<coords.length;i++)
+    cum.push(cum[i-1]+haversine(coords[i-1][1],coords[i-1][0],coords[i][1],coords[i][0]));
+  currentRoute={m,station:s,profile,route,coords,cum,totalLen:cum[cum.length-1],
+    steps:(route.legs&&route.legs[0]&&route.legs[0].steps)||[]};
+  if(keepNav){navStepIdx=1;navSpoken={}}else if(navActive)stopNav(true);
   const wakeOk=await acquireWakeLock();
-  stopTracking();
+  if(!keepNav)stopTracking();
   switchView("map");
   $("#sheet").style.display="none";
   if(ensureRouteLayer()){
     map.getSource("route").setData({type:"Feature",geometry:route.geometry,properties:{}});
-    const coords=route.geometry.coordinates;
-    const bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
-    map.fitBounds(bounds,{padding:{top:90,bottom:190,left:50,right:50},bearing:0,duration:1000});
+    if(!keepNav){
+      const bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));
+      map.fitBounds(bounds,{padding:{top:90,bottom:190,left:50,right:50},bearing:0,duration:1000});
+    }
   }
   const steps=(route.legs&&route.legs[0]&&route.legs[0].steps||[])
     .filter(st=>st.maneuver&&st.maneuver.type!=="arrive")
@@ -761,7 +773,8 @@ async function showRoute(m,s,profile){
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
-      <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">🧭 Googleマップで案内</a>
+      <button class="btn" id="route-nav" style="background:#2e7d32">▶ ナビ開始</button>
+      <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで案内</a>
     </div>
     ${steps?`<ol class="routesteps">${steps}</ol>`:""}
     </div>`;
@@ -775,9 +788,139 @@ async function showRoute(m,s,profile){
     b.textContent=routeMinimized?"⌄":"⌃";
     b.title=routeMinimized?"大きくする":"小さくする";
   };
+  $("#route-nav").onclick=startNav;
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
   removeToast(activeToasts.get("route:loading"));
+}
+// ---------- アプリ内ナビ（現在地追従・次の案内・リルート） ----------
+let navActive=false,navVoice=true,navStepIdx=1,navSpoken={},lastRerouteAt=0,rerouting=false;
+function maneuverArrow(step){
+  const man=step.maneuver||{},mod=man.modifier||"";
+  if(man.type==="arrive")return "🏁";
+  if(man.type==="roundabout"||man.type==="rotary")return "🔄";
+  return {"left":"⬅️","right":"➡️","slight left":"↖️","slight right":"↗️",
+    "sharp left":"↩️","sharp right":"↪️","straight":"⬆️","uturn":"🔙"}[mod]||"⬆️";
+}
+function maneuverText(step){
+  const man=step.maneuver||{},name=step.name?`「${step.name}」`:"";
+  const turn={"left":"左折","right":"右折","slight left":"やや左へ","slight right":"やや右へ",
+    "sharp left":"大きく左折","sharp right":"大きく右折","straight":"直進","uturn":"Uターン"}[man.modifier||""]||"";
+  if(man.type==="arrive")return "目的地に到着";
+  if(man.type==="roundabout"||man.type==="rotary")return "ロータリーを進む";
+  if(man.type==="merge")return `合流${name?"して"+name+"へ":""}`;
+  if(man.type==="fork")return `分岐を${turn||"進む"}${name?"（"+name+"）":""}`;
+  if(man.type==="end of road")return `突き当たりを${turn||"進む"}${name?"（"+name+"）":""}`;
+  return `${turn||"進む"}${name?"（"+name+"）":""}`;
+}
+function speakNav(text){
+  if(!navVoice||!("speechSynthesis" in window))return;
+  try{
+    const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=1.05;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+function distToSegmentM(p,a,b){
+  // a,b: [lng,lat] / p:{lat,lng}。簡易平面近似で距離(m)と区間内位置tを返す
+  const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540;
+  const ax=(a[0]-p.lng)*kx,ay=(a[1]-p.lat)*ky,bx=(b[0]-p.lng)*kx,by=(b[1]-p.lat)*ky;
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  const t=len2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/len2)):0;
+  const cx=ax+dx*t,cy=ay+dy*t;
+  return {dist:Math.hypot(cx,cy),t};
+}
+function routeProgress(){
+  const coords=currentRoute.coords,cum=currentRoute.cum;
+  let best={dist:1e18,along:0};
+  for(let i=0;i<coords.length-1;i++){
+    const r=distToSegmentM(pos,coords[i],coords[i+1]);
+    if(r.dist<best.dist)best={dist:r.dist,along:cum[i]+(cum[i+1]-cum[i])*r.t};
+  }
+  return best;
+}
+function renderNavBanner(main,sub){
+  const el=$("#navbanner");if(!el)return;
+  el.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="font-size:40px;line-height:1">${main.arrow}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:19px;font-weight:800">${esc(main.text)}</div>
+        <div class="small">${esc(sub)}</div>
+      </div>
+      <button class="btn gray" id="nav-voice" title="音声案内">${navVoice?"🔊":"🔇"}</button>
+      <button class="btn" id="nav-stop" style="background:#e53935">終了</button>
+    </div>`;
+  el.style.display="block";
+  $("#nav-stop").onclick=()=>stopNav();
+  $("#nav-voice").onclick=()=>{navVoice=!navVoice;if(!navVoice&&"speechSynthesis" in window)speechSynthesis.cancel();updateNav(true)};
+}
+function startNav(){
+  if(!currentRoute)return;
+  navActive=true;navStepIdx=1;navSpoken={};
+  routeMinimized=true;
+  const ri=$("#routeinfo");if(ri){ri.classList.add("minimized");ri.style.display="none"}
+  tracking=true;userMoved=false;updateLocButton();acquireWakeLock();
+  if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:16,bearing:(settings.headingUp&&lastHeading!=null)?lastHeading:0});
+  toast("🧭 ナビを開始しました。現在地に追従します",null,null,6000,"nav:start");
+  speakNav("ナビを開始します");
+  updateNav(true);
+}
+function stopNav(silent){
+  navActive=false;
+  const el=$("#navbanner");if(el)el.style.display="none";
+  const ri=$("#routeinfo");if(ri&&currentRoute)ri.style.display="block";
+  if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
+  if(!silent)toast("🧭 ナビを終了しました",null,null,5000,"nav:stop");
+}
+async function updateNav(force){
+  if(!navActive||!currentRoute||!pos)return;
+  const s=currentRoute.station,profile=currentRoute.profile;
+  const destDist=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
+  if(destDist<=(profile==="car"?70:45)){
+    stopNav(true);
+    toast(`🏁 ${MODES[currentRoute.m].label}${stationLabel(currentRoute.m,s)}に到着しました`,null,null,10000,"nav:arrive");
+    speakNav("目的地に到着しました");
+    if(navigator.vibrate)try{navigator.vibrate([300,100,300])}catch(e){}
+    updateStampButton();
+    return;
+  }
+  const prog=routeProgress();
+  // 経路から外れたらリルート
+  const offLimit=profile==="car"?70:45;
+  if(prog.dist>offLimit&&Date.now()-lastRerouteAt>20000&&!rerouting){
+    lastRerouteAt=Date.now();rerouting=true;
+    toast("🧭 経路から外れたため、再検索しています…",null,null,6000,"nav:reroute");
+    await showRoute(currentRoute.m,s,profile,true);
+    rerouting=false;
+    return;
+  }
+  const steps=currentRoute.steps;
+  while(navStepIdx<steps.length-1){
+    const loc=steps[navStepIdx].maneuver&&steps[navStepIdx].maneuver.location;
+    if(!loc)break;
+    if(haversine(pos.lat,pos.lng,loc[1],loc[0])<30)navStepIdx++;
+    else break;
+  }
+  const remaining=Math.max(0,currentRoute.totalLen-prog.along);
+  const remainSec=currentRoute.route.duration*(currentRoute.totalLen?remaining/currentRoute.totalLen:0);
+  const step=steps[Math.min(navStepIdx,steps.length-1)];
+  const loc=step&&step.maneuver&&step.maneuver.location;
+  const toTurn=loc?haversine(pos.lat,pos.lng,loc[1],loc[0]):remaining;
+  const isArrive=!step||step.maneuver.type==="arrive";
+  const mainText=isArrive?`あと${fmtDist(destDist)}で到着`:`あと${fmtDist(toTurn)}で${maneuverText(step)}`;
+  renderNavBanner(
+    {arrow:isArrive?"🏁":maneuverArrow(step),text:mainText},
+    `${profile==="car"?"🚗 車":"🚶 歩行"} ／ 残り ${fmtDist(remaining)} ／ ${fmtDuration(remainSec)} ／ 目的地まで ${fmtDist(destDist)}`);
+  // 音声案内（300m・100m・直前）
+  for(const th of [300,100,35]){
+    const key=navStepIdx+":"+th;
+    if(toTurn<=th&&!navSpoken[key]){
+      navSpoken[key]=true;
+      if(th===35)speakNav(isArrive?"まもなく到着します":`まもなく、${maneuverText(step)}です`);
+      else speakNav(`${th}メートル先、${isArrive?"目的地です":maneuverText(step)+"です"}`);
+      break;
+    }
+  }
 }
 function showDetail(m,s){
   const v=visits[m][s.id];
@@ -1654,6 +1797,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-nav",date:"2026-12-25",title:"▶ アプリ内ナビを追加しました",
+   body:"経路案内カードの「▶ ナビ開始」を押すと、アプリ内でナビゲーションが始まります。\n現在地に追従しながら、「あと○mで右折」などの次の案内・残り距離・所要時間を画面上部に表示します。音声案内（🔊でON/OFF）もあり、経路から外れたら自動で再検索します。到着するとお知らせします。\n案内中は画面が自動で消えません。「終了」ボタンでナビを終わらせられます。"},
   {id:"2026-12-25-route-minimize",date:"2026-12-25",title:"⌃ 経路案内の表示を小さくできるようになりました",
    body:"経路案内カードの右上にある「⌃」を押すと、表示が小さくなって目的地・距離・所要時間だけになります。地図を広く見たいときにどうぞ。もう一度「⌄」を押すと元に戻ります。"},
   {id:"2026-12-25-wakelock",date:"2026-12-25",title:"🔆 経路案内中は画面が自動で消えなくなりました",
