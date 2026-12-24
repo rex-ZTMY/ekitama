@@ -1362,8 +1362,8 @@ function tickPet(now){
 const PET_ACTIONS={
   meal:{label:"🍚 ごはん",cost:10,desc:"満腹度 +40 / 経験値 +6",apply(){pet.hunger=Math.min(100,pet.hunger+40);pet.mood=Math.min(100,pet.mood+5);return 6}},
   snack:{label:"🍬 おやつ",cost:10,desc:"満腹度 +15 / 機嫌 +15 / 経験値 +3",apply(){pet.hunger=Math.min(100,pet.hunger+15);pet.mood=Math.min(100,pet.mood+15);return 3}},
-  play:{label:"🎾 あそぶ",cost:15,desc:"機嫌 +30 / 元気度 -15 / 経験値 +8",apply(){pet.mood=Math.min(100,pet.mood+30);pet.energy=Math.max(0,pet.energy-15);pet.hunger=Math.max(0,pet.hunger-10);return 8}},
-  trip:{label:"🧭 おでかけ",cost:30,desc:"機嫌 +20 / 経験値 +30 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 30}}
+  play:{label:"🎾 あそぶ",cost:15,energyCost:15,desc:"機嫌 +30 / 元気度 -15 / 経験値 +8",apply(){pet.mood=Math.min(100,pet.mood+30);pet.energy=Math.max(0,pet.energy-15);pet.hunger=Math.max(0,pet.hunger-10);return 8}},
+  trip:{label:"🧭 おでかけ",cost:30,energyCost:20,desc:"機嫌 +20 / 経験値 +30 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 30}}
 };
 function petAction(key){
   if(pet.state!=="alive")return;
@@ -1373,6 +1373,10 @@ function petAction(key){
   const cur=pet.payWith;
   if(points[cur]<act.cost){
     toast(`${MODES[cur].label}ポイントが足りません（${act.cost}pt必要）`,null,null,6000,"pet:nopoint");
+    return;
+  }
+  if(act.energyCost&&pet.energy<act.energyCost){
+    toast(`元気度が足りません（必要 ${act.energyCost}／現在 ${Math.floor(pet.energy)}）。寝かせるか、マーケットの回復アイテムで回復しましょう`,null,null,7000,"pet:noenergy");
     return;
   }
   const beforeLv=levelFromExp(pet.exp).level;
@@ -1713,7 +1717,7 @@ function renderPet(){
       <button data-cur="eki" class="${pet.payWith==="eki"?"active-eki":""}">🟢 鉄道 ${points.eki}pt</button>
     </div>
     <div class="actions">
-      ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}</small></button>`).join("")}
+      ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${pet.sleeping||points[pet.payWith]<a.cost||(a.energyCost&&pet.energy<a.energyCost)?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}${a.energyCost&&pet.energy<a.energyCost?"（元気度不足）":""}</small></button>`).join("")}
     </div>
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
     <div class="small">駅を訪れるとポイントがもらえます（道の駅は初訪問 +${PT.michi.first}pt・再訪 +${PT.michi.revisit}pt、鉄道駅は初訪問 +${PT.eki.first}pt・再訪 +${PT.eki.revisit}pt。再訪は各駅1日1回）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
@@ -1771,6 +1775,12 @@ const MARKET_ITEMS={
     reaction:"からーい！💦",reactionFav:"この辛さ、たまらない！とげ族の大好物！🔥"},
   ekiben:{kind:"food",emoji:"🍱",name:"駅弁",price:120,hunger:80,mood:20,exp:14,fav:"naga",
     reaction:"旅の味がする！",reactionFav:"長い耳がぴんと立った！なが族の大好物！"},
+  chocolate:{kind:"recover",emoji:"🍫",name:"チョコレート",price:35,energy:15,mood:15,hunger:5,exp:3,fav:"maru",
+    reaction:"あまくて元気が出た！",reactionFav:"ほっぺがとろける！まる族の大好物！"},
+  herbtea:{kind:"recover",emoji:"🍵",name:"ハーブティー",price:40,energy:25,mood:10,hunger:0,exp:3,fav:"mizu",
+    reaction:"ほっと一息、元気回復！",reactionFav:"しずく模様がうるおった！みず族の大好物！"},
+  energydrink:{kind:"recover",emoji:"🧃",name:"エナジードリンク",price:80,energy:50,mood:0,hunger:-10,exp:2,fav:"toge",
+    reaction:"元気もりもり！",reactionFav:"とげがビリビリ！とげ族の大好物！⚡"},
   yoyo:{kind:"toy",emoji:"🪀",name:"ヨーヨー",price:150,mood:20,energy:-8,hunger:-5,exp:6,fav:"naga",
     reaction:"くるくる、たのしい！",reactionFav:"長い耳でリズムをとってる！"},
   bubbles:{kind:"toy",emoji:"🫧",name:"シャボン玉",price:180,mood:24,energy:-6,hunger:-4,exp:7,fav:"mizu",
@@ -1789,6 +1799,8 @@ const MARKET_ITEMS={
 function itemDesc(it){
   const base=it.kind==="food"
     ?`満腹度 +${it.hunger} ／ 機嫌 +${it.mood} ／ 経験値 +${it.exp}`
+    :it.kind==="recover"
+    ?`元気度 +${it.energy} ／ 機嫌 +${it.mood} ／ 経験値 +${it.exp}`
     :`機嫌 +${it.mood} ／ 元気度 ${it.energy} ／ 経験値 +${it.exp}（各おもちゃ1日1回）`;
   return base+(it.fav?`<br>${TRIBES[it.fav].label}が大好き`:"");
 }
@@ -1800,11 +1812,11 @@ function buyItem(key){
     return;
   }
   market.coins-=it.price;
-  if(it.kind==="food")market.foods[key]=(market.foods[key]||0)+1;
-  else market.toys[key]=true;
+  if(it.kind==="toy")market.toys[key]=true;
+  else market.foods[key]=(market.foods[key]||0)+1;
   saveMarket();updateProgress();
   playPointChime();
-  toast(`${it.emoji} ${it.name}を買いました（残り🪙${market.coins}）${it.kind==="food"?`／所持 ${market.foods[key]}個`:"／育成タブのもちものから遊べます"}`,null,null,6000,"market:buy:"+key+":"+Date.now());
+  toast(`${it.emoji} ${it.name}を買いました（残り🪙${market.coins}）${it.kind!=="toy"?`／所持 ${market.foods[key]}個`:"／育成タブのもちものから遊べます"}`,null,null,6000,"market:buy:"+key+":"+Date.now());
   renderMarket();
 }
 function renderMarket(){
@@ -1812,7 +1824,7 @@ function renderMarket(){
   const card=key=>{
     const it=MARKET_ITEMS[key];
     const owned=it.kind==="toy"&&market.toys[key];
-    const count=it.kind==="food"?(market.foods[key]||0):0;
+    const count=it.kind!=="toy"?(market.foods[key]||0):0;
     return `<div class="marketitem">
       <div class="emoji">${it.emoji}</div>
       <b>${it.name}</b>
@@ -1824,16 +1836,19 @@ function renderMarket(){
     </div>`;
   };
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="food");
+  const recovers=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="recover");
   const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy");
   el.innerHTML=`
   <div class="card"><b style="font-size:18px">🛒 えきたまマーケット</b>
-    <div class="small">お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30）。買った食べ物は育成タブの「もちもの」から食べさせられ、使うと消費されます。おもちゃは一回買ったら使っても消えません。好きな族がいるものは、その族のキャラが大喜びします。</div>
+    <div class="small">お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30）。買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。好きな族がいるものは、その族のキャラが大喜びします。</div>
     <div style="font-size:18px;margin-top:8px"><b>所持金 🪙 ${market.coins}</b> <span class="small">（これまでに貯めた合計 🪙${market.earned}）</span></div>
     <button class="btn green" id="market-gogame">🎮 ミニゲームで貯める</button>
     <button class="btn blue" id="market-gopet">🥚 育成タブのもちものへ</button>
   </div>
   <div class="small" style="margin:4px 2px 8px"><b>🍽️ 食べ物（使うと消費されます）</b></div>
   <div class="marketgrid">${foods.map(card).join("")}</div>
+  <div class="small" style="margin:14px 2px 8px"><b>💊 回復アイテム（元気度が回復します。使うと消費されます）</b></div>
+  <div class="marketgrid">${recovers.map(card).join("")}</div>
   <div class="small" style="margin:14px 2px 8px"><b>🧸 おもちゃ（買ったら消えません）</b></div>
   <div class="marketgrid">${toys.map(card).join("")}</div>`;
   el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
@@ -1841,15 +1856,16 @@ function renderMarket(){
   $("#market-gopet").onclick=()=>switchView("pet");
 }
 function belongingsCard(){
-  const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="food"&&(market.foods[k]||0)>0);
+  const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0);
   const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy"&&market.toys[k]);
   const row=key=>{
     const it=MARKET_ITEMS[key];
-    const label=it.kind==="food"?`${it.emoji} ${it.name} ×${market.foods[key]}`:`${it.emoji} ${it.name}`;
-    const btn=it.kind==="food"?"たべる":"あそぶ";
+    const label=it.kind!=="toy"?`${it.emoji} ${it.name} ×${market.foods[key]}`:`${it.emoji} ${it.name}`;
+    const btn=it.kind==="food"?"たべる":it.kind==="recover"?"つかう":"あそぶ";
+    const noEnergy=it.energy<0&&pet.energy<-it.energy;
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f3f4">
-      <span>${label}<br><span class="small">${itemDesc(it)}</span></span>
-      <button class="btn ${pet.sleeping?"gray":"orange"}" data-use-item="${key}" ${pet.sleeping?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
+      <span>${label}<br><span class="small">${itemDesc(it)}${noEnergy?"（元気度不足）":""}</span></span>
+      <button class="btn ${pet.sleeping||noEnergy?"gray":"orange"}" data-use-item="${key}" ${pet.sleeping||noEnergy?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
     </div>`;
   };
   return `<div class="card"><b>🎒 もちもの</b> <span class="small">所持金 🪙${market.coins}</span>
@@ -1866,7 +1882,11 @@ function useItem(key){
     toast("たまごはまだ食べたり遊んだりできません。生まれてからにしましょう",null,null,6000,"pet:egg-item");
     return;
   }
-  if(it.kind==="food"){
+  if(it.energy<0&&pet.energy<-it.energy){
+    toast(`元気度が足りません（必要 ${-it.energy}／現在 ${Math.floor(pet.energy)}）。寝かせるか、回復アイテムで回復しましょう`,null,null,7000,"pet:noenergy");
+    return;
+  }
+  if(it.kind!=="toy"){
     if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
     market.foods[key]--;
   }else if(!market.toys[key]){
@@ -1894,7 +1914,7 @@ function useItem(key){
   }else if(afterStage>beforeStage){
     toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,null,null,10000,"pet:evolve:"+afterStage+":"+Date.now());
   }else{
-    toast(`${it.emoji} ${it.kind==="food"?it.name+"を食べました":it.name+"で遊びました"}。「${reaction}」${gained?`（経験値 +${gained}）`:expNote}`,null,null,6000,"pet:item:"+key+":"+Date.now());
+    toast(`${it.emoji} ${it.kind==="food"?it.name+"を食べました":it.kind==="recover"?it.name+"を使いました（元気度 +"+it.energy+"）":it.name+"で遊びました"}。「${reaction}」${gained?`（経験値 +${gained}）`:expNote}`,null,null,6000,"pet:item:"+key+":"+Date.now());
   }
   checkLifeEvents();
   renderPet();
@@ -2200,6 +2220,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-energy",date:"2026-12-25",title:"⚡ 元気度の消費ルールと回復アイテムを追加しました",
+   body:"「あそぶ」「おでかけ」とおもちゃで遊ぶとき、残りの元気度が必要な元気度より少ない場合は実行できないようになりました（ボタンも押せなくなります）。\nあわせて、えきたまマーケットに元気度を回復する専用アイテムを追加しました。🍫チョコレート（🪙35・元気度+15）、🍵ハーブティー（🪙40・元気度+25）、🧃エナジードリンク（🪙80・元気度+50）です。寝かせなくても、もちものから使って回復できます（使うと消費されます）。"},
   {id:"2026-12-25-market",date:"2026-12-25",title:"🛒 えきたまマーケットを追加しました",
    body:"新しい「🛒 マーケット」タブで買い物ができるようになりました。お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30、ポイントも今まで通りもらえます）。\n食べ物（りんご・おにぎり・駅弁・激辛ラーメンなど8種類）は育成タブの「もちもの」から食べさせられ、使うと消費されます。おもちゃ（ヨーヨー・シャボン玉・ミニ電車など7種類）は一回買ったら使っても消えません。\n好きな族がいるものは、その族のキャラが大喜びして特別な反応をします。激辛ラーメンは、とげ族以外には辛すぎるかも…？"},
   {id:"2026-12-25-avoid-toll",date:"2026-12-25",title:"🚗 車ルートで有料・高速道路の使用／不使用を選べるようになりました",
@@ -2418,7 +2440,7 @@ function renderSettings(){
         market.coins=Math.max(market.coins,+d.market.coins||0);
         market.earned=Math.max(market.earned,+d.market.earned||0);
         for(const k in MARKET_ITEMS){
-          if(MARKET_ITEMS[k].kind==="food")
+          if(MARKET_ITEMS[k].kind!=="toy")
             market.foods[k]=Math.max(market.foods[k]||0,+(d.market.foods||{})[k]||0);
           else if((d.market.toys||{})[k])market.toys[k]=true;
         }
