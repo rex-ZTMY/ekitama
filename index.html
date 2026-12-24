@@ -662,7 +662,7 @@ function addDaysStr(dateStr,days){
   const d=new Date(dateStr+"T00:00:00");d.setDate(d.getDate()+days);return todayStr(d);
 }
 function defaultPet(generation){
-  return {name:"たまちゃん",exp:0,hunger:80,mood:80,energy:80,sleeping:false,
+  return {name:"たまちゃん",nameSet:false,exp:0,hunger:80,mood:80,energy:80,sleeping:false,
     spent:{michi:0,eki:0},bornAt:new Date().toISOString(),lastTick:Date.now(),payWith:"michi",
     tribe:randomTribe(),sex:randomSex(),generation:generation||1,state:"alive",
     partner:null,child:null,deathScheduled:null,matchDeclinedDate:"",matchNotifiedDate:"",endedAt:null};
@@ -674,6 +674,8 @@ function normalizePet(){
   pet.generation=Math.max(1,+pet.generation||1);
   if(!["alive","dead","empty"].includes(pet.state))pet.state="alive";
   pet.spent=Object.assign({michi:0,eki:0},pet.spent||{});
+  // 名前は、たまごと出会ったとき・世代交代のときに一度だけ付けられる（変更不可）
+  if(typeof pet.nameSet!=="boolean")pet.nameSet=!!(pet.name&&pet.name!=="たまちゃん")||pet.state!=="alive";
   if(pet.child&&!TRIBES[pet.child.tribe])pet.child=null;
   if(pet.partner&&!TRIBES[pet.partner.tribe])pet.partner=null;
 }
@@ -896,7 +898,8 @@ function statBar(label,cls,val){
 function archivePet(outcome){
   const lv=levelFromExp(pet.exp).level,pers=personality();
   album.push({
-    id:Date.now()+"-"+pet.generation,generation:pet.generation,name:pet.name,
+    id:Date.now()+"-"+pet.generation,generation:pet.generation,
+    name:pet.nameSet?pet.name:"（名前なし）", // プレイヤーが付けた名前を記録する
     tribe:pet.tribe,sex:pet.sex,level:lv,stage:stageFromLevel(lv),
     form:formFromPersonality(pers.type).num,old:lv>=30,
     stageLabel:stageLabelFor(lv,pers.type,pet.sex),
@@ -909,7 +912,7 @@ function archivePet(outcome){
 function startNewEgg(){
   pet=defaultPet(1);
   savePet();
-  toast(`🥚 第1世代のたまご（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）の育成を始めました`,null,null,8000,"pet:newegg:"+Date.now());
+  toast(`🥚 第1世代のたまご（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）と出会いました。名前を付けてあげてください`,null,null,8000,"pet:newegg:"+Date.now());
   playNotes([659.25,880,1046.5],0.15,0.24);
   renderPet();
 }
@@ -955,12 +958,12 @@ function checkLifeEvents(){
     if(pet.child&&today>=pet.child.handoverDate){
       const child=pet.child,parentName=pet.name,gen=pet.generation,payWith=pet.payWith;
       archivePet("子供へバトンタッチ");
-      pet=defaultPet(gen+1);
-      pet.name=parentName;pet.payWith=payWith;
+      pet=defaultPet(gen+1); // 名前は未定。世代交代のタイミングで付けられる
+      pet.payWith=payWith;
       pet.tribe=child.tribe;pet.sex=child.sex;
       pet.exp=expForLevel(2); // 幼体からスタート
       savePet();
-      toast(`🌅 ${parentName}はこっそり旅立ち、第${pet.generation}世代の子供（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）にバトンタッチしました`,null,null,12000,"pet:handover:"+Date.now());
+      toast(`🌅 ${parentName}はこっそり旅立ち、第${pet.generation}世代の子供（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）にバトンタッチしました。育成タブで名前を付けてあげてください`,"育成タブへ",()=>switchView("pet"),12000,"pet:handover:"+Date.now());
       playNotes([523.25,659.25,880,1046.5],0.16,0.26);
       return;
     }
@@ -1059,7 +1062,7 @@ function renderPet(){
   ${matchBanner}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b style="font-size:18px">${esc(pet.name)}</b>
+      <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)} ／ ${pers.label}</span>
     </div>
     <div class="petstage">${petSVG()}${childHTML}</div>
@@ -1086,10 +1089,14 @@ function renderPet(){
     <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
     <div class="small">駅を訪れるとポイントがもらえます（初訪問 +${FIRST_PT}pt、再訪は1日1回 +${REVISIT_PT}pt）。お出かけできない日は「🎮 ゲーム」タブのミニゲームでも少しずつ貯められます（1回1〜6pt）。毎日開くとデイリーボーナスで各+${DAILY_PT}ptもらえます。老衰以外で死ぬことはありません。</div>
   </div>
-  <div class="card"><b>名前</b><div style="margin-top:8px">
-    <input id="petname" maxlength="12" value="${esc(pet.name)}">
-    <button class="btn gray" id="pet-rename">名前を変える</button>
-  </div></div>
+  ${pet.nameSet
+    ?`<div class="card"><b>名前</b><div class="small" style="margin-top:6px">「${esc(pet.name)}」です。付けた名前は変更できません。アルバムにもこの名前で記録されます。</div></div>`
+    :`<div class="card" style="border:2px solid #fb8c00"><b>✏️ 名前を付けてあげてください</b>
+      <div class="small">名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。</div>
+      <div style="margin-top:10px">
+        <input id="petname" maxlength="12" placeholder="名前を入力（12文字まで）">
+        <button class="btn orange" id="pet-naming">この名前にする</button>
+      </div></div>`}
   ${albumCard()}
   <div class="card"><b>お別れ</b>
     <div class="small">お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。</div>
@@ -1101,11 +1108,14 @@ function renderPet(){
   $("#pet-farewell").onclick=farewell;
   const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
   const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
-  $("#pet-rename").onclick=()=>{
+  const namingBtn=$("#pet-naming");
+  if(namingBtn)namingBtn.onclick=()=>{
     const v=$("#petname").value.trim();
     if(!v){toast("名前を入力してください",null,null,5000,"pet:name");return}
-    pet.name=v;savePet();renderPet();
-    toast(`名前を「${v}」にしました`,null,null,5000,"pet:name-ok");
+    if(!confirm(`名前を「${v}」にしますか？\n付けた名前は変更できません。`))return;
+    pet.name=v;pet.nameSet=true;savePet();renderPet();
+    toast(`名前を「${v}」にしました`,null,null,6000,"pet:name-ok");
+    playNotes([659.25,880,1046.5],0.15,0.24);
   };
 }
 setInterval(()=>{tickPet();claimDailyBonus(true);checkLifeEvents();if($("#view-pet").classList.contains("active"))renderPet()},60000);
@@ -1409,6 +1419,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-24-naming",date:"2026-12-24",title:"✏️ 名前の付け方を変更しました",
+   body:"名前を付けられるのは、たまごと出会ったときと、世代交代で新たにキャラを育て始めるときだけになりました。付けた名前は変更できません。\n名前を付けていないキャラは、育成タブに名前付けの欄が表示されます。\nアルバムには、プレイヤーが付けた名前が記録されます。"},
   {id:"2026-12-24-lifecycle",date:"2026-12-24",title:"🥚 キャラの世代交代・お見合い・アルバムを追加しました",
    body:"キャラの見た目が大きく増えました。5つの族（まる族・なが族・とげ族・はね族・みず族）×雌雄で、たまご・幼体・子供・若者・大人1・大人2・大人3の70種類です。たまごから生まれる族と性別はランダムです。\nLv.20になると1日1回お見合いの案内が来ます。お見合いすると結婚して幼体が一緒についてきて、生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチします（子供の族は8割の確率でお相手の族）。\nLv.30で老体（じじ／ばば）になりお見合いはできなくなり、Lv.35の夜に老衰します。お墓が出て、新たなたまごを育てるか選べます。老衰以外では死にません。\nお別れもできるようになりました。何世代目かは育成タブで確認でき、今まで育てたキャラはアルバムで見返せます。\nあわせて、📬ボタンをもう一度押すとメールボックスが閉じるようになりました。"},
   {id:"2026-12-24-mailbox",date:"2026-12-24",title:"📬 お知らせ（メールボックス）を追加しました",
