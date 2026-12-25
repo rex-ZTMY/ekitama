@@ -1976,6 +1976,7 @@ const PET_ACTIONS={
 function petAction(key){
   if(pet.state!=="alive")return;
   tickPet();
+  const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key]||EVENT_ITEMS[key]||{kind:"care"};
   if(it.kind==="drug"){
     if(pet.sleeping){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
     if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
@@ -4261,6 +4262,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-care-fix",date:"2026-12-26",title:"🍚 お世話ボタンが反応しない問題を直しました",
+   body:"お世話の4ボタンが押しても反応しなくなっていた問題を修正しました。"},
   {id:"2026-12-26-toy-unlimited",date:"2026-12-26",title:"🧸 おもちゃで何回でも遊べるようになりました",
    body:"おもちゃの1日1回制限をなくし、BGMも長く流れるようになりました。代わりに元気度が減りやすくなっています。"},
   {id:"2026-12-26-toy-animations",date:"2026-12-26",title:"🎸 おもちゃ専用アニメーションとBGMを追加しました",
