@@ -3542,8 +3542,8 @@ function startShooting(){
   gs.timers.push(setInterval(()=>{
     if(!gameState||gameState.key!=="shooting"||gs.finished)return;
     frame++;
-    if(frame%10===0)bullets.push({x:px,y:py-18});
-    if(frame%22===0)enemies.push({x:20+Math.random()*300,y:-20,v:2.2+Math.random()*2.2+frame/900,hp:frame>600&&Math.random()<0.35?2:1});
+    if(frame%6===0)bullets.push({x:px,y:py-18});
+    if(frame%13===0)enemies.push({x:20+Math.random()*300,y:-20,v:3.6+Math.random()*3.2+frame/600,hp:frame>400&&Math.random()<0.35?2:1});
     ctx.fillStyle="#102027";ctx.fillRect(0,0,340,420);
     ctx.font="26px serif";ctx.textAlign="center";
     for(let i=enemies.length-1;i>=0;i--){const en=enemies[i];en.y+=en.v;
@@ -3552,7 +3552,7 @@ function startShooting(){
         if(lives<=0){finishGame("shooting",gs.score,"ライフがなくなりました");return}continue}
       if(en.y>440)enemies.splice(i,1);}
     ctx.fillStyle="#ffee58";
-    for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y-=9;ctx.fillRect(b.x-2,b.y-8,4,12);
+    for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y-=14;ctx.fillRect(b.x-2,b.y-8,4,12);
       let hit=false;
       for(let j=enemies.length-1;j>=0;j--){if(Math.hypot(enemies[j].x-b.x,enemies[j].y-b.y)<24){
         enemies[j].hp--;hit=true;
@@ -3569,7 +3569,7 @@ function startBreakout(){
   gameState={key:"breakout",score:0,timers:[],finished:false};
   const gs=gameState,cv=hardCanvas("🧱 ブロック崩し","ドラッグでバーを動かしてボールを跳ね返そう。ブロックを全部壊すか、ライフがなくなると終了です。");
   const ctx=cv.getContext("2d");
-  let px=170,lives=3,bx=170,by=300,vx=3.4,vy=-4.6;
+  let px=170,lives=3,bx=170,by=300,vx=5.2,vy=-7.0;
   const bricks=[];
   const colors=["#ef5350","#ffa726","#ffee58","#66bb6a","#42a5f5","#ab47bc"];
   for(let r=0;r<6;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*41,y:36+r*22,w:37,h:18,color:colors[r],alive:true});
@@ -3580,8 +3580,8 @@ function startBreakout(){
     bx+=vx;by+=vy;
     if(bx<8||bx>332)vx*=-1;
     if(by<8)vy=Math.abs(vy);
-    if(by>392&&by<408&&Math.abs(bx-px)<42){vy=-Math.abs(vy)*1.01;vx+=(bx-px)/14;seTap()}
-    if(by>430){lives--;seBad();bx=170;by=300;vx=3.4*(Math.random()<0.5?-1:1);vy=-4.6;
+    if(by>392&&by<408&&Math.abs(bx-px)<42){vy=-Math.abs(vy)*1.015;vx+=(bx-px)/10;seTap()}
+    if(by>430){lives--;seBad();bx=170;by=300;vx=5.2*(Math.random()<0.5?-1:1);vy=-7.0;
       if(lives<=0){finishGame("breakout",gs.score,"ライフがなくなりました");return}}
     for(const b of bricks){if(b.alive&&bx>b.x&&bx<b.x+b.w&&by>b.y&&by<b.y+b.h){
       b.alive=false;gs.score++;vy*=-1;seGood();break}}
@@ -3880,6 +3880,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-game-tempo",date:"2026-12-26",title:"🚀 シューティング・ブロック崩しのテンポを上げました",
+   body:"スターシューティングとブロック崩しのスピード感を上げ、ゲームテンポを速くしました。"},
   {id:"2026-12-26-clothes-fit",date:"2026-12-26",title:"👗 服を体のラインにフィットさせました",
    body:"黄色のマフラーの位置を顔の口の下あたりに調整し、服全般がキャラの体のラインにフィットする見た目にしました。"},
   {id:"2026-12-26-scarf-neck",date:"2026-12-26",title:"🧣 マフラーを首元だけにしました",
