@@ -392,7 +392,7 @@ const MANUAL={
 ・特効薬（🪙1000）は重病のときに使えます。
 
 【薬】
-・特効薬（重病治療）のほか、おなか満足薬（1日お腹が減らない）、ごきげん薬（1日機嫌が減らない）、バランス薬（1日どちらも減らない）があります。
+・特効薬（重病治療）のほか、おなか満足薬（1日お腹が減らない）、ごきげん薬（1日機嫌が減らない）、バランス薬（1日どちらも減らない）があります。薬は全て🪙1000で、各最大3個まで持てます。
 
 【おもちゃ】
 ・一回買ったら使っても消えません。各おもちゃ1日1回まで遊べます。
@@ -2598,9 +2598,9 @@ const MARKET_ITEMS={
   hammock:{kind:"toy",genre:"toy",emoji:"🏖️",name:"ハンモック",price:380,mood:38,energy:-2,hunger:-6,exp:14,fav:"mori",reaction:"ゆらゆら〜",reactionFav:"森でお昼寝！"},
   rocket:{kind:"toy",genre:"toy",emoji:"🚀",name:"ロケット模型",price:600,mood:45,energy:-12,hunger:-8,exp:20,fav:"taiyo",reaction:"発射！",reactionFav:"太陽まで飛べそう！"},
   // ---- 薬 ----
-  drug_hunger:{kind:"drug",genre:"medicine",emoji:"🍚",name:"おなか満足薬",price:250,drug:"hunger",exp:0,fav:null,reaction:"今日はお腹が減らない！"},
-  drug_mood:{kind:"drug",genre:"medicine",emoji:"😊",name:"ごきげん薬",price:250,drug:"mood",exp:0,fav:null,reaction:"今日はごきげんが続く！"},
-  drug_both:{kind:"drug",genre:"medicine",emoji:"🌟",name:"バランス薬",price:450,drug:"both",exp:0,fav:null,reaction:"今日はどちらのメーターも減らない！"},
+  drug_hunger:{kind:"drug",genre:"medicine",emoji:"🍚",name:"おなか満足薬",price:1000,drug:"hunger",exp:0,fav:null,reaction:"今日はお腹が減らない！"},
+  drug_mood:{kind:"drug",genre:"medicine",emoji:"😊",name:"ごきげん薬",price:1000,drug:"mood",exp:0,fav:null,reaction:"今日はごきげんが続く！"},
+  drug_both:{kind:"drug",genre:"medicine",emoji:"🌟",name:"バランス薬",price:1000,drug:"both",exp:0,fav:null,reaction:"今日はどちらのメーターも減らない！"},
 };
 // ジャンル分け（食べ物／おやつ／おもちゃ／薬）
 for(const k in MARKET_ITEMS){
@@ -2623,6 +2623,7 @@ function itemDesc(it){
 function buyItem(key){
   const it=MARKET_ITEMS[key];if(!it)return;
   if(it.kind==="toy"&&market.toys[key]){toast(`${it.emoji} ${it.name}はもう持っています`,null,null,5000,"market:owned");return}
+  if(it.genre==="medicine"&&(market.foods[key]||0)>=3){toast(`${it.emoji} ${it.name}は最大3個までしか持てません`,null,null,6000,"market:drug-max");return}
   if(market.coins<it.price){
     toast(`コインが足りません（🪙${it.price}必要／所持🪙${market.coins}）。ミニゲームで貯めましょう`,null,null,7000,"market:nocoin");
     return;
@@ -2637,10 +2638,10 @@ function buyItem(key){
 }
 let marketGenre=null;
 const MARKET_GENRES=[
-  {key:"food",label:"🍽️ 食べ物"},
+  {key:"food",label:"🍚 ごはん"},
   {key:"snack",label:"🍰 おやつ"},
   {key:"toy",label:"🧸 おもちゃ"},
-  {key:"medicine",label:"💊 薬"}
+  {key:"medicine",label:"💊 くすり"}
 ];
 function renderMarket(){
   const el=$("#market");if(!el)return;
@@ -2684,66 +2685,6 @@ function renderMarket(){
   $("#market-gogame").onclick=()=>switchView("game");
   $("#market-gopet").onclick=()=>switchView("pet");
 }
-function renderMarket(){
-  const el=$("#market");if(!el)return;
-  const card=key=>{
-    const it=MARKET_ITEMS[key];
-    const owned=it.kind==="toy"&&market.toys[key];
-    const count=it.kind!=="toy"?(market.foods[key]||0):0;
-    return `<div class="marketitem">
-      <div class="emoji">${it.emoji}</div>
-      <b>${it.name}</b>
-      <div class="small">${itemDesc(it)}</div>
-      <div class="price">🪙 ${it.price}</div>
-      ${owned?`<button class="btn gray" disabled>購入済み</button>`
-        :`<button class="btn ${market.coins>=it.price?"orange":"gray"}" data-buy="${key}" ${market.coins<it.price?"disabled":""}>買う</button>`}
-      ${count?`<div class="small">所持 ${count}個</div>`:""}
-    </div>`;
-  };
-  const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="food");
-  const recovers=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="recover"||MARKET_ITEMS[k].kind==="medicine");
-  const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy");
-  el.innerHTML=`
-  <div class="card"><b style="font-size:18px">🛒 えきたまマーケット</b>${helpBtn("market")}
-    <div style="font-size:18px;margin-top:8px"><b>所持金 🪙 ${market.coins}</b> <span class="small">（これまでに貯めた合計 🪙${market.earned}）</span></div>
-    <button class="btn green" id="market-gogame">🎮 ミニゲームで貯める</button>
-    <button class="btn blue" id="market-gopet">🥚 育成タブのもちものへ</button>
-  </div>
-  <div class="small" style="margin:4px 2px 8px"><b>🍽️ 食べ物</b></div>
-  <div class="marketgrid">${foods.map(card).join("")}</div>
-  <div class="small" style="margin:14px 2px 8px"><b>💊 回復・治療アイテム</b></div>
-  <div class="marketgrid">${recovers.map(card).join("")}</div>
-  <div class="small" style="margin:14px 2px 8px"><b>🧸 おもちゃ</b></div>
-  <div class="marketgrid">${toys.map(card).join("")}</div>`;
-  el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
-  $("#market-gogame").onclick=()=>switchView("game");
-  $("#market-gopet").onclick=()=>switchView("pet");
-}
-// ---------- おねだり（1時間に1回）とレアアイテム ----------
-// キャラが吹き出しで欲しいものを伝える。叶えるとボーナスpt／コイン、
-// 20%の確率でショップでは買えないレアアイテムをくれる。
-const RARE_ITEMS={
-  goldenapple:{emoji:"🌟",name:"金のりんご",hunger:50,mood:30,energy:10,exp:15,fav:"naga",reaction:"金色に光ってる！すごい！"},
-  rainbowcandy:{emoji:"🌈",name:"虹色キャンディ",hunger:20,mood:45,energy:10,exp:12,fav:"hane",reaction:"虹の味がする！"},
-  starmochi:{emoji:"⭐",name:"星のあめ",hunger:25,mood:35,energy:15,exp:12,fav:"mizu",reaction:"星がキラキラ！"},
-  mooncookie:{emoji:"🌙",name:"月のクッキー",hunger:35,mood:30,energy:20,exp:12,fav:"toge",reaction:"夜の味がする…"},
-  dragoneyeball:{emoji:"🐲",name:"ドラゴンの実",hunger:60,mood:20,energy:30,exp:18,fav:"toge",reaction:"力がみなぎってきた！"},
-  unicornmilk:{emoji:"🦄",name:"ユニコーンのミルク",hunger:40,mood:40,energy:20,exp:15,fav:"maru",reaction:"ふわふわで甘い！"},
-  phoenixegg:{emoji:"🔥",name:"フェニックスの卵",hunger:70,mood:25,energy:35,exp:20,fav:"hane",reaction:"あったかい！元気もりもり！"},
-  mermaidpearl:{emoji:"🧜",name:"人魚の真珠あめ",hunger:20,mood:40,energy:15,exp:14,fav:"mizu",reaction:"海の歌が聞こえる…"},
-  crystalberry:{emoji:"💎",name:"クリスタルベリー",hunger:45,mood:35,energy:15,exp:16,fav:"naga",reaction:"宝石みたいにきれい！"},
-  cloudcake:{emoji:"☁️",name:"雲のケーキ",hunger:40,mood:45,energy:5,exp:14,fav:"hane",reaction:"雲みたいにふわふわ！"},
-  thunderjelly:{emoji:"⚡",name:"雷ゼリー",hunger:30,mood:25,energy:50,exp:14,fav:"toge",reaction:"ビリビリ！元気いっぱい！"},
-  snowcone:{emoji:"❄️",name:"雪のかき氷",hunger:25,mood:40,energy:10,exp:12,fav:"mizu",reaction:"つめたーい！雪の味！"},
-  sakuramochi:{emoji:"🌸",name:"桜もち（特上）",hunger:45,mood:35,energy:10,exp:14,fav:"maru",reaction:"春の香りがする！"},
-  maplesyrup:{emoji:"🍁",name:"黄金メープル",hunger:35,mood:35,energy:20,exp:13,fav:"naga",reaction:"とろける甘さ！"},
-  honeycomb:{emoji:"🍯",name:"王様のはちみつ",hunger:50,mood:30,energy:25,exp:15,fav:"maru",reaction:"王様の味だ！"},
-  mushroomking:{emoji:"🍄",name:"王様きのこ",hunger:65,mood:20,energy:20,exp:16,fav:"toge",reaction:"森の王様の味！"},
-  seashellcandy:{emoji:"🐚",name:"貝殻キャンディ",hunger:20,mood:38,energy:12,exp:12,fav:"mizu",reaction:"波の音がする！"},
-  cometgummy:{emoji:"☄️",name:"彗星グミ",hunger:25,mood:42,energy:25,exp:15,fav:"hane",reaction:"宇宙を旅した気分！"},
-  rainbowfish:{emoji:"🐠",name:"虹色の魚",hunger:55,mood:30,energy:15,exp:16,fav:"mizu",reaction:"七色に光ってる！"},
-  ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:40,energy:30,exp:22,fav:null,reaction:"何千年もの味がする…！"}
-};
 function desirePool(){
   // おねだり対象はマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃのみ
   const pool=[];
@@ -3471,6 +3412,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-market-fix",date:"2026-12-25",title:"🛒 マーケットのジャンル分けを直しました",
+   body:"マーケットは最初に🍚ごはん／🍰おやつ／🧸おもちゃ／💊くすりのジャンルを選んでから商品が展開される形になりました。\nくすりには特効薬・おなか満足薬・ごきげん薬・バランス薬があり、値段は全て🪙1000、各最大3個まで持てます。\n元気度アップのものは、ごはん・おやつに置いています。"},
   {id:"2026-12-25-big-update",date:"2026-12-25",title:"🛒 マーケットとキャラが大きく増えました",
    body:"マーケットで買えるものが30種類増え、食べ物・おやつ・おもちゃ・薬のジャンルを選んで買い物できるようになりました。\n薬には特効薬のほか、おなか満足薬（1日お腹が減らない）、ごきげん薬（1日機嫌が減らない）、バランス薬（1日どちらも減らない）が追加されました。\nキャラの種族が5種類増えて全10種類になりました。\nキャラごとに食べ物の好み（大好き1種・好き2種・嫌い2種・大嫌い1種）があり、初めて食べるまで分かりません。判明した好みは好みメモとアルバムで見返せます（未判明は？？？）。"},
   {id:"2026-12-25-manual-toggle",date:"2026-12-25",title:"📖 説明書を開閉できるようになりました",
