@@ -426,6 +426,7 @@ const MANUAL={
 ・旅のくつ（🪙500）：使うとその日、再訪ポイントが+10pt増えます（1日1回）。
 ・接近ブザー（🪙400）：使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）。
 ・記念スタンプ帳（🪙600）：持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます。
+・県コンプリート：その県の道の駅／鉄道駅をそれぞれ全部登録すると、超特別アイテム「👑 県コンプリートの王冠」（全ステータス全回復・経験値+100）とコイン🪙1000がもらえます。
 
 【コーディネート】
 ・マーケットの「ふく」でぼうし・トップス・ボトムス・靴（各10種）を買えます。育成画面の着せ替えで着せると見た目に反映されます。世代交代などで終わる時、着ていた服は消費され、その姿でアルバムに残ります。
@@ -722,6 +723,18 @@ function register(m,s,auto){
     const total=Object.keys(visits.michi).length+Object.keys(visits.eki).length;
     if(total%10===0){market.coins+=100;market.earned+=100;saveMarket();updateProgress();
       setTimeout(()=>toast(`🏅 記念スタンプ帳：登録${total}駅達成！バッジとコイン🪙100をもらいました`,null,null,10000,"badge:"+total),800)}
+  }
+  // 県コンプリートで超特別アイテム
+  if(!settings.prefComplete)settings.prefComplete=[];
+  const prefKey=m+":"+s.prefecture;
+  if(!settings.prefComplete.includes(prefKey)){
+    const all=stations[m].filter(x=>x.prefecture===s.prefecture);
+    if(all.length&&all.every(x=>visits[m][x.id])){
+      settings.prefComplete.push(prefKey);saveSettings();
+      market.foods.prefcrown=(market.foods.prefcrown||0)+1;
+      market.coins+=1000;market.earned+=1000;saveMarket();updateProgress();
+      setTimeout(()=>toast(`👑 ${s.prefecture}の${MODES[m].label}をコンプリート！超特別アイテム「県コンプリートの王冠」とコイン🪙1000をもらいました`,null,null,14000,"prefcomplete:"+prefKey),1000);
+    }
   }
   if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
@@ -3046,6 +3059,7 @@ const MARKET_ITEMS={
   travelshoes:{kind:"tool",genre:"tool",emoji:"👟",name:"旅のくつ",price:500,exp:0,fav:null,reaction:"今日は再訪ポイントが増える！"},
   buzzer:{kind:"tool",genre:"tool",emoji:"📍",name:"接近ブザー",price:400,exp:0,fav:null,reaction:"遠くの駅にも気づける！"},
   stampbook:{kind:"tool",genre:"tool",emoji:"🏅",name:"記念スタンプ帳",price:600,exp:0,fav:null,reaction:"10駅ごとにバッジとコイン！"},
+  prefcrown:{kind:"food",genre:"super",emoji:"👑",name:"県コンプリートの王冠",price:0,hunger:100,mood:100,energy:100,exp:100,fav:null,reaction:"県コンプリートの証！すごい！"},
 };
 // ジャンル分け（食べ物／おやつ／おもちゃ／薬）
 for(const k in MARKET_ITEMS){
@@ -3175,7 +3189,7 @@ function desirePool(){
   const pool=[];
   for(const k in MARKET_ITEMS){
     const it=MARKET_ITEMS[k];
-    if(it.kind==="medicine")continue;
+    if(it.kind==="medicine"||it.kind==="drink"||it.kind==="tool"||it.genre==="super")continue;
     if(it.kind==="toy"&&market.toyExpDate[k]===todayStr())continue;
     const text=it.kind==="food"?`${it.name}を食べたがっている`
       :it.kind==="recover"?`${it.name}が欲しいみたい`
@@ -4082,6 +4096,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-pref-complete",date:"2026-12-26",title:"👑 県コンプリートで超特別アイテムがもらえます",
+   body:"その県の道の駅／鉄道駅をそれぞれ全部登録すると、超特別アイテム「県コンプリートの王冠」（全ステータス全回復・経験値+100）とコイン🪙1000がもらえるようになりました。"},
   {id:"2026-12-26-stamp-tools",date:"2026-12-26",title:"🎫 スタンプラリーと連携するどうぐを追加しました",
    body:"スタンプ2倍チケット（その日3駅までポイント2倍）、宝の地図（未登録の近くの駅を教える）、旅のくつ（その日は再訪ポイント+10pt）、接近ブザー（接近通知の距離が500m広がる）、記念スタンプ帳（10駅ごとにバッジとコイン）を追加しました。"},
   {id:"2026-12-26-tools-more",date:"2026-12-26",title:"🧰 どうぐを4つ追加しました",
