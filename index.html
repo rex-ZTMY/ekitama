@@ -189,6 +189,16 @@ nav button{font-size:12px}
 .petstage.give-food svg{animation:chew .45s ease-in-out 3}
 @keyframes chew{0%,100%{transform:scale(1)}50%{transform:scale(1.05,.94)}}
 .petstage.give-toy svg{animation:playjump .55s ease-in-out 3}
+@keyframes toyrock{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes toybounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-42px)}}
+@keyframes toyfloat{0%,100%{transform:translateY(0) translateX(-18px)}50%{transform:translateY(-26px) translateX(18px)}}
+@keyframes toychug{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes toyspin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.petstage.give-toy-guitar svg{animation:toyrock .45s ease-in-out 8}
+.petstage.give-toy-ball svg{animation:toybounce .6s ease-in-out 5}
+.petstage.give-toy-kite svg{animation:toyfloat 1.1s ease-in-out 3}
+.petstage.give-toy-train svg{animation:toychug .7s ease-in-out 5}
+.petstage.give-toy-spin svg{animation:toyspin .8s ease-in-out 3}
 @keyframes playjump{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-22px) rotate(-4deg)}70%{transform:translateY(0) rotate(4deg)}}
 .petstage.give-recover svg{animation:glowup 1.6s ease-in-out}
 @keyframes glowup{0%,100%{filter:none;transform:scale(1)}50%{filter:brightness(1.18) saturate(1.3);transform:scale(1.06)}}
@@ -3363,6 +3373,23 @@ function startPetMotion(){
   };
   petMotionTimer=setInterval(step,1900+Math.random()*800);
 }
+function toyAnimKind(it){
+  const n=it.name||"";
+  if(/ギター|ピアノ|太鼓|トランペット|バイオリン|笛/.test(n))return "toy-guitar";
+  if(/ボール|サッカー|野球|バスケ/.test(n))return "toy-ball";
+  if(/たこ|風船|シャボン/.test(n))return "toy-kite";
+  if(/電車|汽車|車|バス/.test(n))return "toy-train";
+  if(/ヨーヨー|コマ|フラフープ/.test(n))return "toy-spin";
+  return "toy";
+}
+function playToyBGM(it){
+  const n=it.name||"";
+  if(/ギター/.test(n))playNotes([329.63,392,493.88,587.33,659.25,587.33,493.88,392],0.16,0.3);
+  else if(/ピアノ/.test(n))playNotes([523.25,659.25,783.99,1046.5,783.99,659.25],0.18,0.3);
+  else if(/電車|汽車/.test(n))playNotes([392,392,523.25,392,392,659.25],0.15,0.28);
+  else if(/ボール|サッカー/.test(n))playNotes([523.25,659.25,783.99],0.14,0.26);
+  else if(/たこ|風船|シャボン/.test(n))playNotes([659.25,783.99,880,1046.5],0.2,0.28);
+}
 function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
 let belongingsGenre=null;
 let bubbleOpen=true,bubbleTimer=null;
@@ -3513,7 +3540,8 @@ function useItem(key){
   pet.exp+=gained;pet.lastTick=Date.now();
   const reaction=tasteReaction||(fav&&it.reactionFav?it.reactionFav:it.reaction);
   petReaction={emoji:it.emoji,text:reaction,at:Date.now()};
-  petAnim={emoji:it.emoji,kind:it.kind,at:Date.now()};
+  petAnim={emoji:it.emoji,kind:it.kind==="toy"?toyAnimKind(it):it.kind,at:Date.now()};
+  if(it.kind==="toy")playToyBGM(it);
   saveMarket();savePet();updateProgress();
   if(fav)playNotes([659.25,880,1046.5,1318.5],0.14,0.26);else playPetChime();
   if(navigator.vibrate)try{navigator.vibrate(fav?[100,50,100,50,150]:[100,50,100])}catch(e){}
@@ -4238,6 +4266,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-toy-animations",date:"2026-12-26",title:"🎸 おもちゃ専用アニメーションとBGMを追加しました",
+   body:"ギターは弾く動きと専用BGM、ボールは跳ねる、たこ・シャボン玉はふわふわ、電車は走る、ヨーヨーは回るなど、おもちゃごとに専用アニメーションをするようになりました。"},
   {id:"2026-12-26-motion-genki",date:"2026-12-26",title:"🐾 元気な時だけ動き回るようになりました",
    body:"おなかが空いている・元気がない・眠い時や病気・睡眠中は、キャラが動き回らなくなりました。"},
   {id:"2026-12-26-sexmark-fix",date:"2026-12-26",title:"♀ 説明文の♂♀マークの位置を直しました",
