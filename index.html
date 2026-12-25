@@ -2739,6 +2739,18 @@ function renderPet(){
       if(lastX!=null)stroke+=Math.hypot(t.clientX-lastX,t.clientY-lastY);
       else strokeStart=Date.now();
       lastX=t.clientX;lastY=t.clientY;
+      // 撫でている間もエフェクトと効果音
+      if(Date.now()-(stageEl._petFxAt||0)>220){
+        stageEl._petFxAt=Date.now();
+        try{playNotes([1320],0.05,0.05)}catch(err){}
+        const rect=stageEl.getBoundingClientRect();
+        const sp=document.createElement("div");
+        sp.className="pet-heart";sp.textContent="✨";
+        sp.style.left=((t.clientX-rect.left)/rect.width*100)+"%";
+        sp.style.top=((t.clientY-rect.top)/rect.height*100)+"%";
+        sp.style.fontSize="20px";
+        stageEl.appendChild(sp);setTimeout(()=>sp.remove(),900);
+      }
       // 2秒くらい撫でてから反応する
       if(stroke<120||Date.now()-strokeStart<2000||Date.now()<coolUntil)return;
       stroke=0;strokeStart=Date.now();coolUntil=Date.now()+1400;
@@ -3899,6 +3911,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-petting-fx",date:"2026-12-26",title:"✨ 撫でている間もエフェクトと効果音が付きました",
+   body:"キャラを撫でている間、指の位置にキラキラのエフェクトが出て、やわらかい効果音が鳴るようになりました。"},
   {id:"2026-12-26-petting-se",date:"2026-12-26",title:"💖 撫でたときに効果音が鳴るようになりました",
    body:"キャラを撫でて反応したときに、喜ぶ・怒る・寝ている状態に合わせた効果音が鳴るようになりました。"},
   {id:"2026-12-26-floral-dress",date:"2026-12-26",title:"👗 ワンピースを花柄にしました",
