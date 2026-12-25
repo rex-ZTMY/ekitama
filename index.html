@@ -142,7 +142,7 @@ nav button{font-size:12px}
 #mailbadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#c5221f;color:#fff;font-size:12px;font-weight:800;line-height:20px;padding:0 5px;display:none}
 .newsitem{cursor:pointer}
 .newsitem.unread{border-left:5px solid #7b1fa2}
-.newstag{display:inline-block;background:#c5221f;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.newstag{display:inline-block;background:#c5221f;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;display:inline-block;transform:translateY(-3px)}
 .newsbody{white-space:pre-line;margin-top:8px}
 .childwrap{position:absolute;right:6px;bottom:0;width:34%;max-width:130px}
 .childwrap svg{width:100%;height:auto;display:block}
@@ -1724,7 +1724,7 @@ const TRIBES={
   taiyo:{label:"たいよう族",body:"#ffcc80",belly:"#fff3e0",accent:"#ef6c00",rx:88,ry:94,desc:"太陽の光"}
 };
 const TRIBE_KEYS=Object.keys(TRIBES);
-const SEX_LABEL={male:'オス <span style="vertical-align:2px">♂</span>',female:'メス <span style="vertical-align:2px">♀</span>'};
+const SEX_LABEL={male:'オス <span style="display:inline-block;transform:translateY(-3px)">♂</span>',female:'メス <span style="display:inline-block;transform:translateY(-3px)">♀</span>'};
 const randomTribe=()=>TRIBE_KEYS[Math.floor(Math.random()*TRIBE_KEYS.length)];
 const randomSex=()=>Math.random()<0.5?"male":"female";
 function addDaysStr(dateStr,days){
