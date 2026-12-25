@@ -2903,6 +2903,29 @@ function useRareItem(key){
   checkLifeEvents();
   renderPet();
 }
+// レアアイテム（ショップでは買えない・おねだりのお礼で20%）
+const RARE_ITEMS={
+  goldapple:{emoji:"🌟",name:"金のりんご",hunger:50,mood:50,energy:30,exp:20,fav:"naga"},
+  rainbowcandy:{emoji:"🌈",name:"虹色キャンディ",hunger:20,mood:60,energy:20,exp:18,fav:"hana"},
+  starcandy:{emoji:"⭐",name:"星のあめ",hunger:20,mood:55,energy:25,exp:18,fav:"hoshi"},
+  mooncookie:{emoji:"🌙",name:"月のクッキー",hunger:35,mood:50,energy:20,exp:18,fav:"yuki"},
+  dragonfruit:{emoji:"🐲",name:"ドラゴンの実",hunger:60,mood:45,energy:40,exp:22,fav:"toge"},
+  unicornmilk:{emoji:"🦄",name:"ユニコーンのミルク",hunger:40,mood:55,energy:30,exp:20,fav:"hane"},
+  phoenixegg:{emoji:"🔥",name:"フェニックスの卵",hunger:55,mood:50,energy:45,exp:22,fav:"taiyo"},
+  mermaidcandy:{emoji:"🧜",name:"人魚の真珠あめ",hunger:25,mood:60,energy:25,exp:20,fav:"mizu"},
+  crystalberry:{emoji:"💎",name:"クリスタルベリー",hunger:35,mood:55,energy:30,exp:20,fav:"yuki"},
+  cloudcake:{emoji:"☁️",name:"雲のケーキ",hunger:40,mood:60,energy:20,exp:20,fav:"hane"},
+  thunderjelly:{emoji:"⚡",name:"雷ゼリー",hunger:25,mood:50,energy:60,exp:18,fav:"toge"},
+  snowice:{emoji:"❄️",name:"雪のかき氷",hunger:30,mood:55,energy:20,exp:18,fav:"yuki"},
+  sakuramochi:{emoji:"🌸",name:"桜もち（特上）",hunger:45,mood:55,energy:20,exp:20,fav:"hana"},
+  goldmaple:{emoji:"🍁",name:"黄金メープル",hunger:30,mood:50,energy:30,exp:18,fav:"mori"},
+  kinghoney:{emoji:"🍯",name:"王様のはちみつ",hunger:40,mood:60,energy:35,exp:22,fav:"maru"},
+  kingmushroom:{emoji:"🍄",name:"王様きのこ",hunger:65,mood:45,energy:30,exp:20,fav:"mori"},
+  shellcandy:{emoji:"🐚",name:"貝殻キャンディ",hunger:20,mood:55,energy:20,exp:18,fav:"mizu"},
+  cometgummy:{emoji:"☄️",name:"彗星グミ",hunger:25,mood:55,energy:35,exp:20,fav:"hoshi"},
+  rainbowfish:{emoji:"🐠",name:"虹色の魚",hunger:55,mood:50,energy:30,exp:20,fav:"mizu"},
+  ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:55,energy:40,exp:25,fav:"taiyo"}
+};
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
     .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0))
@@ -3559,6 +3582,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-pet-fix",date:"2026-12-25",title:"🔧 育成タブが開けない不具合を直しました",
+   body:"育成タブを開くと画面が空白になる不具合を修正しました。ご迷惑をおかけしました。"},
   {id:"2026-12-25-coordinate-event",date:"2026-12-25",title:"👗 コーディネートとイベント日ボーナス",
    body:"キャラに輪郭を付けて、背景と同化しにくくしました。\nマーケットの「ふく」でぼうし・トップス・ボトムス・靴（各10種、計40種）を買えます。育成画面の着せ替えで着せると見た目に反映されます。世代交代などで終わる時、着ていた服は消費され、その姿でアルバムに残ります。\n誕生日・正月・節分・バレンタイン・ひな祭り・ホワイトデー・エイプリルフール・こどもの日・海の日・花火（8/1）・お盆（8/13）・読書の秋（9/15）・ハロウィン・紅葉（11/15）・クリスマス・大晦日には、ボーナスアイテムがもらえます。\n誕生日は設定画面で変更できます（変更後7日間は変更できません）。"},
   {id:"2026-12-25-market-fix",date:"2026-12-25",title:"🛒 マーケットのジャンル分けを直しました",
