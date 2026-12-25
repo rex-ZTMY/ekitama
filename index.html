@@ -101,7 +101,7 @@ label.radio{display:inline-flex;gap:6px;align-items:center;margin-right:16px;fon
 .segstatic button.active-eki{background:#0a7a42;color:#fff}
 .segstatic button.active-both{background:#7b1fa2;color:#fff}
 .petstage{background:linear-gradient(#e3f2fd,#e8f5e9);border-radius:16px;text-align:center;padding:10px 0 2px;position:relative;overflow:hidden}
-.petstage svg{width:min(56vw,230px);height:auto}
+.petstage svg{width:min(42vw,170px);height:auto}
 @keyframes wander{0%{transform:translateX(-46px)}18%{transform:translateX(-46px) translateY(-14px)}26%{transform:translateX(-20px)}44%{transform:translateX(28px)}52%{transform:translateX(28px) translateY(-16px)}60%{transform:translateX(46px)}78%{transform:translateX(0)}86%{transform:translateX(0) translateY(-12px)}100%{transform:translateX(-46px)}}
 .petstage.awake svg{transition:transform 1.6s ease-in-out}
 .petstage svg.jump{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
@@ -3356,7 +3356,7 @@ function startPetMotion(){
       setTimeout(()=>{stage.style.transform=`translateX(${petX}px) translateY(0)`;sm.remove();
         setTimeout(()=>stage.classList.remove("jump"),500)},480);
     }else{
-      petX=Math.round((Math.random()*2-1)*52);
+      petX=Math.round((Math.random()*2-1)*78);
       stage.style.transform=`translateX(${petX}px)`;
     }
   };
@@ -4237,6 +4237,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-pet-smaller",date:"2026-12-26",title:"🐾 キャラの表示サイズを小さくしました",
+   body:"育成画面のキャラを小さくし、より広く歩き回れるようにしました。"},
   {id:"2026-12-26-pet-motion-random",date:"2026-12-26",title:"🐾 キャラの動きを自然にしました",
    body:"キャラがランダムに歩き回り、時々高くジャンプしてニコッと笑うようになりました。"},
   {id:"2026-12-26-bubble-toggle",date:"2026-12-26",title:"💬 キャラの気持ちを吹き出しで見られるようになりました",
