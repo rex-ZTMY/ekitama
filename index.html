@@ -172,7 +172,7 @@ nav button{font-size:12px}
 @keyframes giveitem{0%{transform:translate(-160%,-30%) scale(.6) rotate(-18deg);opacity:0}25%{opacity:1}55%{transform:translate(-50%,55%) scale(1.15) rotate(8deg)}75%{transform:translate(-50%,70%) scale(.9)}100%{transform:translate(-50%,85%) scale(.4);opacity:0}}
 .givespark{position:absolute;z-index:4;font-size:30px;pointer-events:none;animation:givespark 1.8s ease-out forwards}
 @keyframes givespark{0%{transform:translateY(10px) scale(.5);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.25);opacity:0}}
-.petstage{touch-action:pan-y;cursor:pointer}
+.petstage{touch-action:none;cursor:pointer}
 .petstage.pet-happy svg{animation:pethappy .5s ease-in-out 3}
 @keyframes pethappy{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-18px) rotate(-3deg)}70%{transform:translateY(0) rotate(3deg)}}
 .petstage.pet-angry svg{animation:petangry .28s ease-in-out 6}
@@ -347,7 +347,7 @@ const MANUAL={
 ・寝ている間はどのメーターも減らず、元気度が回復します。お世話やアイテム使用はできません。
 
 【撫でる】
-・育成画面でキャラを撫でると、その時のステータスに合わせて喜んだり怒ったりします。撫でると1時間に1回コイン🪙+20がもらえます。
+・育成画面でキャラを2秒くらい撫でると、その時のステータスに合わせて喜んだり怒ったりします。撫でると1時間に1回コイン🪙+20がもらえます（寝ているときはもらえません）。
 
 【お世話】
 ・ごはん10pt（満腹+40・機嫌+5・経験値+6）、おやつ10pt（満腹+15・機嫌+15・経験値+3）、あそぶ15pt（機嫌+30・元気-15・満腹-10・経験値+8）、おでかけ30pt（機嫌+20・元気-20・満腹-15・経験値+30）。
@@ -2676,7 +2676,7 @@ function renderPet(){
       <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
-    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
+    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
@@ -2715,13 +2715,16 @@ function renderPet(){
   document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>petAction(b.dataset.action));
   const stageEl=document.querySelector(".petstage");
   if(stageEl){
-    let stroke=0,lastX=null,lastY=null,coolUntil=0;
+    let stroke=0,lastX=null,lastY=null,coolUntil=0,strokeStart=0;
     const petting=e=>{
+      if(e.cancelable)e.preventDefault();
       const t=e.touches?e.touches[0]:e;
       if(lastX!=null)stroke+=Math.hypot(t.clientX-lastX,t.clientY-lastY);
+      else strokeStart=Date.now();
       lastX=t.clientX;lastY=t.clientY;
-      if(stroke<90||Date.now()<coolUntil)return;
-      stroke=0;coolUntil=Date.now()+1400;
+      // 2秒くらい撫でてから反応する
+      if(stroke<120||Date.now()-strokeStart<2000||Date.now()<coolUntil)return;
+      stroke=0;strokeStart=Date.now();coolUntil=Date.now()+1400;
       const lv=levelFromExp(pet.exp).level;
       let cls,emoji,text;
       if(pet.sleeping){cls="pet-sleepy";emoji="💤";text="すやすや…寝ています"}
@@ -2736,10 +2739,10 @@ function renderPet(){
       heart.className="pet-heart";heart.textContent=emoji;
       heart.style.left=(30+Math.random()*40)+"%";heart.style.top="26%";
       stageEl.appendChild(heart);setTimeout(()=>heart.remove(),1300);
-      petReaction={emoji,text,at:Date.now()};
+      if(!pet.sleeping)petReaction={emoji,text,at:Date.now()};
       if(cls==="pet-happy")pet.mood=Math.min(100,pet.mood+2);
-      // 撫でると1時間に1回コインがもらえる
-      if(Date.now()-(pet.lastPetCoinAt||0)>=3600000){
+      // 撫でると1時間に1回コインがもらえる（寝ているときはもらえない）
+      if(!pet.sleeping&&Date.now()-(pet.lastPetCoinAt||0)>=3600000){
         pet.lastPetCoinAt=Date.now();
         market.coins+=20;market.earned+=20;saveMarket();updateProgress();
         toast("🪙 撫でてあげたらコイン+20をもらいました（次は1時間後）",null,null,7000,"pet:coin:"+Date.now());
@@ -2748,7 +2751,8 @@ function renderPet(){
       savePet();
       setTimeout(()=>{if(document.querySelector(".petstage"))renderPet()},1500);
     };
-    stageEl.addEventListener("touchmove",petting,{passive:true});
+    stageEl.addEventListener("touchmove",petting,{passive:false});
+    stageEl.addEventListener("touchstart",e=>{if(e.cancelable)e.preventDefault();strokeStart=Date.now()},{passive:false});
     stageEl.addEventListener("mousemove",e=>{if(e.buttons)petting(e)});
     stageEl.addEventListener("touchend",()=>{lastX=lastY=null;stroke=0});
     stageEl.addEventListener("mouseup",()=>{lastX=lastY=null;stroke=0});
@@ -2980,7 +2984,7 @@ function desirePool(){
   return pool;
 }
 function updateDesire(now){
-  if(pet.state!=="alive"||levelFromExp(pet.exp).level<2||healthLocked())return;
+  if(pet.state!=="alive"||levelFromExp(pet.exp).level<2||healthLocked()||pet.sleeping||isSleepTime()){if(pet.desire&&isSleepTime())pet.desire=null;return}
   now=now||Date.now();
   if(pet.desire&&(pet.desire.kind!=="item"||now-pet.desire.at>=3600000))pet.desire=null; // 1時間で入れ替え
   if(!pet.desire&&now>=(pet.desireNextAt||0)){
@@ -3877,6 +3881,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-petting-rules",date:"2026-12-26",title:"💖 撫で方を調整しました",
+   body:"キャラは2秒くらい撫でてから反応するようになりました。撫でている間は画面がスクロールしません。寝ているときは撫でてもコインはもらえず、おねだりもしません。"},
   {id:"2026-12-26-scarf-small",date:"2026-12-26",title:"🧣 マフラーを首元に収めました",
    body:"マフラーを小さくし、顔にかぶらないよう首部分に巻きついている見た目に変更しました。"},
   {id:"2026-12-26-petting",date:"2026-12-26",title:"💖 キャラを撫でられるようになりました",
