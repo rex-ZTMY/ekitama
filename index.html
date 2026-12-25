@@ -1995,6 +1995,16 @@ function clothesSVG(worn,tribe,part){
   let s="";
   const tops=part==="body"&&worn.tops&&CLOTHES[worn.tops],bottoms=part==="body"&&worn.bottoms&&CLOTHES[worn.bottoms],
     hat=part==="hat"&&worn.hat&&CLOTHES[worn.hat],shoes=part==="body"&&worn.shoes&&CLOTHES[worn.shoes];
+  if(part==="dress"&&worn.tops==="tops4"){
+    const c=CLOTHES[worn.tops].color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
+    return `<defs><linearGradient id="dressgrad" x1="0" x2="1"><stop offset="0" stop-color="#f8bbd0"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="#ec407a"/></linearGradient></defs>
+    <path d="M ${cx-rx*0.96} ${cy+ry*0.16} L ${cx-rx*0.84} ${cy+ry*0.30} Q ${cx} ${cy+ry*0.38} ${cx+rx*0.84} ${cy+ry*0.30} L ${cx+rx*0.96} ${cy+ry*0.16} Q ${cx+rx*1.02} ${cy+ry*0.42} ${cx+rx*0.88} ${cy+ry*0.56} Q ${cx+rx*0.92} ${cy+ry*0.68} ${cx+rx*0.98} ${cy+ry*0.78} L ${cx+rx*1.22} ${cy+ry*1.04} Q ${cx} ${cy+ry*1.14} ${cx-rx*1.22} ${cy+ry*1.04} L ${cx-rx*0.98} ${cy+ry*0.78} Q ${cx-rx*0.92} ${cy+ry*0.68} ${cx-rx*0.88} ${cy+ry*0.56} Q ${cx-rx*1.02} ${cy+ry*0.42} ${cx-rx*0.96} ${cy+ry*0.16} Z" fill="url(#dressgrad)" ${st}/>
+    <path d="M ${cx-rx*0.84} ${cy+ry*0.30} Q ${cx} ${cy+ry*0.38} ${cx+rx*0.84} ${cy+ry*0.30}" stroke="rgba(0,0,0,.18)" stroke-width="4" fill="none"/>
+    <path d="M ${cx-rx*0.88} ${cy+ry*0.56} Q ${cx} ${cy+ry*0.62} ${cx+rx*0.88} ${cy+ry*0.56}" stroke="rgba(0,0,0,.20)" stroke-width="5" fill="none"/>
+    <path d="M ${cx-rx*0.55} ${cy+ry*0.78} Q ${cx-rx*0.70} ${cy+ry*0.92} ${cx-rx*0.85} ${cy+ry*1.05} M ${cx} ${cy+ry*0.80} Q ${cx} ${cy+ry*0.94} ${cx} ${cy+ry*1.08} M ${cx+rx*0.55} ${cy+ry*0.78} Q ${cx+rx*0.70} ${cy+ry*0.92} ${cx+rx*0.85} ${cy+ry*1.05}" stroke="rgba(0,0,0,.16)" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <clipPath id="dressclip"><path d="M ${cx-rx*0.96} ${cy+ry*0.16} L ${cx-rx*0.84} ${cy+ry*0.30} Q ${cx} ${cy+ry*0.38} ${cx+rx*0.84} ${cy+ry*0.30} L ${cx+rx*0.96} ${cy+ry*0.16} Q ${cx+rx*1.02} ${cy+ry*0.42} ${cx+rx*0.88} ${cy+ry*0.56} Q ${cx+rx*0.92} ${cy+ry*0.68} ${cx+rx*0.98} ${cy+ry*0.78} L ${cx+rx*1.22} ${cy+ry*1.04} Q ${cx} ${cy+ry*1.14} ${cx-rx*1.22} ${cy+ry*1.04} L ${cx-rx*0.98} ${cy+ry*0.78} Q ${cx-rx*0.92} ${cy+ry*0.68} ${cx-rx*0.88} ${cy+ry*0.56} Q ${cx-rx*1.02} ${cy+ry*0.42} ${cx-rx*0.96} ${cy+ry*0.16} Z"/></clipPath><g clip-path="url(#dressclip)"><ellipse cx="${cx-rx*0.35}" cy="${cy+ry*0.44}" rx="${rx*0.28}" ry="${ry*0.16}" fill="#fff" opacity=".18"/>
+    <text x="108" y="214" font-size="11" fill="#fff" opacity=".92">✿</text><text x="138" y="206" font-size="10" fill="#fff" opacity=".92">✿</text><text x="168" y="214" font-size="11" fill="#fff" opacity=".92">✿</text><text x="196" y="206" font-size="10" fill="#fff" opacity=".92">✿</text><text x="98" y="238" font-size="12" fill="#fff" opacity=".92">✿</text><text x="128" y="232" font-size="11" fill="#fff" opacity=".92">✿</text><text x="158" y="240" font-size="12" fill="#fff" opacity=".92">✿</text><text x="188" y="232" font-size="11" fill="#fff" opacity=".92">✿</text><text x="214" y="242" font-size="12" fill="#fff" opacity=".92">✿</text><text x="88" y="260" font-size="13" fill="#fff" opacity=".92">✿</text><text x="118" y="256" font-size="12" fill="#fff" opacity=".92">✿</text><text x="148" y="264" font-size="13" fill="#fff" opacity=".92">✿</text><text x="178" y="256" font-size="12" fill="#fff" opacity=".92">✿</text><text x="208" y="260" font-size="13" fill="#fff" opacity=".92">✿</text><text x="122" y="220" font-size="10" fill="#fff" opacity=".92">✿</text><text x="182" y="220" font-size="10" fill="#fff" opacity=".92">✿</text></g>`;
+  }
   if(part==="sleeves"&&worn.tops&&["tops3","tops9"].includes(worn.tops)){
     const c=CLOTHES[worn.tops].color,st='stroke="rgba(0,0,0,.28)" stroke-width="3"';
     return `<ellipse cx="66" cy="200" rx="21" ry="36" fill="${c}" ${st} transform="rotate(24 66 200)"/>
@@ -2011,8 +2021,7 @@ function clothesSVG(worn,tribe,part){
   }
   if(tops){
     const n=num(worn.tops),c=tops.color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
-    if(n===4){ // ワンピース（裾広がり）
-      s+=`<path d="M ${cx-rx*0.72} ${neckY} Q ${cx} ${neckY-12} ${cx+rx*0.72} ${neckY} L ${cx+rx*1.02} ${hemY} Q ${cx} ${hemY+16} ${cx-rx*1.02} ${hemY} Z" fill="${c}" ${st}/>`;
+    if(n===4){ // ワンピースはdressパートで描く
     }else if(n===3||n===9){ // コート・マフラー付き（長め）
       s+=`<path d="M ${cx-rx} ${neckY} Q ${cx} ${neckY-14} ${cx+rx} ${neckY} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
         <path d="M ${cx} ${neckY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
@@ -2251,7 +2260,7 @@ function petSVGFor(o){
       ${tail}${back}${feet}${arms}${clothesSVG(o.worn,tribe,"sleeves")}
       <ellipse cx="150" cy="168" rx="${tribe.rx}" ry="${tribe.ry}" fill="${tribe.body}" stroke="${tribe.accent}" stroke-width="5"/>
       <ellipse cx="150" cy="206" rx="52" ry="54" fill="${tribe.belly}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
-      ${front}<clipPath id="bodyclip"><ellipse cx="150" cy="168" rx="${tribe.rx+3}" ry="${tribe.ry+3}"/></clipPath><g clip-path="url(#bodyclip)">${clothesSVG(o.worn,tribe,"body")}</g>${cheeks}${eyes}${mouth}${formItem}${sexMark}${clothesSVG(o.worn,tribe,"scarf")}${clothesSVG(o.worn,tribe,"hat")}
+      ${front}<clipPath id="bodyclip"><ellipse cx="150" cy="168" rx="${tribe.rx+3}" ry="${tribe.ry+3}"/></clipPath><g clip-path="url(#bodyclip)">${clothesSVG(o.worn,tribe,"body")}</g>${cheeks}${eyes}${mouth}${formItem}${sexMark}${clothesSVG(o.worn,tribe,"dress")}${clothesSVG(o.worn,tribe,"scarf")}${clothesSVG(o.worn,tribe,"hat")}
     </g>
     ${sleepy?'<text x="222" y="70" font-size="32">💤</text>':""}
     ${mood==="hungry"?'<text x="30" y="70" font-size="28">🍽️</text>':""}
@@ -3889,6 +3898,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-floral-dress",date:"2026-12-26",title:"👗 ワンピースを花柄にしました",
+   body:"ワンピースは肩紐が腕と体のつなぎ目に重なり、腰までは体にフィット、下腹部からスカートが広がって足に重なる形になりました。小さい白い花の花柄で、陰影とドレープの立体感もあります。"},
   {id:"2026-12-26-comment-mail",date:"2026-12-26",title:"💬 コメントの送信先をメールに変更しました",
    body:"設定画面のコメントボックスから、メールでご意見・ご要望を送れるようになりました。いたずらや悪意のあるコメントはやめてください。"},
   {id:"2026-12-26-comment-box",date:"2026-12-26",title:"💬 ご意見・ご要望のコメントボックスを追加しました",
