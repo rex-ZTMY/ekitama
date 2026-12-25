@@ -332,7 +332,10 @@ const MANUAL={
 ・代替ルートを比較して回り道の少ない経路を選びます。渋滞情報はありません。
 ・公共交通機関は料金が表示される場合があります（料金データがない路線では取得できません）。
 ・車・歩行はアプリ内ナビ（音声案内・自動リルート・画面消灯防止）も使えます。`},
-  pet:{label:"🥚 育成",body:`【成長】
+  pet:{label:"🥚 育成",body:`【背景】
+・道の駅や鉄道駅の登録範囲内にいる間、育成画面のキャラの背景がその駅の特色に合わせた背景になります。駅名・路線名の言葉（温泉・海・山・森・水辺・空港・歴史・花・雪・星空）で決め、当てはまらない場合は都道府県や道の駅／鉄道駅の基本背景になります。
+
+【成長】
 ・たまご→幼体→子供→若者→大人→老体と育ちます。族は10種類、雌雄で見た目が変わります。
 ・どちらのポイントで多く育てるかで、大人の姿が変わります。
 ・名前はたまごと出会ったとき（と世代交代のとき）にだけ付けられ、変更できません。
@@ -2849,7 +2852,8 @@ function renderPet(){
       <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
-    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
+    ${(()=>{const sb=stationBackground();return sb?`<div class="small" style="text-align:center;margin:6px 0">📍 ${MODES[sb.mode].label}${esc(sb.station.name)}の登録範囲内（${sb.label}の背景）</div>`:""})()}
+    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}" style="${(()=>{const sb=stationBackground();return sb?`background:${sb.bg}`:""})()}">${(()=>{const sb=stationBackground();return sb?`<div style="position:absolute;top:8px;left:0;right:0;font-size:24px;opacity:.85;pointer-events:none">${sb.deco}</div>`:""})()}${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
@@ -3284,6 +3288,36 @@ const RARE_ITEMS={
   rainbowfish:{emoji:"🐠",name:"虹色の魚",hunger:55,mood:50,energy:30,exp:20,fav:"mizu"},
   ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:55,energy:40,exp:25,fav:"taiyo"}
 };
+function stationBackground(){
+  if(!pos)return null;
+  let best=null,bestD=1e18,bestM=null;
+  for(const m of ["michi","eki"])for(const s of stations[m]){
+    const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
+    if(d<=effectiveRadius(m)&&d<bestD){bestD=d;best=s;bestM=m}
+  }
+  if(!best)return null;
+  const text=best.name+" "+(best.lines?best.lines.map(l=>l.join(" ")).join(" "):"");
+  const scenes=[
+    [/温泉|湯/,{bg:"linear-gradient(#ffe0b2,#ffccbc)",deco:"♨️ ♨️ ♨️",label:"温泉"}],
+    [/海|港|浜|島|湾|岬|海岸/,{bg:"linear-gradient(#b3e5fc,#e0f7fa)",deco:"🌊 🐚 🌊",label:"海"}],
+    [/山|岳|峰|高原|峠/,{bg:"linear-gradient(#c8e6c9,#e8f5e9)",deco:"⛰️ 🌲 ⛰️",label:"山"}],
+    [/森|林|木|緑/,{bg:"linear-gradient(#a5d6a7,#e8f5e9)",deco:"🌲 🌳 🌲",label:"森"}],
+    [/湖|川|滝|池|沼|橋/,{bg:"linear-gradient(#bbdefb,#e3f2fd)",deco:"💧 🌉 💧",label:"水辺"}],
+    [/空港|飛行/,{bg:"linear-gradient(#e1f5fe,#fff8e1)",deco:"✈️ ☁️ ✈️",label:"空港"}],
+    [/城|寺|神社|宮/,{bg:"linear-gradient(#f3e5f5,#fce4ec)",deco:"🏯 🌸 🏯",label:"歴史"}],
+    [/花|桜|梅|桃|藤|菊/,{bg:"linear-gradient(#fce4ec,#fff3e0)",deco:"🌸 🌷 🌸",label:"花"}],
+    [/雪|氷/,{bg:"linear-gradient(#e3f2fd,#ffffff)",deco:"❄️ ⛄ ❄️",label:"雪"}],
+    [/星|月|空/,{bg:"linear-gradient(#283593,#5c6bc0)",deco:"⭐ 🌙 ⭐",label:"星空"}],
+  ];
+  for(const [re,scene] of scenes)if(re.test(text))return {...scene,station:best,mode:bestM};
+  if(best.prefecture==="北海道")return {bg:"linear-gradient(#e3f2fd,#ffffff)",deco:"❄️ ⛄ ❄️",label:"雪国",station:best,mode:bestM};
+  if(best.prefecture==="沖縄県")return {bg:"linear-gradient(#b2ebf2,#fff8e1)",deco:"🏝️ 🌺 🏝️",label:"南国",station:best,mode:bestM};
+  if(["東京都","大阪府","愛知県","神奈川県","福岡県"].includes(best.prefecture))
+    return {bg:"linear-gradient(#e8eaf6,#f3e5f5)",deco:"🏙️ 🚃 🏙️",label:"街",station:best,mode:bestM};
+  return bestM==="michi"
+    ?{bg:"linear-gradient(#fff3e0,#e8f5e9)",deco:"🌾 🛣️ 🌾",label:"道の駅",station:best,mode:bestM}
+    :{bg:"linear-gradient(#e3f2fd,#e8eaf6)",deco:"🚃 🛤️ 🚃",label:"駅",station:best,mode:bestM};
+}
 function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
 let belongingsGenre=null;
 function belongingsCard(){
@@ -4149,6 +4183,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-station-background",date:"2026-12-26",title:"🖼️ 登録範囲内では背景が駅の特色に合わせた絵になります",
+   body:"道の駅や鉄道駅の登録範囲内にいる間、育成画面のキャラの背景がその駅の特色に合わせた背景（温泉・海・山・森・水辺・空港・歴史・花・雪・星空など）になります。"},
   {id:"2026-12-26-serial-format",date:"2026-12-26",title:"🎁 シリアルコードの形式を変更しました",
    body:"シリアルコードは16字以内の英数字（大文字・小文字・数字）に対応しました。"},
   {id:"2026-12-26-serial-code",date:"2026-12-26",title:"🎁 シリアルコードの引換を追加しました",

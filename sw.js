@@ -1,6 +1,6 @@
 // えきたま Service Worker
 // HTMLと駅データはネットワーク優先（常に最新版を取得し、オフライン時のみキャッシュ）。
-const CACHE = "ekitama-v93-20261226";
+const CACHE = "ekitama-v94-20261226";
 const ASSETS = [
   "./",
   "./index.html",
