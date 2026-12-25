@@ -451,7 +451,7 @@ const MANUAL={
 
 【シリアルコード】
 ・設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。
-・コードは1回だけ使えます。利用開始前や有効期限が切れたコードは引き換えできません。
+・コードは基本1回だけ使えます（期間内なら何度でも使えるものもあります）。利用開始前や有効期限が切れたコードは引き換えできません。
 
 【出典・ライセンス】
 ・道の駅データ：マッハーツール「道の駅オープンデータ」
@@ -4120,7 +4120,8 @@ function renderStopRound(){
 const SERIAL_CODES=[
   // {hash:"sha256",title:"コード名",item:"アイテムキー",count:1,coins:0,michiPt:0,ekiPt:0,starts:"2027-01-01",expires:"2027-01-31"}
   {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200},
-  {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"}
+  {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"},
+  {hash:"7d0f9b69e73751d6fa1600a31efb4d84237228aa0ac751515db10d3756783958",title:"TestMoney",coins:5000,reusable:true,expires:"2026-12-31"}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
@@ -4129,10 +4130,10 @@ async function redeemSerial(code){
   const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
   const entry=SERIAL_CODES.find(e=>e.hash===hash);
   if(!entry){toast("そのシリアルコードは使えません",null,null,6000,"serial:invalid");return}
-  if(settings.usedSerials.includes(hash)){toast("そのシリアルコードはすでに使われています",null,null,6000,"serial:used");return}
+  if(!entry.reusable&&settings.usedSerials.includes(hash)){toast("そのシリアルコードはすでに使われています",null,null,6000,"serial:used");return}
   if(entry.starts&&todayStr()<entry.starts){toast("そのシリアルコードはまだ使えません",null,null,6000,"serial:not-started");return}
   if(entry.expires&&todayStr()>entry.expires){toast("そのシリアルコードは有効期限が切れています",null,null,6000,"serial:expired");return}
-  settings.usedSerials.push(hash);saveSettings();
+  if(!entry.reusable){settings.usedSerials.push(hash);saveSettings()}
   const rewards=[];
   if(entry.item){
     const it=MARKET_ITEMS[entry.item]||RARE_ITEMS[entry.item];
@@ -4432,7 +4433,7 @@ function renderSettings(){
     <div class="small" id="s-birth-note">${settings.birthday?`現在の設定：${+settings.birthday.slice(0,2)}月${+settings.birthday.slice(3)}日`:"まだ設定されていません"}</div>
   </div>
   <div class="card"><b>🎁 シリアルコード</b>
-    <div class="small">シリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。コードは1回だけ使えます。</div>
+    <div class="small">シリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。コードは基本1回だけ使えます。</div>
     <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
       <input id="s-serial" type="text" maxlength="16" placeholder="16字以内の英数字" style="font-size:16px;padding:8px;width:160px">
       <button class="btn orange" id="s-serial-redeem" style="margin:0">引き換える</button>
