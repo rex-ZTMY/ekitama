@@ -1990,34 +1990,43 @@ function clothesSVG(worn,tribe,part){
   if(!worn)return "";
   const rx=tribe?tribe.rx:84,ry=tribe?tribe.ry:94;
   const cx=150,cy=168;
-  const topY=cy-ry*0.30,waistY=cy+ry*0.40,hemY=cy+ry*0.80;
+  const topY=cy-ry*0.30,neckY=cy+ry*0.24,waistY=cy+ry*0.40,hemY=cy+ry*0.80;
   const num=k=>k?parseInt(k.replace(/\D/g,""),10):0;
   let s="";
-  const tops=part!=="hat"&&worn.tops&&CLOTHES[worn.tops],bottoms=part!=="hat"&&worn.bottoms&&CLOTHES[worn.bottoms],
-    hat=part==="hat"&&worn.hat&&CLOTHES[worn.hat],shoes=part!=="hat"&&worn.shoes&&CLOTHES[worn.shoes];
+  const tops=part==="body"&&worn.tops&&CLOTHES[worn.tops],bottoms=part==="body"&&worn.bottoms&&CLOTHES[worn.bottoms],
+    hat=part==="hat"&&worn.hat&&CLOTHES[worn.hat],shoes=part==="body"&&worn.shoes&&CLOTHES[worn.shoes];
+  if(part==="sleeves"&&worn.tops&&["tops3","tops9"].includes(worn.tops)){
+    const c=CLOTHES[worn.tops].color,st='stroke="rgba(0,0,0,.28)" stroke-width="3"';
+    return `<ellipse cx="66" cy="200" rx="21" ry="36" fill="${c}" ${st} transform="rotate(24 66 200)"/>
+      <ellipse cx="234" cy="200" rx="21" ry="36" fill="${c}" ${st} transform="rotate(-24 234 200)"/>`;
+  }
+  if(part==="scarf"&&worn.tops==="tops9"){
+    const st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
+    return `<g>
+      <path d="M ${cx+16} ${neckY+4} q 14 26 10 52 l -22 2 q 4 -28 -2 -50 Z" fill="#fdd835" ${st}/>
+      <path d="M ${cx+4} ${topY+108} l 1 10 M ${cx+13} ${topY+109} l 1 10 M ${cx+22} ${topY+108} l 1 10" stroke="#f9a825" stroke-width="4" stroke-linecap="round"/>
+      <path d="M ${cx-rx} ${neckY} Q ${cx} ${neckY-14} ${cx+rx} ${neckY} L ${cx+rx*0.90} ${neckY+16} Q ${cx} ${neckY+2} ${cx-rx*0.90} ${neckY+16} Z" fill="#fdd835" ${st}/>
+      <path d="M ${cx-rx} ${neckY+6} Q ${cx} ${neckY-8} ${cx+rx} ${neckY+6}" stroke="#ffee58" stroke-width="5" fill="none"/>
+    </g>`;
+  }
   if(tops){
     const n=num(worn.tops),c=tops.color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
     if(n===4){ // ワンピース（裾広がり）
-      s+=`<path d="M ${cx-rx*0.72} ${topY} Q ${cx} ${topY-ry*0.24} ${cx+rx*0.72} ${topY} L ${cx+rx*1.02} ${hemY} Q ${cx} ${hemY+16} ${cx-rx*1.02} ${hemY} Z" fill="${c}" ${st}/>`;
+      s+=`<path d="M ${cx-rx*0.72} ${neckY} Q ${cx} ${neckY-12} ${cx+rx*0.72} ${neckY} L ${cx+rx*1.02} ${hemY} Q ${cx} ${hemY+16} ${cx-rx*1.02} ${hemY} Z" fill="${c}" ${st}/>`;
     }else if(n===3||n===9){ // コート・マフラー付き（長め）
-      s+=`<path d="M ${cx-rx*0.90} ${topY+4} Q ${cx} ${topY-ry*0.28} ${cx+rx*0.90} ${topY+4} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
-        <path d="M ${cx} ${topY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
-        ${n===9?`<g>
-          <path d="M ${cx+16} ${topY+66} q 12 22 8 44 l -20 2 q 4 -24 -2 -42 Z" fill="#fdd835" ${st}/>
-          <path d="M ${cx+4} ${topY+108} l 1 10 M ${cx+13} ${topY+109} l 1 10 M ${cx+22} ${topY+108} l 1 10" stroke="#f9a825" stroke-width="4" stroke-linecap="round"/>
-          <ellipse cx="${cx}" cy="${topY+62}" rx="44" ry="13" fill="#fdd835" ${st}/>
-          <ellipse cx="${cx}" cy="${topY+57}" rx="38" ry="10" fill="#ffee58" ${st}/>
-        </g>`:""}`;
+      s+=`<path d="M ${cx-rx} ${neckY} Q ${cx} ${neckY-14} ${cx+rx} ${neckY} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
+        <path d="M ${cx} ${neckY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
+        ${""}`;
     }else if(n===7){ // タンクトップ（袖なし）
-      s+=`<path d="M ${cx-rx*0.62} ${topY} Q ${cx} ${topY+22} ${cx+rx*0.62} ${topY} L ${cx+rx*0.78} ${waistY} Q ${cx} ${waistY+14} ${cx-rx*0.78} ${waistY} Z" fill="${c}" ${st}/>`;
+      s+=`<path d="M ${cx-rx*0.62} ${neckY} Q ${cx} ${topY+22} ${cx+rx*0.62} ${topY} L ${cx+rx*0.78} ${waistY} Q ${cx} ${waistY+14} ${cx-rx*0.78} ${waistY} Z" fill="${c}" ${st}/>`;
     }else{
-      s+=`<path d="M ${cx-rx*0.92} ${topY+6} Q ${cx} ${topY-ry*0.30} ${cx+rx*0.92} ${topY+6}
-        L ${cx+rx*1.02} ${topY+ry*0.34} L ${cx+rx*0.80} ${topY+ry*0.40}
+      s+=`<path d="M ${cx-rx*0.92} ${neckY} Q ${cx} ${neckY-14} ${cx+rx*0.92} ${neckY}
+        L ${cx+rx*1.02} ${neckY+ry*0.30} L ${cx+rx*0.80} ${neckY+ry*0.36}
         L ${cx+rx*0.84} ${waistY} Q ${cx} ${waistY+ry*0.16} ${cx-rx*0.84} ${waistY}
-        L ${cx-rx*0.80} ${topY+ry*0.40} L ${cx-rx*1.02} ${topY+ry*0.34} Z" fill="${c}" ${st}/>`;
-      if(n===6)s+=`<path d="M ${cx-rx*0.82} ${topY+ry*0.34} H ${cx+rx*0.82} M ${cx-rx*0.84} ${waistY-12} H ${cx+rx*0.84}" stroke="rgba(255,255,255,.65)" stroke-width="7"/>`;
+        L ${cx-rx*0.80} ${neckY+ry*0.36} L ${cx-rx*1.02} ${neckY+ry*0.30} Z" fill="${c}" ${st}/>`;
+      if(n===6)s+=`<path d="M ${cx-rx*0.82} ${neckY+ry*0.30} H ${cx+rx*0.82} M ${cx-rx*0.84} ${waistY-12} H ${cx+rx*0.84}" stroke="rgba(255,255,255,.65)" stroke-width="7"/>`;
       if(n===10)s+=`<text x="${cx}" y="${waistY-14}" font-size="34" text-anchor="middle">⭐</text>`;
-      if(n===2)s+=`<path d="M ${cx} ${topY+6} V ${waistY}" stroke="rgba(0,0,0,.3)" stroke-width="3"/><path d="M ${cx-16} ${topY-4} L ${cx} ${topY+20} L ${cx+16} ${topY-4}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>`;
+      if(n===2)s+=`<path d="M ${cx} ${neckY} V ${waistY}" stroke="rgba(0,0,0,.3)" stroke-width="3"/><path d="M ${cx-16} ${topY-4} L ${cx} ${topY+20} L ${cx+16} ${topY-4}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>`;
       if(n===8)s+=`<rect x="${cx-rx*0.84}" y="${waistY-14}" width="${rx*1.68}" height="14" fill="#37474f"/>`;
     }
   }
@@ -2231,7 +2240,7 @@ function petSVGFor(o){
     if(form===2)formItem=`<g><path d="M 104 84 a 52 40 0 0 1 92 0 z" fill="#0a7a42"/><rect x="96" y="80" width="108" height="12" rx="6" fill="#0a7a42"/><circle cx="150" cy="56" r="8" fill="#fff"/></g>`
       +(stage>=4?`<g><path d="M 96 214 q 54 26 108 0 l -6 22 q -48 20 -96 0 z" fill="#e53935"/><path d="M 196 228 l 26 34 l -16 8 l -22 -30 z" fill="#c62828"/></g>`:"");
     if(form===3)formItem=`<g><path d="M 150 44 q 6 -22 26 -26 q -2 22 -20 30 z" fill="#66bb6a"/><path d="M 150 44 q -4 -18 -20 -22 q 0 18 14 26 z" fill="#81c784"/></g>`
-      +(stage>=4?`<g><circle cx="150" cy="246" r="12" fill="#fdd835" stroke="#f9a825" stroke-width="3"/></g>`:"");
+      +(stage>=4?`<g><circle cx="150" cy="246" r="6" fill="#fdd835" stroke="#f9a825" stroke-width="2"/></g>`:"");
   }
   const feet=stage>=2?`<ellipse cx="112" cy="262" rx="24" ry="11" fill="${tribe.accent}"/><ellipse cx="188" cy="262" rx="24" ry="11" fill="${tribe.accent}"/>`:"";
   const arms=stage>=2&&o.tribe!=="hane"?`<ellipse cx="66" cy="196" rx="17" ry="30" fill="${tribe.body}" transform="rotate(24 66 196)"/><ellipse cx="234" cy="196" rx="17" ry="30" fill="${tribe.body}" transform="rotate(-24 234 196)"/>`:"";
@@ -2239,10 +2248,10 @@ function petSVGFor(o){
   return `<svg viewBox="0 0 300 300" role="img" aria-label="${TRIBES[o.tribe].label}">
     <ellipse cx="150" cy="272" rx="92" ry="14" fill="#000" opacity=".08"/>
     <g class="bob" transform="translate(150 268) scale(${scale}) translate(-150 -268)">
-      ${tail}${back}${feet}${arms}
+      ${tail}${back}${feet}${arms}${clothesSVG(o.worn,tribe,"sleeves")}
       <ellipse cx="150" cy="168" rx="${tribe.rx}" ry="${tribe.ry}" fill="${tribe.body}" stroke="${tribe.accent}" stroke-width="5"/>
       <ellipse cx="150" cy="206" rx="52" ry="54" fill="${tribe.belly}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
-      ${front}<clipPath id="bodyclip"><ellipse cx="150" cy="168" rx="${tribe.rx+3}" ry="${tribe.ry+3}"/></clipPath><g clip-path="url(#bodyclip)">${clothesSVG(o.worn,tribe,"body")}</g>${clothesSVG(o.worn,tribe,"hat")}${cheeks}${eyes}${mouth}${formItem}${sexMark}
+      ${front}<clipPath id="bodyclip"><ellipse cx="150" cy="168" rx="${tribe.rx+3}" ry="${tribe.ry+3}"/></clipPath><g clip-path="url(#bodyclip)">${clothesSVG(o.worn,tribe,"body")}</g>${cheeks}${eyes}${mouth}${formItem}${sexMark}${clothesSVG(o.worn,tribe,"scarf")}${clothesSVG(o.worn,tribe,"hat")}
     </g>
     ${sleepy?'<text x="222" y="70" font-size="32">💤</text>':""}
     ${mood==="hungry"?'<text x="30" y="70" font-size="28">🍽️</text>':""}
@@ -3880,6 +3889,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-coat-scarf-all",date:"2026-12-26",title:"🧣 マフラー付き上着の見た目を整えました",
+   body:"全キャラで、上着はマフラーの下から体の横端まで描かれ、袖は腕にかぶさって体より後ろに、マフラーは上着の上端をなぞって垂れた部分まで繋がる見た目になりました。黄色いボタンも小さくなりました。"},
   {id:"2026-12-26-game-tempo",date:"2026-12-26",title:"🚀 シューティング・ブロック崩しのテンポを上げました",
    body:"スターシューティングとブロック崩しのスピード感を上げ、ゲームテンポを速くしました。"},
   {id:"2026-12-26-clothes-fit",date:"2026-12-26",title:"👗 服を体のラインにフィットさせました",
