@@ -3889,6 +3889,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-comment-box",date:"2026-12-26",title:"💬 ご意見・ご要望のコメントボックスを追加しました",
+   body:"設定画面にコメントボックスを追加しました。コーディネートを含めたシステム改善や見た目の改善など、ご意見をお聞かせください。いたずらや悪意のあるコメントはやめてください。"},
   {id:"2026-12-26-coat-scarf-all",date:"2026-12-26",title:"🧣 マフラー付き上着の見た目を整えました",
    body:"全キャラで、上着はマフラーの下から体の横端まで描かれ、袖は腕にかぶさって体より後ろに、マフラーは上着の上端をなぞって垂れた部分まで繋がる見た目になりました。黄色いボタンも小さくなりました。"},
   {id:"2026-12-26-game-tempo",date:"2026-12-26",title:"🚀 シューティング・ブロック崩しのテンポを上げました",
@@ -4144,6 +4146,12 @@ function renderSettings(){
     </div>
     <div class="small" id="s-birth-note">${settings.birthday?`現在の設定：${+settings.birthday.slice(0,2)}月${+settings.birthday.slice(3)}日`:"まだ設定されていません"}</div>
   </div>
+  <div class="card"><b>💬 ご意見・ご要望</b>
+    <div class="small">コーディネートを含めたシステム改善や見た目の改善など、ご意見をお聞かせください。<br>⚠️ いたずらや悪意のあるコメントはやめてください。</div>
+    <textarea id="s-comment" rows="4" maxlength="1000" placeholder="ご意見・ご要望を入力してください" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin-top:8px"></textarea>
+    <button class="btn blue" id="s-comment-send">コメントを送る</button>
+    <div class="small">送信ボタンを押すと意見ページが開きます（投稿にはGitHubアカウントが必要です）。</div>
+  </div>
   <div class="card"><b>記録のバックアップ</b>${helpBtn("backup")}<div>
     <button class="btn gray" id="s-export">バックアップを取る</button>
     <label class="btn gray">バックアップを読み込む<input type="file" id="s-import" accept="application/json" hidden></label>
@@ -4155,6 +4163,12 @@ function renderSettings(){
       toast(`${MODES[m].label}の通知距離を${settings.notifyDist[m]<1000?settings.notifyDist[m]+"m":(settings.notifyDist[m]/1000)+"km"}にしました`,null,null,6000,"info:notify-dist-"+m);
     });
   }
+  $("#s-comment-send").onclick=()=>{
+    const text=$("#s-comment").value.trim();
+    if(!text){toast("コメントを入力してください",null,null,5000,"info:comment-empty");return}
+    const url="https://github.com/rex-ZTMY/ekitama/issues/new?title="+encodeURIComponent("えきたまへのご意見・ご要望")+"&body="+encodeURIComponent(text+"\n\n---\nえきたまアプリの設定画面から送信");
+    window.open(url,"_blank");
+  };
   $("#s-birth-save").onclick=()=>{
     const md=$("#s-birth-month").value+"-"+$("#s-birth-day").value;
     if(settings.birthday===md){toast("誕生日は同じ日付です",null,null,5000,"info:birthday");return}
