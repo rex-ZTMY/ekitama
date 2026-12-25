@@ -186,6 +186,23 @@ nav button{font-size:12px}
 .helpbox .helpbody{font-size:14px;line-height:1.75;white-space:pre-wrap;color:#263238}
 .helpbox .btn{width:100%;margin-top:14px}
 .gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#matchanim{position:fixed;inset:0;z-index:60;background:linear-gradient(#1a1a4e,#3b2a6d);display:flex;align-items:center;justify-content:center}
+.matchscene{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;position:relative}
+.matchpair{display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.matchchar{width:42vw;max-width:220px}
+.matchchar.small{width:28vw;max-width:150px}
+.matchchar svg{width:100%;height:auto}
+.matchheart{font-size:44px;align-self:center;animation:heartpop 1.3s ease-in-out infinite}
+.matchcaption{color:#fff;font-size:22px;font-weight:800;margin-top:18px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#firework-canvas{position:absolute;inset:0;width:100%;height:100%}
+.kiss-left{animation:kissL 2.6s ease-in-out forwards}
+.kiss-right{animation:kissR 2.6s ease-in-out forwards;transform:scaleX(-1)}
+@keyframes kissL{0%{transform:translateX(-30px)}55%,100%{transform:translateX(18px) rotate(4deg)}}
+@keyframes kissR{0%{transform:scaleX(-1) translateX(-30px)}55%,100%{transform:scaleX(-1) translateX(18px) rotate(4deg)}}
+@keyframes heartpop{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.joy-jump{animation:joyjump .55s ease-in-out infinite}
+.joy-jump2{animation:joyjump .55s ease-in-out .18s infinite}
+@keyframes joyjump{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
 .gamecard{margin:0;padding:10px;text-align:center}
 .gamecard .helpbtn{width:18px;height:18px;font-size:11px;margin-left:3px}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
@@ -1907,6 +1924,114 @@ function matchmakingEligible(){
   const lv=levelFromExp(pet.exp).level;
   return lv>=20&&lv<30;
 }
+// お見合い演出：キス→夜空の花火（音付き）→子供が生まれて喜ぶ
+function playFireworkSound(){
+  if(!audioCtx)return;
+  try{
+    const t0=audioCtx.currentTime;
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(160,t0);
+    osc.frequency.exponentialRampToValueAtTime(40,t0+0.5);
+    gain.gain.setValueAtTime(0.35,t0);
+    gain.gain.exponentialRampToValueAtTime(0.001,t0+0.6);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);osc.stop(t0+0.65);
+    // パチパチ音
+    for(let i=0;i<6;i++){
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type="square";o.frequency.value=1800+Math.random()*1800;
+      const t=t0+0.15+Math.random()*0.5;
+      g.gain.setValueAtTime(0.05,t);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t);o.stop(t+0.1);
+    }
+  }catch(e){}
+}
+function showMatchAnimation(partner,child,done){
+  unlockAudio();
+  const lv=levelFromExp(pet.exp).level;
+  const selfSVG=petSVGFor({tribe:pet.tribe,sex:pet.sex,stage:stageFromLevel(lv),
+    form:formFromPersonality(personality().type).num,old:false,mood:"happy"});
+  const partnerSVG=petSVGFor({tribe:partner.tribe,sex:partner.sex,stage:4,form:3,old:false,mood:"happy"});
+  const childSVG=petSVGFor({tribe:child.tribe,sex:child.sex,stage:1,form:3,old:false,mood:"happy"});
+  const ov=document.createElement("div");
+  ov.id="matchanim";
+  ov.innerHTML=`
+    <div class="matchscene" id="match-kiss">
+      <div class="matchpair">
+        <div class="matchchar kiss-left">${selfSVG}</div>
+        <div class="matchheart">💋</div>
+        <div class="matchchar kiss-right">${partnerSVG}</div>
+      </div>
+      <div class="matchcaption">💒 結婚しました！</div>
+    </div>
+    <div class="matchscene" id="match-fireworks" style="display:none">
+      <canvas id="firework-canvas"></canvas>
+      <div class="matchcaption">🎆</div>
+    </div>
+    <div class="matchscene" id="match-joy" style="display:none">
+      <div class="matchpair">
+        <div class="matchchar joy-jump">${selfSVG}</div>
+        <div class="matchchar small joy-jump2">${childSVG}</div>
+      </div>
+      <div class="matchcaption">🎉 子供が生まれました！</div>
+    </div>`;
+  document.body.appendChild(ov);
+  playNotes([659.25,880,1046.5,1318.5],0.16,0.26);
+  // 花火
+  const startFireworks=()=>{
+    const canvas=$("#firework-canvas");if(!canvas)return;
+    canvas.width=ov.clientWidth;canvas.height=ov.clientHeight;
+    const ctx=canvas.getContext("2d");
+    const particles=[];
+    const colors=["#ff5252","#ffd740","#69f0ae","#40c4ff","#e040fb","#ffab40","#ffffff"];
+    const launch=()=>{
+      const x=canvas.width*(0.15+Math.random()*0.7);
+      const y=canvas.height*(0.15+Math.random()*0.4);
+      const color=colors[Math.floor(Math.random()*colors.length)];
+      for(let i=0;i<60;i++){
+        const a=Math.random()*Math.PI*2,sp=1+Math.random()*4;
+        particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:50+Math.random()*30,color});
+      }
+      playFireworkSound();
+    };
+    launch();
+    const launchTimer=setInterval(launch,650);
+    const tick=()=>{
+      if(!document.body.contains(canvas)){clearInterval(launchTimer);return}
+      ctx.fillStyle="rgba(10,10,40,0.25)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];
+        p.x+=p.vx;p.y+=p.vy;p.vy+=0.045;p.life--;
+        if(p.life<=0){particles.splice(i,1);continue}
+        ctx.globalAlpha=Math.min(1,p.life/30);
+        ctx.fillStyle=p.color;
+        ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      requestAnimationFrame(tick);
+    };
+    tick();
+    setTimeout(()=>clearInterval(launchTimer),3200);
+  };
+  setTimeout(()=>{
+    $("#match-kiss").style.display="none";
+    $("#match-fireworks").style.display="flex";
+    startFireworks();
+  },2600);
+  setTimeout(()=>{
+    $("#match-fireworks").style.display="none";
+    $("#match-joy").style.display="flex";
+    playNotes([523.25,659.25,783.99,1046.5,1318.5],0.15,0.26);
+  },5800);
+  setTimeout(()=>{
+    ov.remove();
+    if(done)done();
+  },8800);
+}
 function acceptMatchmaking(){
   if(!matchmakingEligible())return;
   const partner={tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
@@ -1916,9 +2041,10 @@ function acceptMatchmaking(){
   pet.partner=partner;
   pet.child={tribe:childTribe,sex:randomSex(),bornDate:today,handoverDate:addDaysStr(today,2)};
   savePet();
-  toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました。${pet.child.handoverDate.replace(/-/g,"/")}の朝に子供へバトンタッチします`,null,null,12000,"pet:marriage:"+Date.now());
-  playNotes([659.25,880,1046.5,1318.5],0.16,0.28);
-  renderPet();
+  showMatchAnimation(partner,pet.child,()=>{
+    toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました。${pet.child.handoverDate.replace(/-/g,"/")}の朝に子供へバトンタッチします`,null,null,12000,"pet:marriage:"+Date.now());
+    renderPet();
+  });
 }
 function declineMatchmaking(){
   pet.matchDeclinedDate=todayStr();savePet();
@@ -2933,6 +3059,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-match-anim",date:"2026-12-25",title:"💒 お見合いの演出が追加されました",
+   body:"「お見合いする」を選ぶと、キャラ同士がキスをするモーションのあと、夜空に音付きの花火が上がり、子供が生まれて喜ぶモーションが流れるようになりました。その後は今まで通り子供と一緒に画面にいます。"},
   {id:"2026-12-25-match-awake",date:"2026-12-25",title:"💌 お見合いの案内は起きている時間に来ます",
    body:"お見合いの案内は、キャラが起きている時間帯にだけ来るようになりました。寝ている間は案内されず、起きてから届きます。"},
   {id:"2026-12-25-search-history",date:"2026-12-25",title:"🔍 検索履歴と✕ボタンを追加しました",
