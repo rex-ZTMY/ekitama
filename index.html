@@ -2003,11 +2003,11 @@ function clothesSVG(worn,tribe){
       s+=`<path d="M ${cx-rx*0.90} ${topY+4} Q ${cx} ${topY-ry*0.28} ${cx+rx*0.90} ${topY+4} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
         <path d="M ${cx} ${topY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
         ${n===9?`<g>
-          <path d="M ${cx+18} ${topY+8} q 26 44 14 96 l -30 4 q 6 -52 -6 -92 Z" fill="#fdd835" ${st}/>
-          <path d="M ${cx+2} ${topY+96} l 2 16 M ${cx+14} ${topY+100} l 2 16 M ${cx+26} ${topY+98} l 2 16" stroke="#f9a825" stroke-width="5" stroke-linecap="round"/>
-          <ellipse cx="${cx}" cy="${topY+2}" rx="52" ry="20" fill="#fdd835" ${st}/>
-          <ellipse cx="${cx}" cy="${topY-4}" rx="46" ry="16" fill="#ffee58" ${st}/>
-          <path d="M ${cx-46} ${topY+2} q 46 16 92 0" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="4"/>
+          <path d="M ${cx+14} ${topY+26} q 18 34 10 72 l -24 3 q 5 -40 -4 -68 Z" fill="#fdd835" ${st}/>
+          <path d="M ${cx+1} ${topY+92} l 1 12 M ${cx+11} ${topY+94} l 1 12 M ${cx+21} ${topY+92} l 1 12" stroke="#f9a825" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="${cx}" cy="${topY+24}" rx="42" ry="14" fill="#fdd835" ${st}/>
+          <ellipse cx="${cx}" cy="${topY+19}" rx="37" ry="11" fill="#ffee58" ${st}/>
+          <path d="M ${cx-37} ${topY+24} q 37 12 74 0" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3"/>
         </g>`:""}`;
     }else if(n===7){ // タンクトップ（袖なし）
       s+=`<path d="M ${cx-rx*0.62} ${topY} Q ${cx} ${topY+22} ${cx+rx*0.62} ${topY} L ${cx+rx*0.78} ${waistY} Q ${cx} ${waistY+14} ${cx-rx*0.78} ${waistY} Z" fill="${c}" ${st}/>`;
@@ -3877,6 +3877,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-scarf-small",date:"2026-12-26",title:"🧣 マフラーを首元に収めました",
+   body:"マフラーを小さくし、顔にかぶらないよう首部分に巻きついている見た目に変更しました。"},
   {id:"2026-12-26-petting",date:"2026-12-26",title:"💖 キャラを撫でられるようになりました",
    body:"育成画面でキャラを撫でると、その時のステータスに合わせて喜んだり怒ったりします。撫でると1時間に1回、コイン🪙+20がもらえます。"},
   {id:"2026-12-26-scarf",date:"2026-12-26",title:"🧣 マフラーの見た目を直しました",
