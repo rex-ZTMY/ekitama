@@ -421,6 +421,11 @@ const MANUAL={
 ・カメラ（🪙600）：キャラの今の姿をアルバムに記念写真として残せます（何回でも使えます）。
 ・お風呂セット（🪙300）：機嫌と元気度が大きく回復します（1日1回）。
 ・プレゼント箱（🪙200）：開けるとランダムでアイテムがもらえます（使うと消費）。
+・スタンプ2倍チケット（🪙800）：使うとその日、駅登録のポイントが2倍になります（1日3駅まで・使うと消費）。
+・宝の地図（🪙300）：使うと、まだ行っていない近くの駅を1つ教えてくれます（使うと消費）。
+・旅のくつ（🪙500）：使うとその日、再訪ポイントが+10pt増えます（1日1回）。
+・接近ブザー（🪙400）：使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）。
+・記念スタンプ帳（🪙600）：持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます。
 
 【コーディネート】
 ・マーケットの「ふく」でぼうし・トップス・ボトムス・靴（各10種）を買えます。育成画面の着せ替えで着せると見た目に反映されます。世代交代などで終わる時、着ていた服は消費され、その姿でアルバムに残ります。
@@ -665,7 +670,9 @@ function awardPoints(m,s,first){
   // 各駅1日1回まで。翌日になれば再び獲得できる。
   const today=todayStr();
   if(points.log[m][s.id]===today)return 0;
-  const pt=first?PT[m].first:PT[m].revisit;
+  let pt=first?PT[m].first:PT[m].revisit;
+  if(!first&&settings.shoesDate===today)pt+=10;
+  if(settings.doubleDate===today&&(settings.doubleCount||0)<3){pt*=2;settings.doubleCount=(settings.doubleCount||0)+1;saveSettings()}
   points.log[m][s.id]=today;
   points[m]+=pt;points.earned[m]+=pt;
   if(m==="michi"){
@@ -711,6 +718,11 @@ function register(m,s,auto){
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
   toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
+  if(market.foods&&market.foods.stampbook>0){
+    const total=Object.keys(visits.michi).length+Object.keys(visits.eki).length;
+    if(total%10===0){market.coins+=100;market.earned+=100;saveMarket();updateProgress();
+      setTimeout(()=>toast(`🏅 記念スタンプ帳：登録${total}駅達成！バッジとコイン🪙100をもらいました`,null,null,10000,"badge:"+total),800)}
+  }
   if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
@@ -731,7 +743,7 @@ function checkApproach(m){
     if(visits[m][s.id])continue;
     if(now-(notifyCooldown[m+":"+s.id]||0)<600000)continue;
     const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
-    if(d<=settings.notifyDist[m]&&d<bestD){bestD=d;best=s}
+    if(d<=settings.notifyDist[m]+(settings.buzzerDate===todayStr()?500:0)&&d<bestD){bestD=d;best=s}
   }
   if(!best)return;
   notifyCooldown[m+":"+best.id]=now;lastApproachAt=now;
@@ -1963,6 +1975,31 @@ function petAction(key){
       pet.bathDate=todayStr();
       pet.mood=Math.min(100,pet.mood+40);pet.energy=Math.min(100,pet.energy+40);pet.exp+=5;
       msg="機嫌と元気度が大きく回復しました";
+    }else if(key==="doubleticket"){
+      if(settings.doubleDate===todayStr()){toast("🎫 スタンプ2倍チケットは今日はもう使いました",null,null,6000,"pet:double-daily");return}
+      market.foods[key]--;settings.doubleDate=todayStr();settings.doubleCount=0;saveSettings();
+      msg="今日は駅登録のポイントが2倍になります（3駅まで）";
+    }else if(key==="treasuremap"){
+      if(!pos){toast("🗺️ 現在地が分かってから使ってください",null,null,6000,"pet:map-nopos");return}
+      market.foods[key]--;
+      let best=null,bestD=1e18,bestM=null;
+      for(const m of ["michi","eki"])for(const s of stations[m]){
+        if(visits[m][s.id])continue;
+        const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
+        if(d<bestD){bestD=d;best=s;bestM=m}
+      }
+      msg=best?`まだ行っていない一番近くの駅は${MODES[bestM].label}${stationLabel(bestM,best)}（あと${fmtDist(bestD)}）です`:"未登録の駅が見つかりませんでした";
+    }else if(key==="travelshoes"){
+      if(settings.shoesDate===todayStr()){toast("👟 旅のくつは今日はもう使いました",null,null,6000,"pet:shoes-daily");return}
+      settings.shoesDate=todayStr();saveSettings();
+      msg="今日は再訪ポイントが+10pt増えます";
+    }else if(key==="buzzer"){
+      if(settings.buzzerDate===todayStr()){toast("📍 接近ブザーは今日はもう使いました",null,null,6000,"pet:buzzer-daily");return}
+      settings.buzzerDate=todayStr();saveSettings();
+      msg="今日は未登録駅の接近通知の距離が500m広がります";
+    }else if(key==="stampbook"){
+      const total=Object.keys(visits.michi).length+Object.keys(visits.eki).length;
+      msg=`今の登録は${total}駅です。10駅ごとにバッジとコイン🪙100がもらえます`;
     }else if(key==="presentbox"){
       market.foods[key]--;
       const pool=Object.keys(MARKET_ITEMS).filter(k=>["food","snack","drink"].includes(MARKET_ITEMS[k].genre));
@@ -3004,6 +3041,11 @@ const MARKET_ITEMS={
   camera:{kind:"tool",genre:"tool",emoji:"📸",name:"カメラ",price:600,exp:0,fav:null,reaction:"はい、チーズ！"},
   bathset:{kind:"tool",genre:"tool",emoji:"🛁",name:"お風呂セット",price:300,exp:5,fav:null,reaction:"ぽかぽか、気持ちいい〜"},
   presentbox:{kind:"tool",genre:"tool",emoji:"🎁",name:"プレゼント箱",price:200,exp:0,fav:null,reaction:"何が入ってるかな？"},
+  doubleticket:{kind:"tool",genre:"tool",emoji:"🎫",name:"スタンプ2倍チケット",price:800,exp:0,fav:null,reaction:"今日はポイント2倍！"},
+  treasuremap:{kind:"tool",genre:"tool",emoji:"🗺️",name:"宝の地図",price:300,exp:0,fav:null,reaction:"近くの未登録駅が分かった！"},
+  travelshoes:{kind:"tool",genre:"tool",emoji:"👟",name:"旅のくつ",price:500,exp:0,fav:null,reaction:"今日は再訪ポイントが増える！"},
+  buzzer:{kind:"tool",genre:"tool",emoji:"📍",name:"接近ブザー",price:400,exp:0,fav:null,reaction:"遠くの駅にも気づける！"},
+  stampbook:{kind:"tool",genre:"tool",emoji:"🏅",name:"記念スタンプ帳",price:600,exp:0,fav:null,reaction:"10駅ごとにバッジとコイン！"},
 };
 // ジャンル分け（食べ物／おやつ／おもちゃ／薬）
 for(const k in MARKET_ITEMS){
@@ -3020,7 +3062,12 @@ function itemDesc(it){
     :it.name==="おでかけコンパス"?"使うとその日、駅登録の範囲が50m広がります（1日1回）"
     :it.name==="カメラ"?"キャラの今の姿をアルバムに記念写真として残せます（何回でも使えます）"
     :it.name==="お風呂セット"?"機嫌と元気度が大きく回復します（1日1回）"
-    :"開けるとランダムでアイテムがもらえます（使うと消費）";
+    :it.name==="プレゼント箱"?"開けるとランダムでアイテムがもらえます（使うと消費）"
+    :it.name==="スタンプ2倍チケット"?"使うとその日、駅登録のポイントが2倍になります（1日3駅まで・使うと消費）"
+    :it.name==="宝の地図"?"使うと、まだ行っていない近くの駅を1つ教えてくれます（使うと消費）"
+    :it.name==="旅のくつ"?"使うとその日、再訪ポイントが+10pt増えます（1日1回）"
+    :it.name==="接近ブザー"?"使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）"
+    :"持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます";
   if(it.kind==="drug")return it.drug==="hunger"?"今日1日、お腹が減らなくなります"
     :it.drug==="mood"?"今日1日、機嫌が減らなくなります":"今日1日、満腹度も機嫌も減らなくなります";
   return it.kind==="food"
@@ -4035,6 +4082,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-stamp-tools",date:"2026-12-26",title:"🎫 スタンプラリーと連携するどうぐを追加しました",
+   body:"スタンプ2倍チケット（その日3駅までポイント2倍）、宝の地図（未登録の近くの駅を教える）、旅のくつ（その日は再訪ポイント+10pt）、接近ブザー（接近通知の距離が500m広がる）、記念スタンプ帳（10駅ごとにバッジとコイン）を追加しました。"},
   {id:"2026-12-26-tools-more",date:"2026-12-26",title:"🧰 どうぐを4つ追加しました",
    body:"おでかけコンパス（その日は駅登録の範囲が50m広がる）、カメラ（記念写真をアルバムに残せる）、お風呂セット（機嫌と元気度が大きく回復）、プレゼント箱（ランダムでアイテムがもらえる）を追加しました。"},
   {id:"2026-12-26-drink-tool",date:"2026-12-26",title:"🥛 ドリンクとどうぐを追加しました",
