@@ -451,7 +451,7 @@ const MANUAL={
 
 【シリアルコード】
 ・設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。
-・コードは1回だけ使えます。有効期限が切れたコードは引き換えできません。
+・コードは1回だけ使えます。利用開始前や有効期限が切れたコードは引き換えできません。
 
 【出典・ライセンス】
 ・道の駅データ：マッハーツール「道の駅オープンデータ」
@@ -4118,8 +4118,9 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const SERIAL_CODES=[
-  // {hash:"sha256",title:"コード名",item:"アイテムキー",count:1,coins:0,michiPt:0,ekiPt:0,expires:"2027-01-01"}
-  {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200}
+  // {hash:"sha256",title:"コード名",item:"アイテムキー",count:1,coins:0,michiPt:0,ekiPt:0,starts:"2027-01-01",expires:"2027-01-31"}
+  {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200},
+  {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
@@ -4129,6 +4130,7 @@ async function redeemSerial(code){
   const entry=SERIAL_CODES.find(e=>e.hash===hash);
   if(!entry){toast("そのシリアルコードは使えません",null,null,6000,"serial:invalid");return}
   if(settings.usedSerials.includes(hash)){toast("そのシリアルコードはすでに使われています",null,null,6000,"serial:used");return}
+  if(entry.starts&&todayStr()<entry.starts){toast("そのシリアルコードはまだ使えません",null,null,6000,"serial:not-started");return}
   if(entry.expires&&todayStr()>entry.expires){toast("そのシリアルコードは有効期限が切れています",null,null,6000,"serial:expired");return}
   settings.usedSerials.push(hash);saveSettings();
   const rewards=[];
