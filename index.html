@@ -3106,7 +3106,19 @@ const GAMES={
     thresholds:[25,42,58,74,88]},
   numbers:{cur:"eki",icon:"🔢",title:"数字タッチ",unit:"点",
     desc:"1から12まで順番にタップ。速く、間違い少なく終わらせるほど高得点です。",
-    thresholds:[25,42,58,74,88]}
+    thresholds:[25,42,58,74,88]},
+  shooting:{cur:"both",icon:"🚀",title:"スターシューティング",unit:"機",
+    desc:"ドラッグで自機を動かし、敵を撃ち落とす45秒。両ポイント＋コイン多めの高難易度です。",
+    thresholds:[10,18,26,35,45]},
+  breakout:{cur:"both",icon:"🧱",title:"ブロック崩し",unit:"個",
+    desc:"バーを動かしてボールを跳ね返し、ブロック48個を壊しましょう。両ポイント＋コイン多めの高難易度です。",
+    thresholds:[8,16,26,36,44]},
+  dodge:{cur:"both",icon:"☄️",title:"よけよけサバイバル",unit:"点",
+    desc:"隕石をよけて45秒生き残り、⭐を集めましょう。両ポイント＋コイン多めの高難易度です。",
+    thresholds:[15,25,35,45,55]},
+  memory:{cur:"both",icon:"🧠",title:"記憶リズム",unit:"ラウンド",
+    desc:"光った順番を覚えて同じ順番にタップ。両ポイント＋コイン多めの高難易度です。",
+    thresholds:[3,5,7,9,11]}
 };
 let gameStats=loadJSON(LS.games,{});
 const saveGameStats=()=>localStorage.setItem(LS.games,JSON.stringify(gameStats));
@@ -3134,7 +3146,7 @@ function gameCard(key){
   return `<div class="card gamecard">
     <div style="font-size:30px;line-height:1.1">${g.icon}</div>
     <b style="font-size:14px">${g.title}</b>${helpBtn("game-"+key)}
-    <div class="small">${st.plays?`ベスト ${st.best}${g.unit} ／ ${st.plays}回`:"2〜8pt＋🪙5〜30"}</div>
+    <div class="small">${st.plays?`ベスト ${st.best}${g.unit} ／ ${st.plays}回`:g.cur==="both"?"両pt各2〜8＋🪙10〜60":"2〜8pt＋🪙5〜30"}</div>
     <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}" style="width:100%;margin-top:6px;padding:8px 0">あそぶ</button>
   </div>`;
 }
@@ -3148,7 +3160,9 @@ function renderGames(){
   <div class="small" style="margin:2px 2px 6px"><b>🟠 道の駅ポイント</b></div>
   <div class="gamegrid">${gameCard("catch")}${gameCard("pair")}${gameCard("dango")}${gameCard("fishing")}</div>
   <div class="small" style="margin:8px 2px 6px"><b>🟢 鉄道ポイント</b></div>
-  <div class="gamegrid">${gameCard("stop")}${gameCard("spot")}${gameCard("signal")}${gameCard("numbers")}</div>`;
+  <div class="gamegrid">${gameCard("stop")}${gameCard("spot")}${gameCard("signal")}${gameCard("numbers")}</div>
+  <div class="small" style="margin:8px 2px 6px"><b>🔥 高難易度（両ポイント＋コイン多め）</b></div>
+  <div class="gamegrid">${gameCard("shooting")}${gameCard("breakout")}${gameCard("dodge")}${gameCard("memory")}</div>`;
   document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>startGame(b.dataset.game));
 }
 function gameArea(html){
@@ -3168,6 +3182,10 @@ function startGame(key){
   else if(key==="fishing")startFishing();
   else if(key==="signal")startSignal();
   else if(key==="numbers")startNumbers();
+  else if(key==="shooting")startShooting();
+  else if(key==="breakout")startBreakout();
+  else if(key==="dodge")startDodge();
+  else if(key==="memory")startMemory();
   if(gameState&&!gameState.finished)startBGM();
 }
 // ---------- ゲームBGM・効果音 ----------
@@ -3361,12 +3379,155 @@ function startNumbers(){
     }
   });
 }
+// ---------- 高難易度ゲーム（両ポイント＋コイン多め） ----------
+function hardCanvas(title,desc){
+  gameArea(`<div class="card">
+    <div class="gamehead"><b>${title}</b><span class="small" id="hard-info"></span></div>
+    <div class="small">${desc}</div>
+    <canvas id="hard-canvas" width="340" height="420" style="width:100%;max-width:340px;display:block;margin:10px auto;background:#102027;border-radius:12px;touch-action:none"></canvas>
+    <button class="btn gray" id="game-quit" style="margin-top:6px">やめる（ポイントなし）</button>
+  </div>`);
+  $("#game-quit").onclick=()=>quitGame(false);
+  return $("#hard-canvas");
+}
+function canvasPos(cv,e){
+  const r=cv.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e;
+  return {x:(t.clientX-r.left)*cv.width/r.width,y:(t.clientY-r.top)*cv.height/r.height};
+}
+function startShooting(){
+  gameState={key:"shooting",score:0,timers:[],finished:false};
+  const gs=gameState,cv=hardCanvas("🚀 スターシューティング","ドラッグで自機を動かそう。弾は自動で出ます。敵に当たるとライフが減ります（45秒）。");
+  const ctx=cv.getContext("2d");
+  let px=170,py=380,lives=3,frame=0;const bullets=[],enemies=[];
+  const move=e=>{e.preventDefault();const p=canvasPos(cv,e);px=Math.max(16,Math.min(324,p.x));py=Math.max(240,Math.min(404,p.y))};
+  cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("mousemove",move);
+  const endAt=Date.now()+45000;
+  gs.timers.push(setInterval(()=>{
+    if(!gameState||gameState.key!=="shooting"||gs.finished)return;
+    frame++;
+    if(frame%10===0)bullets.push({x:px,y:py-18});
+    if(frame%22===0)enemies.push({x:20+Math.random()*300,y:-20,v:2.2+Math.random()*2.2+frame/900,hp:frame>600&&Math.random()<0.35?2:1});
+    ctx.fillStyle="#102027";ctx.fillRect(0,0,340,420);
+    ctx.font="26px serif";ctx.textAlign="center";
+    for(let i=enemies.length-1;i>=0;i--){const en=enemies[i];en.y+=en.v;
+      ctx.fillText(en.hp>1?"👾":"🛸",en.x,en.y);
+      if(Math.hypot(en.x-px,en.y-py)<28){enemies.splice(i,1);lives--;seBad();if(navigator.vibrate)navigator.vibrate(80);
+        if(lives<=0){finishGame("shooting",gs.score,"ライフがなくなりました");return}continue}
+      if(en.y>440)enemies.splice(i,1);}
+    ctx.fillStyle="#ffee58";
+    for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.y-=9;ctx.fillRect(b.x-2,b.y-8,4,12);
+      let hit=false;
+      for(let j=enemies.length-1;j>=0;j--){if(Math.hypot(enemies[j].x-b.x,enemies[j].y-b.y)<24){
+        enemies[j].hp--;hit=true;
+        if(enemies[j].hp<=0){enemies.splice(j,1);gs.score++;seTap()}
+        break}}
+      if(hit||b.y<0)bullets.splice(i,1);}
+    ctx.font="32px serif";ctx.fillText("🚀",px,py+10);
+    const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    const info=$("#hard-info");if(info)info.textContent=`撃墜 ${gs.score} ／ ❤️${lives} ／ 残り${left}秒`;
+    if(left<=0)finishGame("shooting",gs.score,"45秒生き残りました！");
+  },33));
+}
+function startBreakout(){
+  gameState={key:"breakout",score:0,timers:[],finished:false};
+  const gs=gameState,cv=hardCanvas("🧱 ブロック崩し","ドラッグでバーを動かしてボールを跳ね返そう。ブロックを全部壊すか、ライフがなくなると終了です。");
+  const ctx=cv.getContext("2d");
+  let px=170,lives=3,bx=170,by=300,vx=3.4,vy=-4.6;
+  const bricks=[];
+  const colors=["#ef5350","#ffa726","#ffee58","#66bb6a","#42a5f5","#ab47bc"];
+  for(let r=0;r<6;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*41,y:36+r*22,w:37,h:18,color:colors[r],alive:true});
+  const move=e=>{e.preventDefault();px=Math.max(34,Math.min(306,canvasPos(cv,e).x))};
+  cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("mousemove",move);
+  gs.timers.push(setInterval(()=>{
+    if(!gameState||gameState.key!=="breakout"||gs.finished)return;
+    bx+=vx;by+=vy;
+    if(bx<8||bx>332)vx*=-1;
+    if(by<8)vy=Math.abs(vy);
+    if(by>392&&by<408&&Math.abs(bx-px)<42){vy=-Math.abs(vy)*1.01;vx+=(bx-px)/14;seTap()}
+    if(by>430){lives--;seBad();bx=170;by=300;vx=3.4*(Math.random()<0.5?-1:1);vy=-4.6;
+      if(lives<=0){finishGame("breakout",gs.score,"ライフがなくなりました");return}}
+    for(const b of bricks){if(b.alive&&bx>b.x&&bx<b.x+b.w&&by>b.y&&by<b.y+b.h){
+      b.alive=false;gs.score++;vy*=-1;seGood();break}}
+    ctx.fillStyle="#102027";ctx.fillRect(0,0,340,420);
+    for(const b of bricks)if(b.alive){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h)}
+    ctx.fillStyle="#fff";ctx.fillRect(px-38,396,76,10);
+    ctx.beginPath();ctx.arc(bx,by,8,0,7);ctx.fill();
+    const info=$("#hard-info");if(info)info.textContent=`壊した ${gs.score}/48 ／ ❤️${lives}`;
+    if(gs.score>=48)finishGame("breakout",gs.score,"全部壊しました！");
+  },30));
+}
+function startDodge(){
+  gameState={key:"dodge",score:0,timers:[],finished:false};
+  const gs=gameState,cv=hardCanvas("☄️ よけよけサバイバル","ドラッグでキャラを動かし、落ちてくる隕石をよけよう。⭐を取ると+3点（45秒）。");
+  const ctx=cv.getContext("2d");
+  let px=170,py=380,lives=3,frame=0;const rocks=[],stars=[];
+  const move=e=>{e.preventDefault();const p=canvasPos(cv,e);px=Math.max(16,Math.min(324,p.x));py=Math.max(200,Math.min(404,p.y))};
+  cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("mousemove",move);
+  const endAt=Date.now()+45000,startAt=Date.now();
+  gs.timers.push(setInterval(()=>{
+    if(!gameState||gameState.key!=="dodge"||gs.finished)return;
+    frame++;
+    if(frame%14===0)rocks.push({x:16+Math.random()*308,y:-20,v:3+Math.random()*3+frame/700});
+    if(frame%90===0)stars.push({x:16+Math.random()*308,y:-20,v:2.4});
+    ctx.fillStyle="#102027";ctx.fillRect(0,0,340,420);
+    ctx.font="28px serif";ctx.textAlign="center";
+    for(let i=rocks.length-1;i>=0;i--){const r=rocks[i];r.y+=r.v;ctx.fillText("☄️",r.x,r.y);
+      if(Math.hypot(r.x-px,r.y-py)<26){rocks.splice(i,1);lives--;seBad();if(navigator.vibrate)navigator.vibrate(80);
+        if(lives<=0){gs.score+=Math.floor((Date.now()-startAt)/1000);finishGame("dodge",gs.score,"隕石に当たってしまいました");return}continue}
+      if(r.y>440)rocks.splice(i,1);}
+    for(let i=stars.length-1;i>=0;i--){const s=stars[i];s.y+=s.v;ctx.fillText("⭐",s.x,s.y);
+      if(Math.hypot(s.x-px,s.y-py)<28){stars.splice(i,1);gs.score+=3;seGreat();continue}
+      if(s.y>440)stars.splice(i,1);}
+    ctx.font="34px serif";ctx.fillText("🐣",px,py+12);
+    const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    const info=$("#hard-info");if(info)info.textContent=`⭐ボーナス ${gs.score}点 ／ ❤️${lives} ／ 残り${left}秒`;
+    if(left<=0){gs.score+=45;finishGame("dodge",gs.score,"45秒生き残りました！")}
+  },33));
+}
+function startMemory(){
+  gameState={key:"memory",score:0,timers:[],finished:false};
+  const gs=gameState;
+  const pads=[["🔴","#ef5350"],["🔵","#42a5f5"],["🟢","#66bb6a"],["🟡","#ffee58"],["🟣","#ab47bc"],["🟠","#ffa726"]];
+  let seq=[],pos=0,showing=true;
+  gameArea(`<div class="card" style="text-align:center">
+    <div class="gamehead"><b>🧠 記憶リズム</b><span class="small" id="hard-info"></span></div>
+    <div class="small">光った順番を覚えて、同じ順番にタップしましょう。間違えると終了です。</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:14px auto">
+      ${pads.map((p,i)=>`<button data-pad="${i}" style="font-size:40px;padding:22px 0;border-radius:16px;border:3px solid ${p[1]};background:#fff">${p[0]}</button>`).join("")}
+    </div>
+    <button class="btn gray" id="game-quit">やめる（ポイントなし）</button>
+  </div>`);
+  $("#game-quit").onclick=()=>quitGame(false);
+  const btns=[...document.querySelectorAll("[data-pad]")];
+  const flash=i=>{btns[i].style.background=pads[i][1];playNotes([440+i*110],0.18,0.2);
+    gs.timers.push(setTimeout(()=>btns[i].style.background="#fff",320))};
+  const nextRound=()=>{
+    seq.push(Math.floor(Math.random()*6));pos=0;showing=true;
+    const info=$("#hard-info");if(info)info.textContent=`第${seq.length}ラウンド・見て覚えてね`;
+    seq.forEach((v,i)=>gs.timers.push(setTimeout(()=>flash(v),600+i*520)));
+    gs.timers.push(setTimeout(()=>{showing=false;
+      const info2=$("#hard-info");if(info2)info2.textContent=`第${seq.length}ラウンド・同じ順番にタップ！`},600+seq.length*520));
+  };
+  btns.forEach((b,i)=>b.onclick=()=>{
+    if(!gameState||gameState.key!=="memory"||gs.finished||showing)return;
+    flash(i);
+    if(i!==seq[pos]){seBad();finishGame("memory",gs.score,`第${seq.length}ラウンドで間違えました`);return}
+    pos++;
+    if(pos>=seq.length){gs.score=seq.length;seGreat();gs.timers.push(setTimeout(nextRound,700))}
+  });
+  nextRound();
+}
 function finishGame(key,score,detail){
   if(!gameState||gameState.key!==key||gameState.finished)return;
   gameState.finished=true;stopGameTimers();stopBGM();
   const g=GAMES[key],ti=tierIndex(key,score),tier=GAME_TIERS[ti];
-  points[g.cur]+=tier.pt;points.earned[g.cur]+=tier.pt;
-  market.coins+=tier.coins;market.earned+=tier.coins;
+  const coinGain=g.cur==="both"?tier.coins*2:tier.coins;
+  if(g.cur==="both"){
+    points.michi+=tier.pt;points.earned.michi+=tier.pt;
+    points.eki+=tier.pt;points.earned.eki+=tier.pt;
+  }else{points[g.cur]+=tier.pt;points.earned[g.cur]+=tier.pt}
+  market.coins+=coinGain;market.earned+=coinGain;
   savePoints();saveMarket();updateProgress();gainExp(tier.exp);
   const st=gameStats[key]||{plays:0,best:null};
   st.plays++;st.best=st.best==null?score:Math.max(st.best,score);
@@ -3381,7 +3542,7 @@ function finishGame(key,score,detail){
     <b style="font-size:19px">${g.title} 結果</b>
     <div class="scorebig" style="margin:8px 0">${score}${g.unit}</div>
     ${detail?`<div class="small">${detail}</div>`:""}
-    <div style="font-size:17px;margin:10px 0"><b>${tier.label}</b>　${g.cur==="michi"?"🟠 道の駅":"🟢 鉄道"}ポイント <b>+${tier.pt}pt</b>　🪙 <b>+${tier.coins}</b>　経験値 <b>+${tier.exp}</b></div>
+    <div style="font-size:17px;margin:10px 0"><b>${tier.label}</b>　${g.cur==="both"?"🟠道の駅・🟢鉄道 両ポイント":g.cur==="michi"?"🟠 道の駅ポイント":"🟢 鉄道ポイント"} <b>+${tier.pt}pt</b>　🪙 <b>+${coinGain}</b>　経験値 <b>+${tier.exp}</b></div>
     <div class="small">${next}<br>現在のポイント: 🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 所持金 🪙${market.coins}（マーケットで買い物できます）</div>
     <div style="margin-top:12px">
       <button class="btn ${g.cur==="michi"?"orange":"green"}" id="game-retry">もう一度あそぶ</button>
@@ -3583,6 +3744,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-hard-games",date:"2026-12-25",title:"🔥 高難易度ミニゲーム4種を追加",
+   body:"クリアすると道の駅・鉄道の両ポイントがもらえ、コインも多め（🪙10〜60）の高難易度ミニゲームを4種追加しました。\n🚀 スターシューティング、🧱 ブロック崩し、☄️ よけよけサバイバル、🧠 記憶リズムです。既存の8種より難しくなっています。"},
   {id:"2026-12-25-clothes-size",date:"2026-12-25",title:"👗 服のサイズをキャラに合わせました",
    body:"コーディネートしたときの服のサイズを、キャラの体の大きさに合わせて見直しました。"},
   {id:"2026-12-25-pet-fix",date:"2026-12-25",title:"🔧 育成タブが開けない不具合を直しました",
