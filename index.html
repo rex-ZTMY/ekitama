@@ -1991,7 +1991,13 @@ function clothesSVG(worn,tribe){
     }else if(n===3||n===9){ // コート・マフラー付き（長め）
       s+=`<path d="M ${cx-rx*0.90} ${topY+4} Q ${cx} ${topY-ry*0.28} ${cx+rx*0.90} ${topY+4} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
         <path d="M ${cx} ${topY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
-        ${n===9?`<rect x="${cx-34}" y="${topY-8}" width="68" height="18" rx="9" fill="#fdd835" ${st}/>`:""}`;
+        ${n===9?`<g>
+          <path d="M ${cx+18} ${topY+8} q 26 44 14 96 l -30 4 q 6 -52 -6 -92 Z" fill="#fdd835" ${st}/>
+          <path d="M ${cx+2} ${topY+96} l 2 16 M ${cx+14} ${topY+100} l 2 16 M ${cx+26} ${topY+98} l 2 16" stroke="#f9a825" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="${cx}" cy="${topY+2}" rx="52" ry="20" fill="#fdd835" ${st}/>
+          <ellipse cx="${cx}" cy="${topY-4}" rx="46" ry="16" fill="#ffee58" ${st}/>
+          <path d="M ${cx-46} ${topY+2} q 46 16 92 0" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="4"/>
+        </g>`:""}`;
     }else if(n===7){ // タンクトップ（袖なし）
       s+=`<path d="M ${cx-rx*0.62} ${topY} Q ${cx} ${topY+22} ${cx+rx*0.62} ${topY} L ${cx+rx*0.78} ${waistY} Q ${cx} ${waistY+14} ${cx-rx*0.78} ${waistY} Z" fill="${c}" ${st}/>`;
     }else{
@@ -3820,6 +3826,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-scarf",date:"2026-12-26",title:"🧣 マフラーの見た目を直しました",
+   body:"マフラー付き上着のマフラーを、首に巻いて垂れている見た目に修正しました。"},
   {id:"2026-12-26-death-3days",date:"2026-12-26",title:"👴 老衰のタイミングを変更しました",
    body:"老衰は、Lv.40になってから3日経過したら起こるようになりました。"},
   {id:"2026-12-26-clothes-variants-old40",date:"2026-12-26",title:"👗 服ごとの見た目を描き分けました",
