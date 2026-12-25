@@ -1971,18 +1971,44 @@ const CLOTHES={};
     CLOTHES[slot+(i+1)]={slot,emoji:d[0],name:d[1],color:d[2],price:d[3]};
   });
 })();
-function clothesSVG(worn){
+function clothesSVG(worn,tribe){
   if(!worn)return "";
+  const rx=tribe?tribe.rx:84,ry=tribe?tribe.ry:94;
+  const cx=150,cy=168;
+  const topY=cy-ry*0.28,waistY=cy+ry*0.42,hemY=cy+ry*0.78;
   let s="";
   const tops=worn.tops&&CLOTHES[worn.tops],bottoms=worn.bottoms&&CLOTHES[worn.bottoms],
     hat=worn.hat&&CLOTHES[worn.hat],shoes=worn.shoes&&CLOTHES[worn.shoes];
-  // キャラの体（中心150,168・横半径約84・縦半径約94）に合わせたサイズ
-  if(tops)s+=`<path d="M 72 158 Q 150 128 228 158 L 220 228 Q 150 250 80 228 Z" fill="${tops.color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/>`;
-  if(bottoms)s+=`<path d="M 84 224 Q 150 244 216 224 L 206 262 Q 150 278 94 262 Z" fill="${bottoms.color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/>`;
-  if(shoes)s+=`<ellipse cx="112" cy="264" rx="30" ry="14" fill="${shoes.color}" stroke="rgba(0,0,0,.3)" stroke-width="3"/><ellipse cx="188" cy="264" rx="30" ry="14" fill="${shoes.color}" stroke="rgba(0,0,0,.3)" stroke-width="3"/>`;
-  if(hat)s+=`<path d="M 94 96 a 56 44 0 0 1 112 0 Z" fill="${hat.color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/><rect x="82" y="92" width="136" height="14" rx="7" fill="${hat.color}" stroke="rgba(0,0,0,.25)" stroke-width="3"/><text x="150" y="84" font-size="28" text-anchor="middle">${hat.emoji}</text>`;
+  if(tops){
+    // 体の楕円に沿ったトップス（袖付き）
+    s+=`<path d="M ${cx-rx*0.92} ${topY+6} Q ${cx} ${topY-ry*0.30} ${cx+rx*0.92} ${topY+6}
+      L ${cx+rx*1.02} ${topY+ry*0.34} L ${cx+rx*0.80} ${topY+ry*0.40}
+      L ${cx+rx*0.84} ${waistY} Q ${cx} ${waistY+ry*0.16} ${cx-rx*0.84} ${waistY}
+      L ${cx-rx*0.80} ${topY+ry*0.40} L ${cx-rx*1.02} ${topY+ry*0.34} Z"
+      fill="${tops.color}" stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M ${cx-22} ${topY-ry*0.16} Q ${cx} ${topY+2} ${cx+22} ${topY-ry*0.16}" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="4"/>`;
+  }
+  if(bottoms){
+    // 腰から裾までのボトムス（脚の切れ目付き）
+    s+=`<path d="M ${cx-rx*0.84} ${waistY-4} Q ${cx} ${waistY+ry*0.14} ${cx+rx*0.84} ${waistY-4}
+      L ${cx+rx*0.72} ${hemY} L ${cx+10} ${hemY-6} L ${cx} ${waistY+ry*0.30} L ${cx-10} ${hemY-6}
+      L ${cx-rx*0.72} ${hemY} Z"
+      fill="${bottoms.color}" stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"/>`;
+  }
+  if(shoes){
+    s+=`<g fill="${shoes.color}" stroke="rgba(0,0,0,.32)" stroke-width="3">
+      <path d="M ${cx-rx*0.62} 252 q 30 -8 44 6 q 4 12 -12 14 l -34 0 q -12 -8 2 -20 Z"/>
+      <path d="M ${cx+rx*0.62} 252 q -30 -8 -44 6 q -4 12 12 14 l 34 0 q 12 -8 -2 -20 Z"/></g>`;
+  }
+  if(hat){
+    const hw=rx*0.68,hy=cy-ry*0.82;
+    s+=`<path d="M ${cx-hw} ${hy+14} a ${hw} ${hw*0.78} 0 0 1 ${hw*2} 0 Z" fill="${hat.color}" stroke="rgba(0,0,0,.28)" stroke-width="3"/>
+      <rect x="${cx-hw-12}" y="${hy+10}" width="${hw*2+24}" height="14" rx="7" fill="${hat.color}" stroke="rgba(0,0,0,.28)" stroke-width="3"/>
+      <text x="${cx}" y="${hy+2}" font-size="28" text-anchor="middle">${hat.emoji}</text>`;
+  }
   return s;
 }
+
 let dressOpen=false;
 function dressCard(){
   if(!market.clothes)market.clothes={};
@@ -2150,7 +2176,7 @@ function petSVGFor(o){
       ${tail}${back}${feet}${arms}
       <ellipse cx="150" cy="168" rx="${tribe.rx}" ry="${tribe.ry}" fill="${tribe.body}" stroke="${tribe.accent}" stroke-width="5"/>
       <ellipse cx="150" cy="206" rx="52" ry="54" fill="${tribe.belly}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
-      ${front}${clothesSVG(o.worn)}${cheeks}${eyes}${mouth}${formItem}${sexMark}
+      ${front}${clothesSVG(o.worn,tribe)}${cheeks}${eyes}${mouth}${formItem}${sexMark}
     </g>
     ${sleepy?'<text x="222" y="70" font-size="32">💤</text>':""}
     ${mood==="hungry"?'<text x="30" y="70" font-size="28">🍽️</text>':""}
@@ -3744,6 +3770,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-clothes-skin",date:"2026-12-25",title:"👗 服をキャラの見た目に合わせて描くようにしました",
+   body:"服を着ない状態も含め、コーディネートの全組み合わせで、キャラの体型に合わせた服の形で表示されるようになりました。"},
   {id:"2026-12-25-hard-color",date:"2026-12-25",title:"🟣 高難易度ゲームの色を紫にしました",
    body:"高難易度ミニゲームのボタンの色を、道の駅・鉄道と区別できる紫にしました。"},
   {id:"2026-12-25-hard-games",date:"2026-12-25",title:"🔥 高難易度ミニゲーム4種を追加",
