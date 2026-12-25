@@ -3402,7 +3402,7 @@ function belongingsCard(){
   const row=key=>{
     const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key]||EVENT_ITEMS[key];
     const label=it.kind!=="toy"?`${it.emoji} ${it.name} ×${market.foods[key]}`:`${it.emoji} ${it.name}`;
-    const playedToday=it.kind==="toy"&&market.toyExpDate[key]===todayStr();
+    const playedToday=false;
     const btn=it.kind==="food"?"たべる":it.kind==="toy"?(playedToday?"あそんだ":"あそぶ"):"つかう";
     const noEnergy=it.energy<0&&pet.energy<-it.energy;
     const locked=healthLocked()&&!(it.kind==="medicine"&&pet.sickStage===3);
@@ -4262,6 +4262,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-toy-playable-fix",date:"2026-12-26",title:"🧸 使えなくなっていたおもちゃを直しました",
+   body:"以前遊んだおもちゃが使えなくなっていた問題を修正し、何回でも遊べるようになりました。"},
   {id:"2026-12-26-care-fix",date:"2026-12-26",title:"🍚 お世話ボタンが反応しない問題を直しました",
    body:"お世話の4ボタンが押しても反応しなくなっていた問題を修正しました。"},
   {id:"2026-12-26-toy-unlimited",date:"2026-12-26",title:"🧸 おもちゃで何回でも遊べるようになりました",
