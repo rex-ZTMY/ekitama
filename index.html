@@ -236,7 +236,7 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // ---------- 説明（？ボタン） ----------
 const HELP={
-  stamp:{title:"スタンプ登録とポイント",body:"現在地が登録半径内（道の駅300m・鉄道駅200m）に入ると「スタンプを押す」ボタンが押せるようになり、押すと未訪問の駅（鉄道駅は最寄りの1駅）がスタンプ登録され、ポイントがもらえます。範囲外では押しても登録できません。\n\nポイントは道の駅が初訪問+100pt・再訪+40pt、鉄道駅が初訪問+50pt・再訪+20ptです（再訪は各駅1日1回）。道の駅は数が少なく密度も低いため多めになっています。登録はGPS判定で範囲内にいる場合のみ可能で、登録の取り消しはできません。"},
+  stamp:{title:"スタンプ登録とポイント",body:"現在地が登録半径内（道の駅300m・鉄道駅200m）に入ると「スタンプを押す」ボタンが押せるようになり、押すと未訪問の駅（鉄道駅は最寄りの1駅）がスタンプ登録され、ポイントがもらえます。範囲外では押しても登録できません。\n\nポイントは道の駅が初訪問+100pt・再訪+40pt、鉄道駅が初訪問+50pt・再訪+20ptです（再訪は各駅1日1回）。道の駅ではコインももらえます（初訪問🪙+50・再訪🪙+20）。道の駅は数が少なく密度も低いため多めになっています。登録はGPS判定で範囲内にいる場合のみ可能で、登録の取り消しはできません。"},
   notify:{title:"通知について",body:"未登録の駅が通知距離内に入ると、ポップ・通知音・バイブレーションでお知らせします（同じ駅は10分に1回まで。登録済みの駅では通知しません）。\n\n登録通知は、「スタンプを押す」で登録されたときに音・バイブレーション・スマホ通知でお知らせします。登録範囲内に入ると、押せる状態になったこともお知らせします。\n\nアプリを開いている間（画面表示中）のみ動作し、アプリを閉じた状態では通知できません。音・バイブレーション・スマホ通知の可否は端末やブラウザによります（iPhoneのスマホ通知は、ホーム画面に追加した場合のみ使えます）。"},
   location:{title:"位置情報について",body:"位置情報を許可すると、開いたときに現在地周辺を表示し、登録範囲内で「スタンプを押す」を押して登録・ポイント獲得ができます。\n\n許可しない場合も地図・一覧・育成は使えますが、スタンプ登録はできません。"},
   legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
@@ -248,7 +248,7 @@ const HELP={
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
   farewell:{title:"お別れについて",body:"お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。"},
   album:{title:"アルバムについて",body:"今まで育てたキャラの記録です。世代交代・お別れ・老衰・病気のときに、名前や族、レベル、結末などがここへ記録されます。"},
-  market:{title:"えきたまマーケット",body:"お金（コイン🪙）はミニゲームで貯まります（成績で1回🪙5〜30）。\n\n買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。特効薬は重病を治します。\n\n好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。"},
+  market:{title:"えきたまマーケット",body:"お金（コイン🪙）はミニゲーム（成績で1回🪙5〜30）と、道の駅を訪れたとき（初訪問🪙+50・再訪🪙+20）にもらえます。\n\n買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。特効薬は重病を治します。\n\n好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。"},
   games:{title:"ミニゲームについて",body:"お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて2〜8ptの6段階で、何回でも遊べます。\n\nあわせて、えきたまマーケットで使えるお金（コイン🪙）も1回🪙5〜30貯まります。駅巡りの方が効率よく貯まるので、お出かけと組み合わせて遊んでください。"},
   "game-catch":{title:"🧺 おみやげキャッチ",body:"30秒間、屋台に現れる特産品をタップ！通常+1点、⭐は+3点、🪨は-2点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
@@ -280,6 +280,7 @@ const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points
   market:"stampquest.market.v1"};
 // 道の駅は鉄道駅より数が少なく密度も低いため、獲得ポイントを多めにする
 const PT={michi:{first:100,revisit:40},eki:{first:50,revisit:20}};
+const MICHI_COINS={first:50,revisit:20}; // 道の駅を訪れるとコインももらえる
 const DAILY_PT=10;
 let mode="michi",bookMode="michi";
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
@@ -454,6 +455,10 @@ function awardPoints(m,s,first){
   const pt=first?PT[m].first:PT[m].revisit;
   points.log[m][s.id]=today;
   points[m]+=pt;points.earned[m]+=pt;
+  if(m==="michi"){
+    const coins=first?MICHI_COINS.first:MICHI_COINS.revisit;
+    market.coins+=coins;market.earned+=coins;saveMarket();
+  }
   savePoints();updateProgress();
   return pt;
 }
@@ -485,7 +490,7 @@ function register(m,s,auto){
   const pt=awardPoints(m,s,true);
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
-  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
+  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
   if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
@@ -585,7 +590,7 @@ function pressStamp(m){
   }else{
     const pt=awardPoints(m,t.station,false);
     if(pt){
-      toast(`⭐ ${MODES[m].label}${stationLabel(m,t.station)}に再訪！ +${pt}pt`,null,null,8000,`points:${m}:${t.station.id}:${todayStr()}`);
+      toast(`⭐ ${MODES[m].label}${stationLabel(m,t.station)}に再訪！ +${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.revisit}`:""}`,null,null,8000,`points:${m}:${t.station.id}:${todayStr()}`);
       playPointChime();
       if(navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
     }
@@ -2544,6 +2549,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-michi-coins",date:"2026-12-25",title:"🪙 道の駅でコインももらえるようになりました",
+   body:"道の駅を訪れてスタンプを押すと、ポイントに加えてコインももらえるようになりました。初訪問で🪙+50、再訪で🪙+20です（再訪は各駅1日1回）。えきたまマーケットでの買い物に使えます。"},
   {id:"2026-12-25-transit-fix",date:"2026-12-25",title:"🚃🚌 公共交通機関の案内を改善しました",
    body:"公共交通機関の経路が取得できない場合に、自動で再試行し、別の取得方法でも探すようにしました。候補が見つからないときは「もう一度検索する」ボタンとGoogleマップへのリンクを表示します。"},
   {id:"2026-12-25-nav-compact",date:"2026-12-25",title:"🧭 ナビ案内をコンパクトにしました",
