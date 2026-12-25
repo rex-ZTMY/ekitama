@@ -249,7 +249,7 @@ const HELP={
   legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
   backup:{title:"記録のバックアップ",body:"スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。\n\n移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。"},
   license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
-  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまごは寝ません。幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝て、起きる時間は全段階9時です。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
+  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n経験値はお世話・アイテムのほか、駅訪問（道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5）、ミニゲーム（成績で+2〜10）、デイリーボーナス（+10）、おねだり達成（+10）でももらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまごは寝ません。幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝て、起きる時間は全段階9時です。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
   health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
   match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内はLv.20〜29の間、1日1回来ます。"},
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
@@ -478,9 +478,16 @@ function awardPoints(m,s,first){
     market.coins+=coins;market.earned+=coins;saveMarket();
   }
   savePoints();updateProgress();
+  gainExp(first?VISIT_EXP[m].first:VISIT_EXP[m].revisit);
   return pt;
 }
 let dailyBonusDate=localStorage.getItem(LS.daily)||"";
+const VISIT_EXP={michi:{first:20,revisit:8},eki:{first:12,revisit:5}};
+function gainExp(n){
+  if(!pet||pet.state!=="alive"||n<=0)return 0;
+  pet.exp+=n;savePet();checkLifeEvents();
+  return n;
+}
 function claimDailyBonus(showToast){
   // デイリーボーナス: 1日1回、道の駅・鉄道ポイントを各+10pt（その日最初に開いたときに自動付与）
   const today=todayStr();
@@ -489,10 +496,10 @@ function claimDailyBonus(showToast){
   localStorage.setItem(LS.daily,today);
   points.michi+=DAILY_PT;points.eki+=DAILY_PT;
   points.earned.michi+=DAILY_PT;points.earned.eki+=DAILY_PT;
-  savePoints();updateProgress();
+  savePoints();updateProgress();gainExp(10);
   if(showToast){
     setTimeout(()=>{
-      toast(`🎁 デイリーボーナス！ 🟠道の駅 +${DAILY_PT}pt ／ 🟢鉄道 +${DAILY_PT}pt`,null,null,8000,"info:daily:"+today);
+      toast(`🎁 デイリーボーナス！ 🟠道の駅 +${DAILY_PT}pt ／ 🟢鉄道 +${DAILY_PT}pt ／ 経験値+10`,null,null,8000,"info:daily:"+today);
       playPointChime();
     },600);
   }
@@ -508,7 +515,7 @@ function register(m,s,auto){
   const pt=awardPoints(m,s,true);
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
-  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
+  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
   if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
@@ -616,7 +623,7 @@ function pressStamp(m){
   }else{
     const pt=awardPoints(m,t.station,false);
     if(pt){
-      toast(`⭐ ${MODES[m].label}${stationLabel(m,t.station)}に再訪！ +${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.revisit}`:""}`,null,null,8000,`points:${m}:${t.station.id}:${todayStr()}`);
+      toast(`⭐ ${MODES[m].label}${stationLabel(m,t.station)}に再訪！ +${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.revisit}`:""}・経験値+${VISIT_EXP[m].revisit}`,null,null,8000,`points:${m}:${t.station.id}:${todayStr()}`);
       playPointChime();
       if(navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
     }
@@ -2272,23 +2279,23 @@ function fulfillDesire(kind,key){
   if(!d||d.kind!==kind||d.key!==key)return;
   pet.desire=null;
   pet.desireNextAt=Date.now()+3600000;
-  savePet();
+  savePet();gainExp(10);
   let msg;
   if(Math.random()<0.2){
     const keys=Object.keys(RARE_ITEMS);
     const rk=keys[Math.floor(Math.random()*keys.length)];
     market.rares[rk]=(market.rares[rk]||0)+1;
     saveMarket();
-    msg=`🎁 おねだりを叶えてくれたお礼に、レアアイテム「${RARE_ITEMS[rk].emoji} ${RARE_ITEMS[rk].name}」をくれました！（もちものに入っています）`;
+    msg=`🎁 おねだりを叶えてくれたお礼に、レアアイテム「${RARE_ITEMS[rk].emoji} ${RARE_ITEMS[rk].name}」をくれました！（もちものに入っています・経験値+10）`;
   }else if(Math.random()<0.5){
     const cur=pet.payWith;
     points[cur]+=30;points.earned[cur]+=30;
     savePoints();updateProgress();
-    msg=`🎁 おねだりを叶えてくれたお礼に、${cur==="michi"?"道の駅":"鉄道"}ポイント +30pt をくれました！`;
+    msg=`🎁 おねだりを叶えてくれたお礼に、${cur==="michi"?"道の駅":"鉄道"}ポイント +30pt と経験値+10 をくれました！`;
   }else{
     market.coins+=40;market.earned+=40;
     saveMarket();updateProgress();
-    msg=`🎁 おねだりを叶えてくれたお礼に、コイン 🪙+40 をくれました！`;
+    msg=`🎁 おねだりを叶えてくれたお礼に、コイン 🪙+40 と経験値+10 をくれました！`;
   }
   setTimeout(()=>toast(msg,null,null,10000,"pet:desire-reward:"+Date.now()),700);
   playNotes([1046.5,1318.5,1568],0.15,0.26);
@@ -2417,8 +2424,8 @@ function useItem(key){
 // 駅巡り（道の駅 初訪問+100pt・再訪+40pt／鉄道駅 初訪問+50pt・再訪+20pt）が主役になるよう、ミニゲームは1回2〜8ptの6段階。
 // 何回でも遊べるが、数回では微々たるポイントしか貯まらない設計。
 const GAME_TIERS=[
-  {pt:2,coins:5,label:"参加賞"},{pt:3,coins:8,label:"おためし"},{pt:4,coins:12,label:"なかなか"},
-  {pt:6,coins:18,label:"上出来"},{pt:7,coins:22,label:"すごい！"},{pt:8,coins:30,label:"完璧！"}
+  {pt:2,coins:5,exp:2,label:"参加賞"},{pt:3,coins:8,exp:3,label:"おためし"},{pt:4,coins:12,exp:4,label:"なかなか"},
+  {pt:6,coins:18,exp:6,label:"上出来"},{pt:7,coins:22,exp:8,label:"すごい！"},{pt:8,coins:30,exp:10,label:"完璧！"}
 ];
 const GAMES={
   catch:{cur:"michi",icon:"🧺",title:"おみやげキャッチ",unit:"点",
@@ -2705,7 +2712,7 @@ function finishGame(key,score,detail){
   const g=GAMES[key],ti=tierIndex(key,score),tier=GAME_TIERS[ti];
   points[g.cur]+=tier.pt;points.earned[g.cur]+=tier.pt;
   market.coins+=tier.coins;market.earned+=tier.coins;
-  savePoints();saveMarket();updateProgress();
+  savePoints();saveMarket();updateProgress();gainExp(tier.exp);
   const st=gameStats[key]||{plays:0,best:null};
   st.plays++;st.best=st.best==null?score:Math.max(st.best,score);
   gameStats[key]=st;saveGameStats();
@@ -2719,7 +2726,7 @@ function finishGame(key,score,detail){
     <b style="font-size:19px">${g.title} 結果</b>
     <div class="scorebig" style="margin:8px 0">${score}${g.unit}</div>
     ${detail?`<div class="small">${detail}</div>`:""}
-    <div style="font-size:17px;margin:10px 0"><b>${tier.label}</b>　${g.cur==="michi"?"🟠 道の駅":"🟢 鉄道"}ポイント <b>+${tier.pt}pt</b>　🪙 <b>+${tier.coins}</b></div>
+    <div style="font-size:17px;margin:10px 0"><b>${tier.label}</b>　${g.cur==="michi"?"🟠 道の駅":"🟢 鉄道"}ポイント <b>+${tier.pt}pt</b>　🪙 <b>+${tier.coins}</b>　経験値 <b>+${tier.exp}</b></div>
     <div class="small">${next}<br>現在のポイント: 🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 所持金 🪙${market.coins}（マーケットで買い物できます）</div>
     <div style="margin-top:12px">
       <button class="btn ${g.cur==="michi"?"orange":"green"}" id="game-retry">もう一度あそぶ</button>
@@ -2921,6 +2928,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-exp-methods",date:"2026-12-25",title:"⭐ 経験値のもらい方が増えました",
+   body:"経験値が、お世話・アイテム以外でももらえるようになりました。\n・駅訪問：道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5\n・ミニゲーム：成績で+2〜10\n・デイリーボーナス：+10\n・おねだり達成：+10"},
   {id:"2026-12-25-sleep-hours",date:"2026-12-25",title:"💤 寝る時間を変更しました",
    body:"寝始めの時間を変更しました。たまごは寝ず、幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝ます。起きる時間は全段階9時です。"},
   {id:"2026-12-25-loc-zoom",date:"2026-12-25",title:"◎ 現在地に戻すと尺度も戻ります",
