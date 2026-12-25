@@ -259,7 +259,7 @@ const HELP={
   games:{title:"ミニゲームについて",body:"お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて2〜8ptの6段階で、何回でも遊べます。\n\nあわせて、えきたまマーケットで使えるお金（コイン🪙）も1回🪙5〜30貯まります。駅巡りの方が効率よく貯まるので、お出かけと組み合わせて遊んでください。"},
   "game-catch":{title:"🧺 おみやげキャッチ",body:"30秒間、屋台に現れる特産品をタップ！通常+1点、⭐は+3点、🪨は-2点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
-  "game-stop":{title:"🚃 ぴったり停車チャレンジ",body:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-stop":{title:"🚃 ぴったり停車",body:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-spot":{title:"🔍 ちがいさがし",body:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-dango":{title:"🍡 串だんご作り",body:"30秒間、注文の順番に材料をタップして串だんごを作りましょう。間違えても減点はありません。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-fishing":{title:"🎣 釣りチャレンジ",body:"針が魚の真ん中に来た瞬間に「釣る！」を押す全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
@@ -2422,7 +2422,7 @@ const GAMES={
   pair:{cur:"michi",icon:"🃏",title:"特産品ペアさがし",unit:"点",
     desc:"カードをめくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。",
     thresholds:[25,42,58,74,88]},
-  stop:{cur:"eki",icon:"🚃",title:"ぴったり停車チャレンジ",unit:"点",
+  stop:{cur:"eki",icon:"🚃",title:"ぴったり停車",unit:"点",
     desc:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点です。",
     thresholds:[25,42,58,74,88]},
   spot:{cur:"eki",icon:"🔍",title:"ちがいさがし",unit:"個",
@@ -2860,7 +2860,7 @@ function startSpot(){
     }
   },200));
 }
-// --- ぴったり停車チャレンジ（鉄道） ---
+// --- ぴったり停車（鉄道） ---
 function startStop(){
   gameState={key:"stop",score:0,round:0,timers:[],finished:false};
   renderStopRound();
@@ -2871,7 +2871,7 @@ function renderStopRound(){
   const width=widths[gs.round],center=18+Math.random()*64;
   gs.center=center;gs.width=width;gs.duration=durations[gs.round];gs.stopped=false;gs.pos=0;
   gameArea(`<div class="card">
-    <div class="gamehead"><b>🚃 ぴったり停車チャレンジ</b><span class="small">${gs.round+1}回目 / 全5回</span></div>
+    <div class="gamehead"><b>🚃 ぴったり停車</b><span class="small">${gs.round+1}回目 / 全5回</span></div>
     <div class="small">電車がホームの真ん中に来た瞬間に「停車！」を押してください。回を追うごとに速くなります。</div>
     <div class="scorebig" id="stop-score">${gs.score}点</div>
     <div class="track">
@@ -2916,6 +2916,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-rename-stop",date:"2026-12-25",title:"🚃 ゲーム名を変更しました",
+   body:"ミニゲーム「ぴったり停車チャレンジ」の名前を「ぴったり停車」に変更しました。"},
   {id:"2026-12-25-display-search",date:"2026-12-25",title:"🗺 表示切替と検索を改善しました",
    body:"画面の拡大縮小ができないよう固定しました（地図の拡大縮小は今まで通りできます）。\n地図左上の切替で、道の駅だけ・鉄道駅だけ・両方合わせて表示を選べるようになりました。両方表示では近い方の駅でスタンプを押せます。\n駅検索は、空欄のときに現在地から近い順で候補が出るようになりました。検索結果にも距離が表示されます。"},
   {id:"2026-12-25-games8",date:"2026-12-25",title:"🎮 ミニゲームが8種類になりました",
