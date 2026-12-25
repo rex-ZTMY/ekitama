@@ -2138,15 +2138,6 @@ function renderPet(){
   const lvInfo=levelFromExp(pet.exp),stage=stageFromLevel(lvInfo.level),pers=personality();
   const tribe=TRIBES[pet.tribe];
   const childHTML=pet.child?`<div class="childwrap" title="子供">${petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:"happy"})}</div>`:"";
-  const nextInfo=lvInfo.level>=35
-    ?`<br>Lv.35になりました。今夜、老衰のため旅立ちます`
-    :lvInfo.level>=30
-    ?`<br>老体です。お見合いはできません（Lv.35の夜に老衰します）`
-    :stage<STAGES.length-1
-    ?`<br>次の進化「${STAGES[stage+1].name}」は Lv.${STAGES[stage+1].minLevel} から`
-    :lvInfo.level<20
-    ?`<br>Lv.20になると、1日1回お見合いの案内が来ます`
-    :`<br>Lv.30で老体になり、お見合いができなくなります`;
   const matchBanner=matchmakingEligible()&&!pet.sleeping&&pet.matchDeclinedDate!==todayStr()?`
   <div class="card" style="border:2px solid #ec407a">
     <b>💌 お見合いの案内が届いています</b>${helpBtn("match")}
@@ -2202,7 +2193,7 @@ function renderPet(){
       ${statBar("⚡ 元気度","energy",pet.energy)}
       <div class="statrow"><span class="lab">⭐ 経験値</span><span class="bar exp"><i style="width:${Math.round(lvInfo.into/lvInfo.next*100)}%"></i></span><span class="val">${lvInfo.into}/${lvInfo.next}</span></div>
     </div>
-    <div class="small">使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt${nextInfo}</div>
+    <div class="small">使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt</div>
   </div>
   ${familyCard}
   <div class="card"><b>お世話する</b>${helpBtn("care")}
@@ -3059,6 +3050,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-no-next-info",date:"2026-12-25",title:"🐣 育成画面をすっきりさせました",
+   body:"育成画面から、次の進化レベルなどの説明書きを消しました。"},
   {id:"2026-12-25-adult-label",date:"2026-12-25",title:"🐣 大人の表示をシンプルにしました",
    body:"大人になったときの「大人1・2・3」や「〇〇型」の表示をやめ、「大人」とだけ表示するようになりました。"},
   {id:"2026-12-25-game-daily-hide",date:"2026-12-25",title:"🎮 ミニゲーム画面をすっきりさせました",
