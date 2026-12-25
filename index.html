@@ -1956,8 +1956,8 @@ function checkLifeEvents(){
         return;
       }
     }
-    // お見合いの案内（Lv20〜29、1日1回）
-    if(matchmakingEligible()&&pet.matchDeclinedDate!==today&&pet.matchNotifiedDate!==today){
+    // お見合いの案内（Lv20〜29、1日1回。キャラが起きている時間帯にだけ来る）
+    if(matchmakingEligible()&&!isSleepTime(Date.now())&&pet.matchDeclinedDate!==today&&pet.matchNotifiedDate!==today){
       pet.matchNotifiedDate=today;savePet();
       setTimeout(()=>toast("💌 お見合いの案内が届いています","育成タブへ",()=>switchView("pet"),10000,"pet:match:"+today),800);
     }
@@ -2021,7 +2021,7 @@ function renderPet(){
     :lvInfo.level<20
     ?`<br>Lv.20になると、1日1回お見合いの案内が来ます`
     :`<br>Lv.30で老体になり、お見合いができなくなります`;
-  const matchBanner=matchmakingEligible()&&pet.matchDeclinedDate!==todayStr()?`
+  const matchBanner=matchmakingEligible()&&!pet.sleeping&&pet.matchDeclinedDate!==todayStr()?`
   <div class="card" style="border:2px solid #ec407a">
     <b>💌 お見合いの案内が届いています</b>${helpBtn("match")}
     <div style="margin-top:10px">
@@ -2933,6 +2933,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-match-awake",date:"2026-12-25",title:"💌 お見合いの案内は起きている時間に来ます",
+   body:"お見合いの案内は、キャラが起きている時間帯にだけ来るようになりました。寝ている間は案内されず、起きてから届きます。"},
   {id:"2026-12-25-search-history",date:"2026-12-25",title:"🔍 検索履歴と✕ボタンを追加しました",
    body:"駅検索の候補の一番上に、過去に検索した駅が2駅出るようになりました。候補の✕を押すと消せます。\n検索バーにも✕が付き、押すと入力した文字を消せます。"},
   {id:"2026-12-25-exp-methods",date:"2026-12-25",title:"⭐ 経験値のもらい方が増えました",
