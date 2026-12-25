@@ -455,7 +455,7 @@ const MANUAL={
 ・ヘッダーの📬から更新内容を見られます。未読があるとバッジが付きます。
 
 【シリアルコード】
-・設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。
+・設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえたり、寝ているキャラを起こせたりします。
 ・コードは基本1回だけ使えます（期間内なら何度でも使えるものもあります）。利用開始前や有効期限が切れたコードは引き換えできません。
 
 【出典・ライセンス】
@@ -4172,7 +4172,8 @@ const SERIAL_CODES=[
   // {hash:"sha256",title:"コード名",item:"アイテムキー",count:1,coins:0,michiPt:0,ekiPt:0,starts:"2027-01-01",expires:"2027-01-31"}
   {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200},
   {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"},
-  {hash:"7d0f9b69e73751d6fa1600a31efb4d84237228aa0ac751515db10d3756783958",title:"TestMoney",coins:5000,reusable:true,expires:"2026-12-31"}
+  {hash:"7d0f9b69e73751d6fa1600a31efb4d84237228aa0ac751515db10d3756783958",title:"TestMoney",coins:5000,reusable:true,expires:"2026-12-31"},
+  {hash:"51739fe6584518123840b64efa55a5154846b76ae2df36f424e07ca160963a3b",title:"1時間おはよう",wakeHours:1,reusable:true}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
@@ -4184,6 +4185,7 @@ async function redeemSerial(code){
   if(!entry.reusable&&settings.usedSerials.includes(hash)){toast("そのシリアルコードはすでに使われています",null,null,6000,"serial:used");return}
   if(entry.starts&&todayStr()<entry.starts){toast("そのシリアルコードはまだ使えません",null,null,6000,"serial:not-started");return}
   if(entry.expires&&todayStr()>entry.expires){toast("そのシリアルコードは有効期限が切れています",null,null,6000,"serial:expired");return}
+  if(entry.wakeHours){tickPet();if(pet.state!=="alive"||!pet.sleeping){toast("⏰ 今は起こす必要がありません（就寝中に使えます）",null,null,6000,"serial:wake-awake");return}}
   if(!entry.reusable){settings.usedSerials.push(hash);saveSettings()}
   const rewards=[];
   if(entry.item){
@@ -4196,6 +4198,13 @@ async function redeemSerial(code){
   if(entry.coins){market.coins+=entry.coins;market.earned+=entry.coins;rewards.push(`🪙${entry.coins}`)}
   if(entry.michiPt){points.michi+=entry.michiPt;points.earned.michi+=entry.michiPt;rewards.push(`🟠道の駅${entry.michiPt}pt`)}
   if(entry.ekiPt){points.eki+=entry.ekiPt;points.earned.eki+=entry.ekiPt;rewards.push(`🟢鉄道${entry.ekiPt}pt`)}
+  if(entry.wakeHours){
+    pet.wakeUntil=Date.now()+entry.wakeHours*3600000;pet.sleeping=false;savePet();
+    petReaction={emoji:"⏰",text:`りりりりん！起きた！（${entry.wakeHours}時間起きています）`,at:Date.now()};
+    petAnim={emoji:"⏰",kind:"recover",at:Date.now()};
+    rewards.push(`⏰${pet.name}が${entry.wakeHours}時間起きます`);
+    renderPet();
+  }
   saveMarket();savePoints();updateProgress();playPointChime();
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
