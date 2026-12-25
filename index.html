@@ -33,9 +33,9 @@ main{flex:1;position:relative;overflow:hidden}
 .view.active{display:block}
 #map{position:absolute;inset:0}
 #mapfallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#5f6368;background:#e8f0e8}
-#locbtn{position:absolute;right:12px;bottom:96px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:22px;cursor:pointer;z-index:4;color:#1a73e8}
+#locbtn{position:absolute;right:12px;bottom:72px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:22px;cursor:pointer;z-index:4;color:#1a73e8}
 #locbtn.tracking{background:#1a73e8;color:#fff}
-#compassbtn{position:absolute;right:12px;bottom:156px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4;color:#333;font-size:11px;font-weight:800;line-height:1.1}
+#compassbtn{position:absolute;right:12px;bottom:132px;width:48px;height:48px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4;color:#333;font-size:11px;font-weight:800;line-height:1.1}
 #compassbtn .arrow{display:block;font-size:16px;color:#e53935;transition:transform .3s}
 #compassbtn.heading{background:#1a73e8;color:#fff}
 #compassbtn.heading .arrow{color:#fff}
@@ -48,7 +48,7 @@ main{flex:1;position:relative;overflow:hidden}
 #navbanner .small{color:#dbeafe;font-size:11px;line-height:1.35}
 #navbanner .btn{padding:6px 10px;font-size:13px;margin:0}
 .routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
-#checkbtn{position:absolute;left:12px;right:72px;bottom:96px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
+#checkbtn{position:absolute;left:12px;right:72px;bottom:72px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
 #checkbtn.ready{background:#e53935;animation:stampPulse 1.2s ease-in-out infinite}
 @keyframes stampPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
@@ -2916,6 +2916,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-buttons-down",date:"2026-12-25",title:"🗺 地図のボタンを下へ移動しました",
+   body:"「スタンプを押す」ボタン、現在地追跡ボタン、地図の向きボタンを少し画面下方向へ移動しました。"},
   {id:"2026-12-25-game-header",date:"2026-12-25",title:"🎮 ミニゲーム画面を見やすくしました",
    body:"ミニゲーム画面で、タイトルの次の行にポイントと所持金を表示するようにしました。"},
   {id:"2026-12-25-radius200",date:"2026-12-25",title:"📍 登録範囲を200mに統一しました",
