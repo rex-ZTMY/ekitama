@@ -3147,7 +3147,7 @@ function gameCard(key){
     <div style="font-size:30px;line-height:1.1">${g.icon}</div>
     <b style="font-size:14px">${g.title}</b>${helpBtn("game-"+key)}
     <div class="small">${st.plays?`ベスト ${st.best}${g.unit} ／ ${st.plays}回`:g.cur==="both"?"両pt各2〜8＋🪙10〜60":"2〜8pt＋🪙5〜30"}</div>
-    <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}" style="width:100%;margin-top:6px;padding:8px 0">あそぶ</button>
+    <button class="btn ${g.cur==="michi"?"orange":g.cur==="both"?"":"green"}" data-game="${key}" style="width:100%;margin-top:6px;padding:8px 0${g.cur==="both"?";background:#7b1fa2":""}">あそぶ</button>
   </div>`;
 }
 function renderGames(){
@@ -3744,6 +3744,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-hard-color",date:"2026-12-25",title:"🟣 高難易度ゲームの色を紫にしました",
+   body:"高難易度ミニゲームのボタンの色を、道の駅・鉄道と区別できる紫にしました。"},
   {id:"2026-12-25-hard-games",date:"2026-12-25",title:"🔥 高難易度ミニゲーム4種を追加",
    body:"クリアすると道の駅・鉄道の両ポイントがもらえ、コインも多め（🪙10〜60）の高難易度ミニゲームを4種追加しました。\n🚀 スターシューティング、🧱 ブロック崩し、☄️ よけよけサバイバル、🧠 記憶リズムです。既存の8種より難しくなっています。"},
   {id:"2026-12-25-clothes-size",date:"2026-12-25",title:"👗 服のサイズをキャラに合わせました",
