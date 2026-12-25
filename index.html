@@ -417,6 +417,10 @@ const MANUAL={
 
 【どうぐ】
 ・目覚まし時計（🪙500）：就寝中に使うと1時間起こせます。3回使うと壊れて新しく買えます（1個ある間は再購入できません）。起こしている間にドリンクを使うと、ホットミルクは即寝、ミルクコーヒーは3時間延長、ブラックコーヒーはその日眠らなくなります。
+・おでかけコンパス（🪙400）：使うとその日、駅登録の範囲が50m広がります（1日1回）。
+・カメラ（🪙600）：キャラの今の姿をアルバムに記念写真として残せます（何回でも使えます）。
+・お風呂セット（🪙300）：機嫌と元気度が大きく回復します（1日1回）。
+・プレゼント箱（🪙200）：開けるとランダムでアイテムがもらえます（使うと消費）。
 
 【コーディネート】
 ・マーケットの「ふく」でぼうし・トップス・ボトムス・靴（各10種）を買えます。育成画面の着せ替えで着せると見た目に反映されます。世代交代などで終わる時、着ていた服は消費され、その姿でアルバムに残ります。
@@ -487,6 +491,7 @@ let mode="michi",bookMode="michi",displayMode="michi"; // displayMode: michi/eki
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
 let visits={michi:{},eki:{}};
 const REGISTER_RADIUS={michi:200,eki:200}; // 登録半径は固定（道の駅・鉄道駅とも200m）
+function effectiveRadius(m){return REGISTER_RADIUS[m]+(typeof settings!=="undefined"&&settings.compassDate===todayStr()?50:0)}
 let settings={notifyDist:{michi:1000,eki:500},notify:true,registerNotify:true,headingUp:false};
 let points={michi:0,eki:0,earned:{michi:0,eki:0},log:{michi:{},eki:{}}};
 let pet=null;
@@ -653,7 +658,7 @@ function updatePosGraphics(){
   else posMarker.setLngLat([pos.lng,pos.lat]);
   const acc=map.getSource("accuracy"),rad=map.getSource("radius");
   if(acc)acc.setData(circleGeo(pos.lng,pos.lat,Math.max(accuracy||0,10)));
-  if(rad)rad.setData(circleGeo(pos.lng,pos.lat,REGISTER_RADIUS[mode]));
+  if(rad)rad.setData(circleGeo(pos.lng,pos.lat,effectiveRadius(mode)));
 }
 // ---------- ポイント ----------
 function awardPoints(m,s,first){
@@ -748,7 +753,7 @@ function findStampTarget(m){
   // スタンプを押せる駅を探す。道の駅は半径内の最寄り未訪問駅（なければ再訪ポイントがもらえる最寄り登録済み駅）、
   // 鉄道駅は最寄り1駅だけが対象。範囲外・GPS精度が粗い場合は対象なし。
   if(!pos||(accuracy&&accuracy>100))return null;
-  const radius=REGISTER_RADIUS[m],today=todayStr();
+  const radius=effectiveRadius(m),today=todayStr();
   let hit=null,hitD=1e18,near=null,nearD=1e18;
   for(const s of stations[m]){
     const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
@@ -800,10 +805,10 @@ function pressStamp(m){
       const d=haversine(pos.lat,pos.lng,s.latitude,s.longitude);
       if(d<nearD){nearD=d;near=s}
     }
-    if(near&&nearD<=REGISTER_RADIUS[m]&&visits[m][near.id])
+    if(near&&nearD<=effectiveRadius(m)&&visits[m][near.id])
       toast(`${stationLabel(m,near)}は登録済みです（本日のポイントは獲得済み）`,null,null,6000,`check:registered:${m}:${near.id}`);
     else if(near)
-      toast(`登録範囲（半径${REGISTER_RADIUS[m]}m）の外です。最寄りの${MODES[m].label}${stationLabel(m,near)}まで${fmtDist(nearD)}`,null,null,6000,`check:none:${m}:${near.id}`);
+      toast(`登録範囲（半径${effectiveRadius(m)}m）の外です。最寄りの${MODES[m].label}${stationLabel(m,near)}まで${fmtDist(nearD)}`,null,null,6000,`check:none:${m}:${near.id}`);
     updateStampButton();
     return;
   }
@@ -1938,6 +1943,39 @@ function petAction(key){
     renderPet();
     return;
   }
+  if(it.kind==="tool"&&key!=="alarmclock"){
+    if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
+    if(pet.sleeping&&key!=="camera"){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
+    let msg="";
+    if(key==="compass"){
+      if(settings.compassDate===todayStr()){toast("🧭 おでかけコンパスは今日はもう使いました",null,null,6000,"pet:compass-daily");return}
+      settings.compassDate=todayStr();saveSettings();
+      msg="今日は駅登録の範囲が50m広がります（半径250m）";
+    }else if(key==="camera"){
+      const lv=levelFromExp(pet.exp).level;
+      album.push({id:Date.now()+"-photo",generation:pet.generation,name:pet.nameSet?pet.name:"（名前なし）",
+        tribe:pet.tribe,sex:pet.sex,level:lv,stage:stageFromLevel(lv),form:formFromPersonality(personality().type).num,old:lv>=40,
+        stageLabel:stageLabelFor(lv,personality().type,pet.sex),bornAt:pet.bornAt,endedAt:new Date().toISOString(),outcome:"記念写真",
+        partnerTribe:null,childTribe:null,tastes:pet.tastes||null,tasteKnown:pet.tasteKnown||{},worn:pet.worn?{...pet.worn}:null});
+      saveAlbum();msg="記念写真をアルバムに残しました";
+    }else if(key==="bathset"){
+      if(pet.bathDate===todayStr()){toast("🛁 お風呂セットは今日はもう使いました",null,null,6000,"pet:bath-daily");return}
+      pet.bathDate=todayStr();
+      pet.mood=Math.min(100,pet.mood+40);pet.energy=Math.min(100,pet.energy+40);pet.exp+=5;
+      msg="機嫌と元気度が大きく回復しました";
+    }else if(key==="presentbox"){
+      market.foods[key]--;
+      const pool=Object.keys(MARKET_ITEMS).filter(k=>["food","snack","drink"].includes(MARKET_ITEMS[k].genre));
+      const rk=pool[Math.floor(Math.random()*pool.length)];
+      market.foods[rk]=(market.foods[rk]||0)+1;
+      msg=`${MARKET_ITEMS[rk].emoji} ${MARKET_ITEMS[rk].name}が入っていました！`;
+    }
+    saveMarket();savePet();updateProgress();
+    petReaction={emoji:it.emoji,text:it.reaction,at:Date.now()};
+    petAnim={emoji:it.emoji,kind:"recover",at:Date.now()};
+    toast(`${it.emoji} ${it.name}を使いました。${msg}`,null,null,9000,"pet:tool:"+Date.now());
+    playPetChime();renderPet();return;
+  }
   if(it.kind==="tool"&&key==="alarmclock"){
     if(!pet.sleeping){toast("⏰ 目覚まし時計は就寝中に使えます",null,null,6000,"pet:alarm-awake");return}
     if(!((market.alarmUses||0)>0)){toast("⏰ 目覚まし時計を持っていません",null,null,5000,"market:none");return}
@@ -2962,6 +3000,10 @@ const MARKET_ITEMS={
   blackcoffee:{kind:"drink",genre:"drink",emoji:"🖤",name:"ブラックコーヒー",price:100,drink:"blackcoffee",hunger:0,mood:8,energy:20,exp:3,fav:null,reaction:"にがっ！目が冴える！"},
   // ---- どうぐ ----
   alarmclock:{kind:"tool",genre:"tool",emoji:"⏰",name:"目覚まし時計",price:500,exp:0,fav:null,reaction:"りりりりん！起きた！"},
+  compass:{kind:"tool",genre:"tool",emoji:"🧭",name:"おでかけコンパス",price:400,exp:0,fav:null,reaction:"今日は遠くの駅も見つけやすい！"},
+  camera:{kind:"tool",genre:"tool",emoji:"📸",name:"カメラ",price:600,exp:0,fav:null,reaction:"はい、チーズ！"},
+  bathset:{kind:"tool",genre:"tool",emoji:"🛁",name:"お風呂セット",price:300,exp:5,fav:null,reaction:"ぽかぽか、気持ちいい〜"},
+  presentbox:{kind:"tool",genre:"tool",emoji:"🎁",name:"プレゼント箱",price:200,exp:0,fav:null,reaction:"何が入ってるかな？"},
 };
 // ジャンル分け（食べ物／おやつ／おもちゃ／薬）
 for(const k in MARKET_ITEMS){
@@ -2974,7 +3016,11 @@ function itemDesc(it){
   if(it.kind==="drink")return it.drink==="hotmilk"?"その日の就寝時間が3時間早まります。次の日は快活でステータスの減りが遅くなります"
     :it.drink==="milkcoffee"?"その日の就寝時間が3時間遅れます。次の日は寝不足で3時間早く寝ます"
     :"その日は眠らなくなります。次の日は超寝不足でステータスの減りが早まり、3時間早く寝ます";
-  if(it.kind==="tool")return "就寝中に使うと1時間起こせます。3回使うと壊れます（持っている間は再購入できません）";
+  if(it.kind==="tool")return it.name==="目覚まし時計"?"就寝中に使うと1時間起こせます。3回使うと壊れます（持っている間は再購入できません）"
+    :it.name==="おでかけコンパス"?"使うとその日、駅登録の範囲が50m広がります（1日1回）"
+    :it.name==="カメラ"?"キャラの今の姿をアルバムに記念写真として残せます（何回でも使えます）"
+    :it.name==="お風呂セット"?"機嫌と元気度が大きく回復します（1日1回）"
+    :"開けるとランダムでアイテムがもらえます（使うと消費）";
   if(it.kind==="drug")return it.drug==="hunger"?"今日1日、お腹が減らなくなります"
     :it.drug==="mood"?"今日1日、機嫌が減らなくなります":"今日1日、満腹度も機嫌も減らなくなります";
   return it.kind==="food"
@@ -3989,6 +4035,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-tools-more",date:"2026-12-26",title:"🧰 どうぐを4つ追加しました",
+   body:"おでかけコンパス（その日は駅登録の範囲が50m広がる）、カメラ（記念写真をアルバムに残せる）、お風呂セット（機嫌と元気度が大きく回復）、プレゼント箱（ランダムでアイテムがもらえる）を追加しました。"},
   {id:"2026-12-26-drink-tool",date:"2026-12-26",title:"🥛 ドリンクとどうぐを追加しました",
    body:"マーケットに新しいジャンル「ドリンク」と「どうぐ」を追加しました。ホットミルクは就寝時間が3時間早まり次の日は快活に、ミルクコーヒーは3時間遅れて次の日は寝不足に、ブラックコーヒーはその日眠らず次の日は超寝不足になります。どうぐの目覚まし時計は就寝中に使うと1時間起こせて、3回使うと壊れます。"},
   {id:"2026-12-26-clothes-all-fit",date:"2026-12-26",title:"👗 全ての服の見た目を整えました",
