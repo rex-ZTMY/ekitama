@@ -2005,7 +2005,7 @@ function clothesSVG(worn,tribe,part){
     <clipPath id="dressclip"><path d="M ${cx-rx*0.96} ${cy+ry*0.16} L ${cx-rx*0.84} ${cy+ry*0.30} Q ${cx} ${cy+ry*0.38} ${cx+rx*0.84} ${cy+ry*0.30} L ${cx+rx*0.96} ${cy+ry*0.16} Q ${cx+rx*1.02} ${cy+ry*0.42} ${cx+rx*0.88} ${cy+ry*0.56} Q ${cx+rx*0.92} ${cy+ry*0.68} ${cx+rx*0.98} ${cy+ry*0.78} L ${cx+rx*1.22} ${cy+ry*1.04} Q ${cx} ${cy+ry*1.14} ${cx-rx*1.22} ${cy+ry*1.04} L ${cx-rx*0.98} ${cy+ry*0.78} Q ${cx-rx*0.92} ${cy+ry*0.68} ${cx-rx*0.88} ${cy+ry*0.56} Q ${cx-rx*1.02} ${cy+ry*0.42} ${cx-rx*0.96} ${cy+ry*0.16} Z"/></clipPath><g clip-path="url(#dressclip)"><ellipse cx="${cx-rx*0.35}" cy="${cy+ry*0.44}" rx="${rx*0.28}" ry="${ry*0.16}" fill="#fff" opacity=".18"/>
     <text x="108" y="214" font-size="11" fill="#fff" opacity=".92">✿</text><text x="138" y="206" font-size="10" fill="#fff" opacity=".92">✿</text><text x="168" y="214" font-size="11" fill="#fff" opacity=".92">✿</text><text x="196" y="206" font-size="10" fill="#fff" opacity=".92">✿</text><text x="98" y="238" font-size="12" fill="#fff" opacity=".92">✿</text><text x="128" y="232" font-size="11" fill="#fff" opacity=".92">✿</text><text x="158" y="240" font-size="12" fill="#fff" opacity=".92">✿</text><text x="188" y="232" font-size="11" fill="#fff" opacity=".92">✿</text><text x="214" y="242" font-size="12" fill="#fff" opacity=".92">✿</text><text x="88" y="260" font-size="13" fill="#fff" opacity=".92">✿</text><text x="118" y="256" font-size="12" fill="#fff" opacity=".92">✿</text><text x="148" y="264" font-size="13" fill="#fff" opacity=".92">✿</text><text x="178" y="256" font-size="12" fill="#fff" opacity=".92">✿</text><text x="208" y="260" font-size="13" fill="#fff" opacity=".92">✿</text><text x="122" y="220" font-size="10" fill="#fff" opacity=".92">✿</text><text x="182" y="220" font-size="10" fill="#fff" opacity=".92">✿</text></g>`;
   }
-  if(part==="sleeves"&&worn.tops&&["tops3","tops9"].includes(worn.tops)){
+  if(part==="sleeves"&&worn.tops&&["tops1","tops2","tops3","tops6","tops8","tops9","tops10"].includes(worn.tops)){
     const c=CLOTHES[worn.tops].color,st='stroke="rgba(0,0,0,.28)" stroke-width="3"';
     return `<ellipse cx="66" cy="200" rx="21" ry="36" fill="${c}" ${st} transform="rotate(24 66 200)"/>
       <ellipse cx="234" cy="200" rx="21" ry="36" fill="${c}" ${st} transform="rotate(-24 234 200)"/>`;
@@ -2019,6 +2019,21 @@ function clothesSVG(worn,tribe,part){
       <path d="M ${cx-rx} ${neckY+6} Q ${cx} ${neckY-8} ${cx+rx} ${neckY+6}" stroke="#ffee58" stroke-width="5" fill="none"/>
     </g>`;
   }
+  if(bottoms){
+    const n=num(worn.bottoms),c=bottoms.color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
+    if(n===3||n===7){ // スカート
+      s+=`<path d="M ${cx-rx*0.78} ${waistY-4} Q ${cx} ${waistY+12} ${cx+rx*0.78} ${waistY-4} L ${cx+rx*1.0} ${hemY} Q ${cx} ${hemY+18} ${cx-rx*1.0} ${hemY} Z" fill="${c}" ${st}/>
+        ${n===7?`<path d="M ${cx-rx*0.95} ${hemY-4} q 14 14 28 0 q 14 14 28 0 q 14 14 28 0 q 14 14 28 0 q 14 14 28 0" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="6"/>`:""}`;
+    }else if(n===2||n===4){ // 短パン・水着
+      s+=`<path d="M ${cx-rx*0.84} ${waistY-4} Q ${cx} ${waistY+12} ${cx+rx*0.84} ${waistY-4} L ${cx+rx*0.76} ${waistY+ry*0.30} L ${cx+10} ${waistY+ry*0.24} L ${cx} ${waistY+ry*0.16} L ${cx-10} ${waistY+ry*0.24} L ${cx-rx*0.76} ${waistY+ry*0.30} Z" fill="${c}" ${st}/>`;
+    }else{
+      s+=`<path d="M ${cx-rx*0.92} ${waistY-4} Q ${cx} ${waistY+ry*0.14} ${cx+rx*0.92} ${waistY-4}
+        L ${cx+rx*0.78} ${cy+ry*0.94} L ${cx+10} ${cy+ry*0.94} L ${cx} ${waistY+ry*0.34} L ${cx-10} ${cy+ry*0.94}
+        L ${cx-rx*0.78} ${cy+ry*0.94} Z" fill="${c}" ${st}/>`;
+      if(n===9)s+=`<text x="${cx-30}" y="${hemY-16}" font-size="22" text-anchor="middle">⭐</text><text x="${cx+34}" y="${waistY+30}" font-size="18" text-anchor="middle">⭐</text>`;
+      if(n===8)s+=`<circle cx="${cx-36}" cy="${waistY+26}" r="13" fill="rgba(0,0,0,.18)"/><circle cx="${cx+30}" cy="${hemY-22}" r="15" fill="rgba(255,255,255,.22)"/>`;
+    }
+  }
   if(tops){
     const n=num(worn.tops),c=tops.color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
     if(n===4){ // ワンピースはdressパートで描く
@@ -2031,27 +2046,12 @@ function clothesSVG(worn,tribe,part){
     }else{
       s+=`<path d="M ${cx-rx*0.92} ${neckY} Q ${cx} ${neckY-14} ${cx+rx*0.92} ${neckY}
         L ${cx+rx*1.02} ${neckY+ry*0.30} L ${cx+rx*0.80} ${neckY+ry*0.36}
-        L ${cx+rx*0.84} ${waistY} Q ${cx} ${waistY+ry*0.16} ${cx-rx*0.84} ${waistY}
+        L ${cx+rx*0.88} ${cy+ry*0.64} Q ${cx} ${cy+ry*0.72} ${cx-rx*0.88} ${cy+ry*0.64}
         L ${cx-rx*0.80} ${neckY+ry*0.36} L ${cx-rx*1.02} ${neckY+ry*0.30} Z" fill="${c}" ${st}/>`;
       if(n===6)s+=`<path d="M ${cx-rx*0.82} ${neckY+ry*0.30} H ${cx+rx*0.82} M ${cx-rx*0.84} ${waistY-12} H ${cx+rx*0.84}" stroke="rgba(255,255,255,.65)" stroke-width="7"/>`;
       if(n===10)s+=`<text x="${cx}" y="${waistY-14}" font-size="34" text-anchor="middle">⭐</text>`;
       if(n===2)s+=`<path d="M ${cx} ${neckY} V ${waistY}" stroke="rgba(0,0,0,.3)" stroke-width="3"/><path d="M ${cx-16} ${topY-4} L ${cx} ${topY+20} L ${cx+16} ${topY-4}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="4"/>`;
       if(n===8)s+=`<rect x="${cx-rx*0.84}" y="${waistY-14}" width="${rx*1.68}" height="14" fill="#37474f"/>`;
-    }
-  }
-  if(bottoms){
-    const n=num(worn.bottoms),c=bottoms.color,st='stroke="rgba(0,0,0,.28)" stroke-width="3" stroke-linejoin="round"';
-    if(n===3||n===7){ // スカート
-      s+=`<path d="M ${cx-rx*0.78} ${waistY-4} Q ${cx} ${waistY+12} ${cx+rx*0.78} ${waistY-4} L ${cx+rx*1.0} ${hemY} Q ${cx} ${hemY+18} ${cx-rx*1.0} ${hemY} Z" fill="${c}" ${st}/>
-        ${n===7?`<path d="M ${cx-rx*0.95} ${hemY-4} q 14 14 28 0 q 14 14 28 0 q 14 14 28 0 q 14 14 28 0 q 14 14 28 0" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="6"/>`:""}`;
-    }else if(n===2||n===4){ // 短パン・水着
-      s+=`<path d="M ${cx-rx*0.84} ${waistY-4} Q ${cx} ${waistY+12} ${cx+rx*0.84} ${waistY-4} L ${cx+rx*0.76} ${waistY+ry*0.30} L ${cx+10} ${waistY+ry*0.24} L ${cx} ${waistY+ry*0.16} L ${cx-10} ${waistY+ry*0.24} L ${cx-rx*0.76} ${waistY+ry*0.30} Z" fill="${c}" ${st}/>`;
-    }else{
-      s+=`<path d="M ${cx-rx*0.84} ${waistY-4} Q ${cx} ${waistY+ry*0.14} ${cx+rx*0.84} ${waistY-4}
-        L ${cx+rx*0.72} ${hemY} L ${cx+10} ${hemY-6} L ${cx} ${waistY+ry*0.30} L ${cx-10} ${hemY-6}
-        L ${cx-rx*0.72} ${hemY} Z" fill="${c}" ${st}/>`;
-      if(n===9)s+=`<text x="${cx-30}" y="${hemY-16}" font-size="22" text-anchor="middle">⭐</text><text x="${cx+34}" y="${waistY+30}" font-size="18" text-anchor="middle">⭐</text>`;
-      if(n===8)s+=`<circle cx="${cx-36}" cy="${waistY+26}" r="13" fill="rgba(0,0,0,.18)"/><circle cx="${cx+30}" cy="${hemY-22}" r="15" fill="rgba(255,255,255,.22)"/>`;
     }
   }
   if(shoes){
@@ -3911,6 +3911,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-clothes-all-fit",date:"2026-12-26",title:"👗 全ての服の見た目を整えました",
+   body:"袖のある服は袖が腕にかぶさり、トップスは胸から腰まで、ジーンズなどのボトムスは腰から足の半分くらいまで描かれるようになりました。トップスはボトムスよりも上に描画されます。"},
   {id:"2026-12-26-petting-fx",date:"2026-12-26",title:"✨ 撫でている間もエフェクトと効果音が付きました",
    body:"キャラを撫でている間、指の位置にキラキラのエフェクトが出て、やわらかい効果音が鳴るようになりました。"},
   {id:"2026-12-26-petting-se",date:"2026-12-26",title:"💖 撫でたときに効果音が鳴るようになりました",
