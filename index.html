@@ -154,6 +154,8 @@ nav button{font-size:12px}
 .marketitem .emoji{font-size:44px;line-height:1.2}
 .marketitem .price{font-weight:800;color:#e65100}
 .reaction{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fff;border:2px solid #ec407a;color:#880e4f;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap;animation:pop .35s ease-out;z-index:2}
+.bubblebtn{position:absolute;left:10px;top:10px;z-index:4;width:44px;height:44px;border-radius:50%;border:2px solid #ffb300;background:#fff8e1;font-size:22px;cursor:pointer;animation:bob 2.2s ease-in-out infinite}
+.bubblepanel{position:absolute;left:10px;top:60px;z-index:4;background:rgba(255,255,255,.95);border:2px solid #ffb300;color:#5d4037;border-radius:16px;padding:8px 12px;font-weight:700;font-size:13px;max-width:70%;text-align:left}
 .desirebubble{position:absolute;left:10px;top:10px;background:#fff8e1;border:2px solid #ffb300;color:#5d4037;border-radius:16px;padding:6px 10px;font-weight:700;font-size:12px;z-index:3;animation:bob 2.2s ease-in-out infinite;max-width:62%}
 .desirebubble .dicon{font-size:30px;vertical-align:middle;margin-right:4px}
 .reactionitem{position:absolute;right:14%;bottom:12px;font-size:52px;animation:pop .35s ease-out}
@@ -2855,7 +2857,7 @@ function renderPet(){
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
     ${(()=>{const sb=stationBackground();return sb?`<div class="small" style="text-align:center;margin:6px 0">📍 ${MODES[sb.mode].label}${esc(sb.station.name)}の登録範囲内（${sb.label}の背景）</div>`:""})()}
-    <div class="petstage ${!pet.sleeping&&!pet.sickStage?"awake ":""}${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}" style="${(()=>{const sb=stationBackground();return sb?`background:url(${BG_IMAGES[sb.img]}) center/cover no-repeat`:""})()}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
+    <div class="petstage ${!pet.sleeping&&!pet.sickStage?"awake ":""}${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}" style="${(()=>{const sb=stationBackground();return sb?`background:url(${BG_IMAGES[sb.img]}) center/cover no-repeat`:""})()}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${(pet.desire&&!healthLocked()&&!pet.sleeping)||(petReaction&&Date.now()-petReaction.at<120000)?`<button class="bubblebtn" id="bubble-toggle" title="気持ち">💬</button>${bubbleOpen?`<div class="bubblepanel">${pet.desire&&!healthLocked()&&!pet.sleeping?`<div><span style="font-size:24px">${pet.desire.emoji}</span> ${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div>${petReaction.emoji} ${esc(petReaction.text)}</div>`:""}</div>`:""}`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
@@ -2949,6 +2951,7 @@ function renderPet(){
     stageEl.addEventListener("touchend",()=>{lastX=lastY=null;stroke=0});
     stageEl.addEventListener("mouseup",()=>{lastX=lastY=null;stroke=0});
   }
+  const bt=$("#bubble-toggle");if(bt)bt.onclick=e=>{e.stopPropagation();bubbleOpen=!bubbleOpen;renderPet()};
   const tt=$("#taste-toggle");if(tt)tt.onclick=()=>{tasteMemoOpen=!tasteMemoOpen;renderPet()};
   const dt=$("#dress-toggle");if(dt)dt.onclick=()=>{dressOpen=!dressOpen;renderPet()};
   document.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
@@ -3337,6 +3340,7 @@ function stationBackground(){
 }
 function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
 let belongingsGenre=null;
+let bubbleOpen=true;
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
     .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0))
@@ -4209,6 +4213,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-bubble-toggle",date:"2026-12-26",title:"💬 キャラの気持ちを吹き出しで見られるようになりました",
+   body:"育成画面の💬アイコンをタップすると、おねだりやキャラのコメントが展開・収納できるようになりました。"},
   {id:"2026-12-26-pet-wander",date:"2026-12-26",title:"🐾 キャラが歩き回るようになりました",
    body:"起きている間、キャラが育成画面で歩き回ったり跳ねたりするようになりました。"},
   {id:"2026-12-26-background-illustrations",date:"2026-12-26",title:"🖼️ 背景をイラストにしました",
