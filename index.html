@@ -4113,7 +4113,29 @@ function renderStopRound(){
 }
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
+const SERIAL_CODES=[
+  // {hash:"sha256",item:"アイテムキー",count:1,expires:"2027-01-01"}
+];
+async function redeemSerial(code){
+  if(!/^\d{8}$/.test(code)){toast("シリアルコードは8桁の数字です",null,null,6000,"serial:format");return}
+  if(!settings.usedSerials)settings.usedSerials=[];
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
+  const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const entry=SERIAL_CODES.find(e=>e.hash===hash);
+  if(!entry){toast("そのシリアルコードは使えません",null,null,6000,"serial:invalid");return}
+  if(settings.usedSerials.includes(hash)){toast("そのシリアルコードはすでに使われています",null,null,6000,"serial:used");return}
+  if(entry.expires&&todayStr()>entry.expires){toast("そのシリアルコードは有効期限が切れています",null,null,6000,"serial:expired");return}
+  settings.usedSerials.push(hash);saveSettings();
+  const it=MARKET_ITEMS[entry.item]||RARE_ITEMS[entry.item];
+  if(RARE_ITEMS[entry.item])market.rares[entry.item]=(market.rares[entry.item]||0)+(entry.count||1);
+  else if(it&&it.kind==="toy")market.toys[entry.item]=true;
+  else market.foods[entry.item]=(market.foods[entry.item]||0)+(entry.count||1);
+  saveMarket();updateProgress();playPointChime();
+  toast(`🎁 シリアルコードの引換が完了しました：${it?it.emoji+" "+it.name:entry.item} ×${entry.count||1}（もちものに入っています）`,null,null,10000,"serial:ok:"+Date.now());
+}
 const NEWS=[
+  {id:"2026-12-26-serial-code",date:"2026-12-26",title:"🎁 シリアルコードの引換を追加しました",
+   body:"設定画面で8桁の数字のシリアルコードを入力すると、アイテムがもらえるようになりました。コードは1回だけ使えます。"},
   {id:"2026-12-26-belongings-genre",date:"2026-12-26",title:"🎒 持ち物欄をジャンルボタン式にしました",
    body:"持ち物欄はジャンルのボタンを押すと、そのジャンルの持ち物が展開され、もう一度押すと収納されるようになりました。"},
   {id:"2026-12-26-belongings-layout",date:"2026-12-26",title:"🎒 持ち物欄を整えました",
@@ -4393,6 +4415,13 @@ function renderSettings(){
     </div>
     <div class="small" id="s-birth-note">${settings.birthday?`現在の設定：${+settings.birthday.slice(0,2)}月${+settings.birthday.slice(3)}日`:"まだ設定されていません"}</div>
   </div>
+  <div class="card"><b>🎁 シリアルコード</b>
+    <div class="small">8桁の数字のシリアルコードを入力すると、アイテムがもらえます。コードは1回だけ使えます。</div>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+      <input id="s-serial" type="text" inputmode="numeric" maxlength="8" placeholder="8桁の数字" style="font-size:16px;padding:8px;width:160px">
+      <button class="btn orange" id="s-serial-redeem" style="margin:0">引き換える</button>
+    </div>
+  </div>
   <div class="card"><b>💬 ご意見・ご要望</b>
     <div class="small">コーディネートを含めたシステム改善や見た目の改善など、ご意見をお聞かせください。<br>⚠️ いたずらや悪意のあるコメントはやめてください。</div>
     <textarea id="s-comment" rows="4" maxlength="1000" placeholder="ご意見・ご要望を入力してください" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin-top:8px"></textarea>
@@ -4410,6 +4439,7 @@ function renderSettings(){
       toast(`${MODES[m].label}の通知距離を${settings.notifyDist[m]<1000?settings.notifyDist[m]+"m":(settings.notifyDist[m]/1000)+"km"}にしました`,null,null,6000,"info:notify-dist-"+m);
     });
   }
+  $("#s-serial-redeem").onclick=()=>redeemSerial($("#s-serial").value.trim());
   $("#s-comment-send").onclick=()=>{
     const text=$("#s-comment").value.trim();
     if(!text){toast("コメントを入力してください",null,null,5000,"info:comment-empty");return}
