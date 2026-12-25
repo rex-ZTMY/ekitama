@@ -2619,7 +2619,7 @@ function renderGames(){
   el.innerHTML=`
   <div id="game-area"></div>
   <div class="card" style="padding:10px 14px"><b>🎮 ミニゲーム</b>${helpBtn("games")}<br>
-    <span class="small">🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 🪙${market.coins}　🎁デイリー各+${DAILY_PT}pt${dailyBonusDate===todayStr()?"（受取済み）":""}</span>
+    <span class="small">🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 🪙${market.coins}</span>
   </div>
   <div class="small" style="margin:2px 2px 6px"><b>🟠 道の駅ポイント</b></div>
   <div class="gamegrid">${gameCard("catch")}${gameCard("pair")}${gameCard("dango")}${gameCard("fishing")}</div>
@@ -3059,6 +3059,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-game-daily-hide",date:"2026-12-25",title:"🎮 ミニゲーム画面をすっきりさせました",
+   body:"ミニゲーム画面からデイリーボーナスの表示を消しました（デイリーボーナス自体は今まで通りもらえます）。"},
   {id:"2026-12-25-match-anim",date:"2026-12-25",title:"💒 お見合いの演出が追加されました",
    body:"「お見合いする」を選ぶと、キャラ同士がキスをするモーションのあと、夜空に音付きの花火が上がり、子供が生まれて喜ぶモーションが流れるようになりました。その後は今まで通り子供と一緒に画面にいます。"},
   {id:"2026-12-25-match-awake",date:"2026-12-25",title:"💌 お見合いの案内は起きている時間に来ます",
