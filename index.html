@@ -2083,7 +2083,7 @@ function petAction(key){
     }
     pet.hunger=Math.max(0,Math.min(100,pet.hunger+(it.hunger||0)));
     pet.mood=Math.max(0,Math.min(100,pet.mood+(it.mood||0)));
-    pet.energy=Math.max(0,Math.min(100,pet.energy+(it.energy||0)));
+    pet.energy=Math.max(0,Math.min(100,pet.energy+((it.energy||0)<0&&it.kind==="toy"?Math.round(it.energy*1.5):(it.energy||0))));
     pet.exp+=it.exp;pet.lastTick=Date.now();
     pet.sleeping=isSleepTime();
     petReaction={emoji:it.emoji,text:it.reaction,at:Date.now()};
@@ -3384,9 +3384,9 @@ function toyAnimKind(it){
 }
 function playToyBGM(it){
   const n=it.name||"";
-  if(/ギター/.test(n))playNotes([329.63,392,493.88,587.33,659.25,587.33,493.88,392],0.16,0.3);
-  else if(/ピアノ/.test(n))playNotes([523.25,659.25,783.99,1046.5,783.99,659.25],0.18,0.3);
-  else if(/電車|汽車/.test(n))playNotes([392,392,523.25,392,392,659.25],0.15,0.28);
+  if(/ギター/.test(n))playNotes([329.63,392,493.88,587.33,659.25,587.33,493.88,392,329.63,392,493.88,587.33,659.25,783.99,659.25,587.33],0.18,0.3);
+  else if(/ピアノ/.test(n))playNotes([523.25,659.25,783.99,1046.5,783.99,659.25,523.25,659.25,783.99,1046.5,1318.5,1046.5],0.2,0.3);
+  else if(/電車|汽車/.test(n))playNotes([392,392,523.25,392,392,659.25,392,392,523.25,659.25,783.99,659.25],0.16,0.28);
   else if(/ボール|サッカー/.test(n))playNotes([523.25,659.25,783.99],0.14,0.26);
   else if(/たこ|風船|シャボン/.test(n))playNotes([659.25,783.99,880,1046.5],0.2,0.28);
 }
@@ -3506,10 +3506,6 @@ function useItem(key){
     toast(`元気度が足りません（必要 ${-it.energy}／現在 ${Math.floor(pet.energy)}）。回復アイテムを使うか、満腹度・機嫌を上げて回復を待ちましょう`,null,null,7000,"pet:noenergy");
     return;
   }
-  if(it.kind==="toy"&&market.toyExpDate[key]===todayStr()){
-    toast(`${it.emoji} ${it.name}は今日はもう遊びました。明日また遊べます`,null,null,6000,"pet:toy-daily");
-    return;
-  }
   if(it.kind!=="toy"){
     if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
     market.foods[key]--;
@@ -3534,9 +3530,8 @@ function useItem(key){
   const beforeLv=levelFromExp(pet.exp).level,beforeStage=stageFromLevel(beforeLv);
   pet.hunger=Math.max(0,Math.min(100,pet.hunger+(it.hunger||0)));
   pet.mood=Math.max(0,Math.min(100,pet.mood+(it.mood||0)+favMoodBonus));
-  pet.energy=Math.max(0,Math.min(100,pet.energy+(it.energy||0)));
+  pet.energy=Math.max(0,Math.min(100,pet.energy+((it.energy||0)<0&&it.kind==="toy"?Math.round(it.energy*1.5):(it.energy||0))));
   let gained=it.exp+favExpBonus,expNote="";
-  if(it.kind==="toy")market.toyExpDate[key]=todayStr(); // おもちゃは各1日1回まで
   pet.exp+=gained;pet.lastTick=Date.now();
   const reaction=tasteReaction||(fav&&it.reactionFav?it.reactionFav:it.reaction);
   petReaction={emoji:it.emoji,text:reaction,at:Date.now()};
@@ -4266,6 +4261,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-toy-unlimited",date:"2026-12-26",title:"🧸 おもちゃで何回でも遊べるようになりました",
+   body:"おもちゃの1日1回制限をなくし、BGMも長く流れるようになりました。代わりに元気度が減りやすくなっています。"},
   {id:"2026-12-26-toy-animations",date:"2026-12-26",title:"🎸 おもちゃ専用アニメーションとBGMを追加しました",
    body:"ギターは弾く動きと専用BGM、ボールは跳ねる、たこ・シャボン玉はふわふわ、電車は走る、ヨーヨーは回るなど、おもちゃごとに専用アニメーションをするようになりました。"},
   {id:"2026-12-26-motion-genki",date:"2026-12-26",title:"🐾 元気な時だけ動き回るようになりました",
@@ -4405,7 +4402,7 @@ const NEWS=[
   {id:"2026-12-25-nav-compact",date:"2026-12-25",title:"🧭 ナビ案内をコンパクトにしました",
    body:"ナビ中の案内ポップを小さくして、地図が見やすくなりました。経路カードも少しコンパクトにしています。\nあわせて、「スタンプを押す」ボタンの表示を短くしました。"},
   {id:"2026-12-25-toy-daily",date:"2026-12-25",title:"🧸 おもちゃは1日1回までになりました",
-   body:"おもちゃは各1日1回まで遊べるようになりました。遊んだおもちゃは「あそんだ」と表示され、日付が変わるまでボタンが押せなくなります。"},
+   body:"おもちゃは何回でも遊べますが、元気度が減りやすくなっています遊べるようになりました。遊んだおもちゃは「あそんだ」と表示され、日付が変わるまでボタンが押せなくなります。"},
   {id:"2026-12-25-help-buttons",date:"2026-12-25",title:"❓ 説明を「？」ボタンにまとめました",
    body:"画面に書いてあった長い説明を、各カードのタイトルの横にある「？」ボタンにまとめました。？を押すと説明がポップアップで表示されます。\n育成・マーケット・ゲーム・設定の各画面がすっきり見やすくなりました。説明の内容は今まで通り読めます。"},
   {id:"2026-12-25-toy-bonus-anim",date:"2026-12-25",title:"🎁 おもちゃの大好きボーナスとアニメーションを追加しました",
