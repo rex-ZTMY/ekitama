@@ -2475,7 +2475,7 @@ function renderGames(){
   const el=$("#game");if(!el)return;
   el.innerHTML=`
   <div id="game-area"></div>
-  <div class="card" style="padding:10px 14px"><b>🎮 ミニゲーム</b>${helpBtn("games")}
+  <div class="card" style="padding:10px 14px"><b>🎮 ミニゲーム</b>${helpBtn("games")}<br>
     <span class="small">🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 🪙${market.coins}　🎁デイリー各+${DAILY_PT}pt${dailyBonusDate===todayStr()?"（受取済み）":""}</span>
   </div>
   <div class="small" style="margin:2px 2px 6px"><b>🟠 道の駅ポイント</b></div>
@@ -2916,6 +2916,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-game-header",date:"2026-12-25",title:"🎮 ミニゲーム画面を見やすくしました",
+   body:"ミニゲーム画面で、タイトルの次の行にポイントと所持金を表示するようにしました。"},
   {id:"2026-12-25-radius200",date:"2026-12-25",title:"📍 登録範囲を200mに統一しました",
    body:"スタンプの登録可能範囲を、道の駅・鉄道駅とも半径200mで固定しました（道の駅は300mから変更）。"},
   {id:"2026-12-25-rename-stop",date:"2026-12-25",title:"🚃 ゲーム名を変更しました",
