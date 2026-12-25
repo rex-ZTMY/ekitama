@@ -2917,6 +2917,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-loc-zoom",date:"2026-12-25",title:"◎ 現在地に戻すと尺度も戻ります",
+   body:"地図の尺度を変えた状態で現在地ボタンで戻したとき、地図の尺度もデフォルトに戻るようになりました。"},
   {id:"2026-12-25-heading-keep",date:"2026-12-25",title:"🧭 ヘディングアップの向きを保持します",
    body:"ヘディングアップの状態で地図を触ったとき、その時の地図の向きのまま動かせるようになりました（ノースアップに戻りません）。"},
   {id:"2026-12-25-buttons-down",date:"2026-12-25",title:"🗺 地図のボタンを下へ移動しました",
@@ -3194,7 +3196,7 @@ function renderSettings(){
 $("#checkbtn").onclick=()=>pressStamp();
 $("#locbtn").onclick=()=>{
   tracking=true;userMoved=false;updateLocButton();
-  if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:Math.max(map.getZoom(),14),bearing:(settings.headingUp&&lastHeading!=null)?lastHeading:0});
+  if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14,bearing:(settings.headingUp&&lastHeading!=null)?lastHeading:0}); // 尺度はデフォルト（14）に戻す
   else{startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring")}
   toast("◎ 現在地の追跡を開始しました。地図をドラッグすると解除されます",null,null,5000,"loc:tracking");
 };
