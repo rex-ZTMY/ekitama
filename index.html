@@ -412,13 +412,14 @@ const MANUAL={
 ・公共交通機関：Transit API（各事業者のGTFS／公共交通オープンデータ等）
 ・時刻・料金・経路は目安です。座標も目安のため、実際の場所と少しずれる場合があります。`}
 };
-let manualTab="map";
+let manualTab="map",manualOpen=false;
 function manualCard(){
   const tabs=Object.entries(MANUAL).map(([k,v])=>
     `<button data-manual="${k}" class="${manualTab===k?"active-both":""}">${v.label}</button>`).join("");
-  return `<div class="card"><b>📖 説明書</b>
-    <div class="segstatic" style="margin-top:10px">${tabs}</div>
-    <div class="small" style="white-space:pre-wrap;line-height:1.7">${esc(MANUAL[manualTab].body)}</div>
+  return `<div class="card">
+    <button id="manual-toggle" style="width:100%;border:none;background:none;padding:0;text-align:left;font-size:16px;font-weight:800;cursor:pointer;color:inherit">📖 説明書 <span style="float:right">${manualOpen?"⌃ 閉じる":"⌄ 開く"}</span></button>
+    ${manualOpen?`<div class="segstatic" style="margin-top:10px">${tabs}</div>
+    <div class="small" style="white-space:pre-wrap;line-height:1.7">${esc(MANUAL[manualTab].body)}</div>`:""}
   </div>`;
 }
 function helpBtn(key){return `<button class="helpbtn" data-help="${key}" aria-label="説明を見る">?</button>`}
@@ -3294,6 +3295,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-manual-toggle",date:"2026-12-25",title:"📖 説明書を開閉できるようになりました",
+   body:"設定タブの説明書は、ボタンを押すと展開され、もう一度押すと収納できるようになりました。"},
   {id:"2026-12-25-manual",date:"2026-12-25",title:"📖 説明書を追加しました",
    body:"「？」の説明は要点だけの簡単な説明になりました。\n詳しい仕様は、設定タブの「📖 説明書」で地図・育成・ゲーム・マーケット・その他に分けて見られます。"},
   {id:"2026-12-25-timed-events",date:"2026-12-25",title:"👵👴 お見合い案内と移動販売が来るようになりました",
@@ -3526,6 +3529,7 @@ function renderSettings(){
       renderSettings();
     }catch(e){toast("スマホの通知を設定できませんでした",null,null,6000,"info:notify-perm")}
   };
+  const mt=$("#manual-toggle");if(mt)mt.onclick=()=>{manualOpen=!manualOpen;renderSettings()};
   document.querySelectorAll("[data-manual]").forEach(b=>b.onclick=()=>{manualTab=b.dataset.manual;renderSettings()});
   $("#s-locate").onclick=()=>{switchView("map");startWatch();if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14})};
   $("#s-import-legacy").onclick=()=>importLegacy(false);
