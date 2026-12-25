@@ -2946,6 +2946,7 @@ function renderPet(){
     if(!pet.worn)pet.worn={};
     pet.worn[slot]=key||null;savePet();renderPet();
   });
+  document.querySelectorAll("[data-belongings-genre]").forEach(b=>b.onclick=()=>{belongingsGenre=belongingsGenre===b.dataset.belongingsGenre?null:b.dataset.belongingsGenre;renderPet()});
   document.querySelectorAll("[data-use-item]").forEach(b=>b.onclick=()=>useItem(b.dataset.useItem));
   document.querySelectorAll("[data-use-rare]").forEach(b=>b.onclick=()=>useRareItem(b.dataset.useRare));
   const goMarket=$("#pet-gomarket");if(goMarket)goMarket.onclick=()=>switchView("market");
@@ -3280,6 +3281,7 @@ const RARE_ITEMS={
   ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:55,energy:40,exp:25,fav:"taiyo"}
 };
 function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
+let belongingsGenre=null;
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
     .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0))
@@ -3315,9 +3317,13 @@ function belongingsCard(){
     const g=(it&&it.genre)||"other";
     (grouped[g]=grouped[g]||[]).push(k);
   }
-  const groupsHTML=Object.keys(GENRE_LABEL).filter(g=>grouped[g]&&grouped[g].length)
-    .map(g=>`<div class="small" style="margin:12px 2px 4px"><b>${GENRE_LABEL[g]}</b></div>`+grouped[g].map(row).join("")).join("")
-    +(rares.length?`<div class="small" style="margin:12px 2px 4px"><b>🌟 レアアイテム</b></div>`+rares.map(rareRow).join(""):"");
+  if(rares.length)grouped.rare=rares;
+  const genreKeys=Object.keys(GENRE_LABEL).filter(g=>grouped[g]&&grouped[g].length).concat(rares.length?["rare"]:[]);
+  const groupsHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">`
+    +genreKeys.map(g=>`<button class="btn ${belongingsGenre===g?"orange":"gray"}" data-belongings-genre="${g}" style="margin:0">${g==="rare"?"🌟 レアアイテム":GENRE_LABEL[g]}（${grouped[g].length}）${belongingsGenre===g?" ⌃":" ⌄"}</button>`).join("")
+    +`</div>`
+    +(belongingsGenre&&grouped[belongingsGenre]
+      ?`<div style="margin-top:8px">`+(belongingsGenre==="rare"?rares.map(rareRow).join(""):grouped[belongingsGenre].map(row).join(""))+`</div>`:"");
   return `<div class="card"><b>🎒 もちもの</b>${helpBtn("belongings")} <span class="small">所持金 🪙${market.coins}</span>
     ${allKeys.length||rares.length?groupsHTML
       :`<div class="small" style="margin-top:6px">まだ何も持っていません。</div>`}
@@ -4108,6 +4114,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-belongings-genre",date:"2026-12-26",title:"🎒 持ち物欄をジャンルボタン式にしました",
+   body:"持ち物欄はジャンルのボタンを押すと、そのジャンルの持ち物が展開され、もう一度押すと収納されるようになりました。"},
   {id:"2026-12-26-belongings-layout",date:"2026-12-26",title:"🎒 持ち物欄を整えました",
    body:"持ち物がジャンルごとに見やすく分かれました。お世話や持ち物を使った後は、キャラの画面に戻って反応が見られるようになりました。"},
   {id:"2026-12-26-pref-complete",date:"2026-12-26",title:"👑 県コンプリートで超特別アイテムがもらえます",
