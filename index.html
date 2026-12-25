@@ -1724,7 +1724,7 @@ const TRIBES={
   taiyo:{label:"たいよう族",body:"#ffcc80",belly:"#fff3e0",accent:"#ef6c00",rx:88,ry:94,desc:"太陽の光"}
 };
 const TRIBE_KEYS=Object.keys(TRIBES);
-const SEX_LABEL={male:"オス ♂",female:"メス ♀"};
+const SEX_LABEL={male:'オス <span style="vertical-align:2px">♂</span>',female:'メス <span style="vertical-align:2px">♀</span>'};
 const randomTribe=()=>TRIBE_KEYS[Math.floor(Math.random()*TRIBE_KEYS.length)];
 const randomSex=()=>Math.random()<0.5?"male":"female";
 function addDaysStr(dateStr,days){
@@ -2404,8 +2404,8 @@ function petSVGFor(o){
   if(o.tribe==="mizu")front=`<path d="M 118 214 q 12 14 0 24 q -12 -10 0 -24 Z M 182 214 q 12 14 0 24 q -12 -10 0 -24 Z" fill="${tribe.accent}" opacity=".8"/>`;
   // 雌雄の印（メス=ピンクのリボン／オス=青い蝶ネクタイ）
   const sexMark=sex==="female"
-    ?`<g transform="translate(${150+tribe.rx*0.6},${168-tribe.ry*0.8})"><path d="M 0 0 L -26 -14 L -24 14 Z M 0 0 L 26 -14 L 24 14 Z" fill="#ec407a"/><circle r="8" fill="#c2185b"/></g>`
-    :`<g transform="translate(150,${168+tribe.ry*0.58})"><path d="M 0 0 L -24 -12 L -24 12 Z M 0 0 L 24 -12 L 24 12 Z" fill="#1565c0"/><circle r="7" fill="#0d47a1"/></g>`;
+    ?`<g transform="translate(206,84)"><path d="M 0 0 L -26 -14 L -24 14 Z M 0 0 L 26 -14 L 24 14 Z" fill="#ec407a"/><circle r="8" fill="#c2185b"/></g>`
+    :`<g transform="translate(150,226)"><path d="M 0 0 L -24 -12 L -24 12 Z M 0 0 L 24 -12 L 24 12 Z" fill="#1565c0"/><circle r="7" fill="#0d47a1"/></g>`;
   // 大人の姿1〜3の小物（若者は小さめに先取り）
   let formItem="";
   if(stage>=3){
@@ -4238,8 +4238,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
-  {id:"2026-12-26-sexmark-fix",date:"2026-12-26",title:"🎀 雌雄の印の位置を直しました",
-   body:"メスのリボンとオスの蝶ネクタイの位置を、キャラの体型に合わせて直しました。"},
+  {id:"2026-12-26-sexmark-fix",date:"2026-12-26",title:"♀ 説明文の♂♀マークの位置を直しました",
+   body:"キャラの説明で♂♀マークが下にずれていたのを直しました。"},
   {id:"2026-12-26-bubble-motion-fix",date:"2026-12-26",title:"💬 吹き出しとキャラの動きを直しました",
    body:"吹き出しボタンでコメントが展開できるようになり、キャラは初期位置に戻らず動き続けるようになりました。"},
   {id:"2026-12-26-bubble-autohide",date:"2026-12-26",title:"💬 キャラのコメントが自動で消えるようになりました",
