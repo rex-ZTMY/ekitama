@@ -273,11 +273,11 @@ const HELP={
   license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
   care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。どちらのポイントで育てるかで、大人になったときの姿が変わります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n経験値はお世話・アイテムのほか、駅訪問（道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5）、ミニゲーム（成績で+2〜10）、デイリーボーナス（+10）、おねだり達成（+10）でももらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまごは寝ません。幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝て、起きる時間は全段階9時です。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
   health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
-  match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内は、大人になって1日経つと、起きている時間帯に1日1回来ます。"},
+  match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内は、大人になって次の日から、11時と19時におせっかい婆さんが来て、1時間だけ選べます。"},
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
   farewell:{title:"お別れについて",body:"お別れすると、育てていたキャラは旅立ち、部屋が空っぽになります。その後、新たなキャラを第1世代のたまごから育てることができます。記録はアルバムに残ります。"},
   album:{title:"アルバムについて",body:"今まで育てたキャラの記録です。世代交代・お別れ・老衰・病気のときに、名前や族、レベル、結末などがここへ記録されます。"},
-  market:{title:"えきたまマーケット",body:"お金（コイン🪙）はミニゲーム（成績で1回🪙5〜30）と、道の駅を訪れたとき（初訪問🪙+50・再訪🪙+20）にもらえます。\n\n買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。おもちゃは一回買ったら使っても消えません。特効薬は重病を治します。\n\n好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。"},
+  market:{title:"えきたまマーケット",body:"お金（コイン🪙）はミニゲーム（成績で1回🪙5〜30）と、道の駅を訪れたとき（初訪問🪙+50・再訪🪙+20）にもらえます。\n\n買った食べ物・回復アイテムは育成タブの「もちもの」から使え、使うと消費されます。\n\n10時と18時には移動販売のじいちゃんが育成画面に来て、マーケットにない限定アイテム（全20種類）を1時間だけ買えます（たまごの間は来ません）。おもちゃは一回買ったら使っても消えません。特効薬は重病を治します。\n\n好きな族がいるものは、その族のキャラが大喜びして上昇値にボーナスが付きます（おもちゃは上昇値の半分、最低でも機嫌+15・経験値+3）。"},
   games:{title:"ミニゲームについて",body:"お出かけできない日でも、ミニゲームで少しずつポイントを貯められます。1回の獲得は成績に応じて2〜8ptの6段階で、何回でも遊べます。\n\nあわせて、えきたまマーケットで使えるお金（コイン🪙）も1回🪙5〜30貯まります。駅巡りの方が効率よく貯まるので、お出かけと組み合わせて遊んでください。"},
   "game-catch":{title:"🧺 おみやげキャッチ",body:"30秒間、屋台に現れる特産品をタップ！通常+1点、⭐は+3点、🪨は-2点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
@@ -1431,6 +1431,10 @@ function showDetail(m,s){
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
+  if((name==="game"||name==="market")&&typeof activeTimedEvent==="function"&&activeTimedEvent()){
+    toast("今は選択中です。育成画面で選んでからにしましょう",null,null,6000,"event:lock");
+    return;
+  }
   if(name!=="news")prevView=name;
   if(name!=="game"&&typeof quitGame==="function")quitGame(true);
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
@@ -2085,9 +2089,9 @@ function checkLifeEvents(){
       }
     }
     // お見合いの案内（大人になって1日経過後、1日1回。キャラが起きている時間帯にだけ来る）
-    if(matchmakingEligible()&&!isSleepTime(Date.now())&&pet.matchDeclinedDate!==today&&pet.matchNotifiedDate!==today){
-      pet.matchNotifiedDate=today;savePet();
-      setTimeout(()=>toast("💌 お見合いの案内が届いています","育成タブへ",()=>switchView("pet"),10000,"pet:match:"+today),800);
+    if(activeTimedEvent()&&activeTimedEvent().type==="match"&&pet.matchNotifiedDate!==today+"-"+new Date().getHours()){
+      pet.matchNotifiedDate=today+"-"+new Date().getHours();savePet();
+      setTimeout(()=>toast("👵 おせっかい婆さんのお見合い案内が来ています","育成タブへ",()=>switchView("pet"),10000,"pet:match:"+pet.matchNotifiedDate),800);
     }
   }finally{lifeChecking=false}
 }
@@ -2104,6 +2108,106 @@ function albumCard(){
       </div>
     </div>`).join("");
   return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${helpBtn("album")}${rows}</div>`;
+}
+// ---------- 時間帯イベント（お見合い案内・移動販売） ----------
+// お見合い：大人になって次の日から、11時と19時に案内が来て1時間選べる
+// 移動販売：たまご以外いつでも、10時と18時に来て1時間選べる（限定アイテム20種）
+const VENDOR_ITEMS={
+  v_candy:{kind:"food",emoji:"🍬",name:"じいちゃんの飴",price:20,hunger:8,mood:12,energy:0,exp:3,reaction:"昔ながらの味！"},
+  v_mochi:{kind:"food",emoji:"🍡",name:"手作り団子",price:35,hunger:18,mood:14,energy:0,exp:4,reaction:"もちもち！"},
+  v_juice:{kind:"recover",emoji:"🥤",name:"特製ジュース",price:45,hunger:5,mood:10,energy:18,exp:3,reaction:"元気が出た！"},
+  v_bread:{kind:"food",emoji:"🥐",name:"焼きたてパン",price:55,hunger:30,mood:12,energy:0,exp:5,reaction:"ふわふわ！"},
+  v_soup:{kind:"food",emoji:"🍲",name:"山菜スープ",price:70,hunger:35,mood:16,energy:8,exp:6,reaction:"ほっとする味！"},
+  v_fish:{kind:"food",emoji:"🐟",name:"川魚の塩焼き",price:90,hunger:45,mood:14,energy:5,exp:7,reaction:"香ばしい！"},
+  v_honey:{kind:"recover",emoji:"🍯",name:"山のはちみつ",price:110,hunger:15,mood:20,energy:25,exp:6,reaction:"あま〜い！"},
+  v_cheese:{kind:"food",emoji:"🧀",name:"牧場チーズ",price:130,hunger:40,mood:22,energy:0,exp:8,reaction:"濃厚！"},
+  v_steak:{kind:"food",emoji:"🥩",name:"特上ステーキ",price:220,hunger:75,mood:28,energy:10,exp:12,reaction:"豪華！"},
+  v_sushi:{kind:"food",emoji:"🍣",name:"職人の寿司",price:260,hunger:65,mood:34,energy:5,exp:14,reaction:"絶品！"},
+  v_elixir:{kind:"recover",emoji:"🧪",name:"元気の秘薬",price:300,hunger:0,mood:15,energy:80,exp:8,reaction:"力がみなぎる！"},
+  v_truffle:{kind:"food",emoji:"🍄",name:"黒トリュフ",price:450,hunger:50,mood:40,energy:10,exp:18,reaction:"高級な香り！"},
+  v_caviar:{kind:"food",emoji:"🫙",name:"キャビア缶",price:600,hunger:55,mood:45,energy:10,exp:22,reaction:"贅沢！"},
+  v_goldapple:{kind:"food",emoji:"🍏",name:"黄金りんご飴",price:750,hunger:60,mood:55,energy:20,exp:26,reaction:"キラキラ！"},
+  v_phoenix:{kind:"recover",emoji:"🪶",name:"不死鳥の羽スープ",price:900,hunger:40,mood:40,energy:100,exp:30,reaction:"完全回復！"},
+  v_dragon:{kind:"food",emoji:"🐉",name:"ドラゴン肉",price:1200,hunger:100,mood:60,energy:30,exp:40,reaction:"伝説の味！"},
+  v_rainbow:{kind:"food",emoji:"🌈",name:"虹色パフェ",price:1500,hunger:80,mood:80,energy:30,exp:50,reaction:"夢みたい！"},
+  v_star:{kind:"recover",emoji:"⭐",name:"星屑ドリンク",price:1800,hunger:30,mood:60,energy:100,exp:60,reaction:"星の力！"},
+  v_moon:{kind:"food",emoji:"🌙",name:"月の満月餅",price:2200,hunger:100,mood:90,energy:50,exp:75,reaction:"月明かりの味！"},
+  v_king:{kind:"food",emoji:"👑",name:"王様のフルコース",price:3000,hunger:100,mood:100,energy:80,exp:100,reaction:"最高級！"}
+};
+function eventWindowKey(hour){return todayStr()+"-"+hour}
+function activeTimedEvent(){
+  if(!pet||pet.state!=="alive")return null;
+  const h=new Date().getHours();
+  // 移動販売 10時・18時（たまご以外）
+  if((h===10||h===18)&&levelFromExp(pet.exp).level>=2&&!healthLocked()){
+    const key=eventWindowKey(h);
+    if(pet.vendorDismissed!==key)return {type:"vendor",key,hour:h};
+  }
+  // お見合い案内 11時・19時（大人になって次の日から）
+  if((h===11||h===19)&&matchmakingEligible()){
+    const key=eventWindowKey(h);
+    if(pet.matchDeclinedKey!==key)return {type:"match",key,hour:h};
+  }
+  return null;
+}
+function vendorStock(key){
+  // 窓ごとに決まった4品（同じ時間帯では変わらない）
+  let seed=0;for(const c of key)seed=(seed*31+c.charCodeAt(0))>>>0;
+  const rand=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296};
+  const keys=Object.keys(VENDOR_ITEMS);
+  const picked=[];
+  while(picked.length<4){
+    const k=keys[Math.floor(rand()*keys.length)];
+    if(!picked.includes(k))picked.push(k);
+  }
+  return picked;
+}
+function eventCardHTML(ev){
+  if(ev.type==="match"){
+    return `<div class="card" style="border:2px solid #ec407a;text-align:center">
+      <div style="font-size:56px">👵</div>
+      <b style="font-size:18px">おせっかい婆さんのお見合い案内</b>
+      <div class="small" style="margin:8px 0">「いい人がいるのよ〜。お見合いしてみない？」<br>選べるのは${ev.hour+1}時までです。</div>
+      <button class="btn" id="event-match" style="background:#ec407a;width:100%">💒 お見合いする</button>
+      <button class="btn gray" id="event-decline" style="width:100%;margin-top:8px">お見合いしない</button>
+    </div>`;
+  }
+  const stock=vendorStock(ev.key);
+  return `<div class="card" style="border:2px solid #fb8c00">
+    <div style="text-align:center">
+      <div style="font-size:56px">👴</div>
+      <b style="font-size:18px">移動販売のじいちゃん</b>
+      <div class="small" style="margin:8px 0">「ここでしか買えない限定品だよ」<br>所持金 🪙${market.coins} ／ 選べるのは${ev.hour+1}時までです。</div>
+    </div>
+    ${stock.map(k=>{
+      const it=VENDOR_ITEMS[k];
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f3f4">
+        <span>${it.emoji} <b>${it.name}</b> <span class="small">（限定）</span><br><span class="small">${itemDesc(it)}</span></span>
+        <button class="btn ${market.coins>=it.price?"orange":"gray"}" data-vendor-buy="${k}" ${market.coins<it.price?"disabled":""} style="margin:0;white-space:nowrap">🪙${it.price} 買う</button>
+      </div>`;
+    }).join("")}
+    <button class="btn gray" id="event-decline" style="width:100%;margin-top:10px">買わない</button>
+  </div>`;
+}
+function bindEventCard(ev){
+  const decline=$("#event-decline");
+  if(decline)decline.onclick=()=>{
+    if(ev.type==="match")pet.matchDeclinedKey=ev.key;
+    else pet.vendorDismissed=ev.key;
+    savePet();renderPet();
+  };
+  const match=$("#event-match");
+  if(match)match.onclick=acceptMatchmaking;
+  document.querySelectorAll("[data-vendor-buy]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.vendorBuy,it=VENDOR_ITEMS[k];
+    if(market.coins<it.price)return;
+    market.coins-=it.price;
+    market.foods[k]=(market.foods[k]||0)+1;
+    saveMarket();updateProgress();
+    toast(`${it.emoji} ${it.name}を買いました（もちものに入っています）`,null,null,7000,"vendor:buy:"+Date.now());
+    playNotes([1046.5,1318.5],0.12,0.22);
+    renderPet();
+  });
 }
 function renderPet(){
   checkLifeEvents();
@@ -2137,17 +2241,22 @@ function renderPet(){
     $("#pet-newegg").onclick=startNewEgg;
     return;
   }
+  const timedEvent=activeTimedEvent();
+  if(timedEvent){
+    // 選択画面の間は、育成画面では選択肢しか選べない
+    el.innerHTML=`
+    <div class="card" style="text-align:center">
+      <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>
+      <div class="petstage">${petSVG()}</div>
+    </div>
+    ${eventCardHTML(timedEvent)}`;
+    bindEventCard(timedEvent);
+    return;
+  }
   const lvInfo=levelFromExp(pet.exp),stage=stageFromLevel(lvInfo.level),pers=personality();
   const tribe=TRIBES[pet.tribe];
   const childHTML=pet.child?`<div class="childwrap" title="子供">${petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:"happy"})}</div>`:"";
-  const matchBanner=matchmakingEligible()&&!pet.sleeping&&pet.matchDeclinedDate!==todayStr()?`
-  <div class="card" style="border:2px solid #ec407a">
-    <b>💌 お見合いの案内が届いています</b>${helpBtn("match")}
-    <div style="margin-top:10px">
-      <button class="btn" id="pet-match" style="background:#ec407a">💒 お見合いする</button>
-      <button class="btn gray" id="pet-match-decline">今日はやめておく</button>
-    </div>
-  </div>`:"";
+  const matchBanner="";
   const locked=healthLocked();
   const zeroStats=STAT_KEYS.filter(k=>pet[k]<=0).map(k=>STAT_LABEL[k]).join("・");
   const healthBanner=pet.sickStage===1?`
@@ -2446,10 +2555,11 @@ function useRareItem(key){
   renderPet();
 }
 function belongingsCard(){
-  const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0);
+  const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
+    .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0));
   const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy"&&market.toys[k]);
   const row=key=>{
-    const it=MARKET_ITEMS[key];
+    const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key];
     const label=it.kind!=="toy"?`${it.emoji} ${it.name} ×${market.foods[key]}`:`${it.emoji} ${it.name}`;
     const playedToday=it.kind==="toy"&&market.toyExpDate[key]===todayStr();
     const btn=it.kind==="food"?"たべる":it.kind==="toy"?(playedToday?"あそんだ":"あそぶ"):"つかう";
@@ -2477,7 +2587,7 @@ function belongingsCard(){
   </div>`;
 }
 function useItem(key){
-  const it=MARKET_ITEMS[key];if(!it||pet.state!=="alive")return;
+  const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key];if(!it||pet.state!=="alive")return;
   tickPet();
   if(it.kind==="medicine"){
     if(pet.sickStage!==3){toast("特効薬は重病のときに使えます",null,null,6000,"pet:medicine");return}
@@ -3052,6 +3162,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-timed-events",date:"2026-12-25",title:"👵👴 お見合い案内と移動販売が来るようになりました",
+   body:"大人になって次の日から、11時と19時におせっかい婆さんのお見合い案内が来て、1時間だけ選べます。\n10時と18時には移動販売のじいちゃんが来て、マーケットにない限定アイテム（全20種類、低額から高額まで）を1時間だけ買えます（たまごの間は来ません）。\n選択画面の間は、育成画面では選択肢しか選べず、ゲームとマーケットのタブも開けません（他のタブは開けます）。"},
   {id:"2026-12-25-match-adult",date:"2026-12-25",title:"💌 お見合いの案内の条件を変更しました",
    body:"お見合いの案内は、Lv.20ではなく、大人になって1日経ったら来るようになりました。"},
   {id:"2026-12-25-no-next-info",date:"2026-12-25",title:"🐣 育成画面をすっきりさせました",
