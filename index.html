@@ -23,11 +23,15 @@ header h1{font-size:16px;margin:0;white-space:nowrap}
 #progress{font-size:12px;color:#5f6368;white-space:nowrap}
 #points{font-size:13px;font-weight:700;color:#7b1fa2;white-space:nowrap}
 #searchwrap{flex:1;position:relative;min-width:0}
-#search{width:100%;padding:9px 12px;border:1px solid #dadce0;border-radius:999px;font-size:15px;outline:none;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#search{width:100%;padding:9px 36px 9px 12px;border:1px solid #dadce0;border-radius:999px;font-size:15px;outline:none;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 #suggest{position:absolute;top:44px;left:0;right:0;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);max-height:50vh;overflow:auto;display:none;z-index:20}
 #suggest div{padding:11px 14px;border-bottom:1px solid #f1f3f4;cursor:pointer;font-size:15px}
 #suggest div:active{background:#f3e5f5}
 #suggest small{color:#80868b;margin-left:6px}
+#searchclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:none;border-radius:50%;background:#f1f3f4;color:#5f6368;font-size:15px;cursor:pointer;display:none;z-index:2}
+.histrow{display:flex;align-items:center;gap:6px}
+.histrow .histname{flex:1;min-width:0}
+.histdel{border:none;background:#f1f3f4;border-radius:50%;width:26px;height:26px;color:#5f6368;cursor:pointer;flex:none}
 main{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;display:none}
 .view.active{display:block}
@@ -193,6 +197,7 @@ nav button{font-size:12px}
   <div><h1>えきたま</h1><div id="progress">読み込み中…</div><div id="points"></div></div>
   <div id="searchwrap">
     <input id="search" type="search" placeholder="駅名・都道府県で検索" autocomplete="off">
+    <button id="searchclear" aria-label="検索文字を消す">✕</button>
     <div id="suggest"></div>
   </div>
   <button id="mailbtn" title="お知らせ" aria-label="お知らせ">📬<span id="mailbadge"></span></button>
@@ -288,7 +293,7 @@ const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points
   pet:"stampquest.pet.v1",notify:"stampquest.notify.v1",pos:"stampquest.lastpos.v1",imported:"stampquest.legacyImported.v1",
   games:"stampquest.games.v1",daily:"stampquest.dailyBonus.v1",
   newsRead:"stampquest.newsRead.v1",newsNotified:"stampquest.newsNotified.v1",album:"stampquest.album.v1",
-  market:"stampquest.market.v1"};
+  market:"stampquest.market.v1",searchHistory:"stampquest.searchHistory.v1"};
 // 道の駅は鉄道駅より数が少なく密度も低いため、獲得ポイントを多めにする
 const PT={michi:{first:100,revisit:40},eki:{first:50,revisit:20}};
 const MICHI_COINS={first:50,revisit:20}; // 道の駅を訪れるとコインももらえる
@@ -2928,6 +2933,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-search-history",date:"2026-12-25",title:"🔍 検索履歴と✕ボタンを追加しました",
+   body:"駅検索の候補の一番上に、過去に検索した駅が2駅出るようになりました。候補の✕を押すと消せます。\n検索バーにも✕が付き、押すと入力した文字を消せます。"},
   {id:"2026-12-25-exp-methods",date:"2026-12-25",title:"⭐ 経験値のもらい方が増えました",
    body:"経験値が、お世話・アイテム以外でももらえるようになりました。\n・駅訪問：道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5\n・ミニゲーム：成績で+2〜10\n・デイリーボーナス：+10\n・おねだり達成：+10"},
   {id:"2026-12-25-sleep-hours",date:"2026-12-25",title:"💤 寝る時間を変更しました",
@@ -3228,8 +3235,25 @@ $("#compassbtn").onclick=()=>{
 };
 updateCompassButton();
 $("#statuschip").onclick=()=>toast("位置情報が使えない場合は、ブラウザのサイト設定で位置情報を許可してください。スタンプ登録にはGPS判定が必要です",null,null,8000,"loc:help");
-const searchEl=$("#search"),suggestEl=$("#suggest");
+const searchEl=$("#search"),suggestEl=$("#suggest"),searchClearEl=$("#searchclear");
+let searchHistory=loadJSON(LS.searchHistory,[]);
+if(!Array.isArray(searchHistory))searchHistory=[];
+function saveSearchHistory(){localStorage.setItem(LS.searchHistory,JSON.stringify(searchHistory))}
+function addSearchHistory(m,s){
+  searchHistory=searchHistory.filter(x=>!(x.m===m&&x.id===s.id));
+  searchHistory.unshift({m,id:s.id});
+  searchHistory=searchHistory.slice(0,10);
+  saveSearchHistory();
+}
+function updateSearchClear(){searchClearEl.style.display=searchEl.value?"block":"none"}
+searchClearEl.onclick=()=>{
+  searchEl.value="";
+  updateSearchClear();
+  searchEl.focus();
+  renderSuggest();
+};
 function renderSuggest(){
+  updateSearchClear();
   const q=searchEl.value.trim();
   let hits=[];
   if(q){
@@ -3244,19 +3268,39 @@ function renderSuggest(){
       hits.push(...stations[m].map(s=>({m,s,d:haversine(pos.lat,pos.lng,s.latitude,s.longitude)})));
     hits.sort((a,b)=>a.d-b.d);
     hits=hits.slice(0,20);
-  }else{
-    suggestEl.innerHTML="<div>現在地を取得すると、近い駅が表示されます</div>";
+  }
+  // 過去に検索した駅を一番上に2駅出す（表示対象のものだけ）
+  const hist=searchHistory
+    .filter(x=>displayModes().includes(x.m)&&byId[x.m].has(x.id))
+    .slice(0,2)
+    .map(x=>({m:x.m,s:byId[x.m].get(x.id),hist:true}));
+  const histKeys=new Set(hist.map(x=>x.m+":"+x.s.id));
+  hits=hits.filter(x=>!histKeys.has(x.m+":"+x.s.id));
+  const all=[...hist,...hits];
+  if(!all.length){
+    suggestEl.innerHTML=q?"<div>該当なし</div>":"<div>現在地を取得すると、近い駅が表示されます</div>";
     suggestEl.style.display="block";
     return;
   }
-  suggestEl.innerHTML=hits.map(({m,s,d})=>{
+  suggestEl.innerHTML=all.map(({m,s,d,hist:isHist})=>{
     const dist=d!=null?d:(pos?haversine(pos.lat,pos.lng,s.latitude,s.longitude):null);
-    return `<div data-id="${s.id}" data-mode="${m}">${visits[m][s.id]?MODES[m].emoji:"⚪"} ${esc(s.name)}${m==="eki"?"駅":""}<small>${MODES[m].label}・${esc(s.prefecture)}${m==="eki"?" "+esc(lineSummary(s,1,q)):""}${dist!=null?"・"+fmtDist(dist):""}</small></div>`;
-  }).join("")||"<div>該当なし</div>";
+    const label=`${visits[m][s.id]?MODES[m].emoji:"⚪"} ${esc(s.name)}${m==="eki"?"駅":""}<small>${isHist?"🕐 検索履歴・":""}${MODES[m].label}・${esc(s.prefecture)}${m==="eki"?" "+esc(lineSummary(s,1,q)):""}${dist!=null?"・"+fmtDist(dist):""}</small>`;
+    return isHist
+      ?`<div class="histrow" data-id="${s.id}" data-mode="${m}"><span class="histname">${label}</span><button class="histdel" data-del="${m}:${s.id}" aria-label="候補から消す">✕</button></div>`
+      :`<div data-id="${s.id}" data-mode="${m}">${label}</div>`;
+  }).join("");
   suggestEl.style.display="block";
+  suggestEl.querySelectorAll(".histdel").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const [m,id]=b.dataset.del.split(":");
+    searchHistory=searchHistory.filter(x=>!(x.m===m&&x.id===+id));
+    saveSearchHistory();
+    renderSuggest();
+  });
   suggestEl.querySelectorAll("div[data-id]").forEach(d=>d.onclick=()=>{
     const m=d.dataset.mode,s=byId[m].get(+d.dataset.id);
-    suggestEl.style.display="none";searchEl.value=s.name;
+    addSearchHistory(m,s);
+    suggestEl.style.display="none";searchEl.value=s.name;updateSearchClear();
     switchView("map");userMoved=true;stopTracking();
     if(map)map.flyTo({center:[s.longitude,s.latitude],zoom:14});
     showDetail(m,s);
