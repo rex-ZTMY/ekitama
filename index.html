@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>えきたま</title>
 <meta name="description" content="道の駅と鉄道駅を巡ってスタンプとポイントを集め、キャラクターを育てるWebアプリ">
 <meta name="theme-color" content="#7b1fa2">
@@ -16,7 +16,7 @@
 <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:#202124;background:#f8f9fa}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:#202124;background:#f8f9fa;touch-action:manipulation}
 #app{display:flex;flex-direction:column;height:100dvh}
 header{padding:8px 12px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;gap:10px;z-index:5}
 header h1{font-size:16px;margin:0;white-space:nowrap}
@@ -57,6 +57,7 @@ main{flex:1;position:relative;overflow:hidden}
 .seg button{border:none;background:none;padding:9px 16px;font-size:14px;font-weight:700;color:#5f6368;cursor:pointer}
 .seg button.active-michi{background:#f57c00;color:#fff}
 .seg button.active-eki{background:#0a7a42;color:#fff}
+.seg button.active-both{background:#7b1fa2;color:#fff}
 nav{display:flex;background:#fff;border-top:1px solid #e0e0e0;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;padding:10px 0 8px;border:none;background:none;font-size:13px;color:#5f6368;cursor:pointer}
 nav button.active{color:#6a1b9a;font-weight:700;border-top:3px solid #7b1fa2}
@@ -203,6 +204,7 @@ nav button{font-size:12px}
     <div class="seg" id="mapseg">
       <button data-mode="michi">🟠 道の駅</button>
       <button data-mode="eki">🟢 鉄道駅</button>
+      <button data-mode="both">両方</button>
     </div>
     <div id="statuschip">現在地を取得中…</div>
     <button id="checkbtn" class="disabled">スタンプを押す</button>
@@ -291,7 +293,7 @@ const LS={visits:"stampquest.visits.v1",settings:"stampquest.settings.v1",points
 const PT={michi:{first:100,revisit:40},eki:{first:50,revisit:20}};
 const MICHI_COINS={first:50,revisit:20}; // 道の駅を訪れるとコインももらえる
 const DAILY_PT=10;
-let mode="michi",bookMode="michi";
+let mode="michi",bookMode="michi",displayMode="michi"; // displayMode: michi/eki/both（地図・検索の表示対象）
 const stations={michi:[],eki:[]},byId={michi:new Map(),eki:new Map()};
 let visits={michi:{},eki:{}};
 const REGISTER_RADIUS={michi:300,eki:200}; // 登録半径は固定（道の駅300m／鉄道駅200m）
@@ -305,6 +307,7 @@ Object.assign(settings,loadJSON(LS.settings,{}));
 delete settings.radius; // 旧バージョンで保存された半径設定は無視する（固定値を使用）
 settings.notifyDist=Object.assign({michi:1000,eki:500},settings.notifyDist||{});
 settings.notify=settings.notify!==false;settings.registerNotify=settings.registerNotify!==false;settings.headingUp=!!settings.headingUp;
+if(["michi","eki","both"].includes(settings.mapDisplay)){displayMode=settings.mapDisplay;if(displayMode!=="both")mode=displayMode}
 settings.avoidTollHighway=!!settings.avoidTollHighway; // 車ルートで有料・高速道路を使わない
 points=Object.assign(points,loadJSON(LS.points,{}));
 points.earned=Object.assign({michi:0,eki:0},points.earned||{});
@@ -440,10 +443,16 @@ function updateProgress(){
   $("#progress").textContent=parts.join("　");
   $("#points").textContent=`🟠${points.michi}pt　🟢${points.eki}pt　🪙${market.coins}`;
 }
+function displayModes(){return displayMode==="both"?["michi","eki"]:[displayMode]}
 function geojson(m){
-  return {type:"FeatureCollection",features:stations[m].map(s=>({type:"Feature",geometry:{type:"Point",coordinates:[s.longitude,s.latitude]},properties:{id:s.id,name:s.name,prefecture:s.prefecture,visited:visits[m][s.id]?1:0}}))};
+  return {type:"FeatureCollection",features:stations[m].map(s=>({type:"Feature",geometry:{type:"Point",coordinates:[s.longitude,s.latitude]},properties:{id:s.id,mode:m,name:s.name,prefecture:s.prefecture,visited:visits[m][s.id]?1:0}}))};
 }
-function refreshPins(){if(mapReady&&map.getSource("stations"))map.getSource("stations").setData(geojson(mode));updateProgress()}
+function geojsonDisplay(){
+  const features=[];
+  for(const m of displayModes())features.push(...geojson(m).features);
+  return {type:"FeatureCollection",features};
+}
+function refreshPins(){if(mapReady&&map.getSource("stations"))map.getSource("stations").setData(geojsonDisplay());updateProgress()}
 function circleGeo(lng,lat,r){
   const pts=[];for(let i=0;i<=64;i++){const a=i/64*2*Math.PI;const dLat=r/111320*Math.cos(a),dLng=r/(111320*Math.cos(lat*Math.PI/180))*Math.sin(a);pts.push([lng+dLng,lat+dLat])}
   return {type:"Feature",geometry:{type:"Polygon",coordinates:[pts]},properties:{}};
@@ -560,9 +569,17 @@ function findStampTarget(m){
     return {station:near,dist:nearD,first:false};
   return null;
 }
+function stampTargetAny(){
+  let best=null;
+  for(const m of displayModes()){
+    const t=findStampTarget(m);
+    if(t&&(!best||t.dist<best.t.dist))best={m,t};
+  }
+  return best;
+}
 function updateStampButton(){
   const btn=$("#checkbtn");if(!btn)return;
-  const t=findStampTarget(mode);
+  const t=stampTargetAny();
   if(t){
     btn.classList.add("ready");btn.classList.remove("disabled");
     btn.textContent="🔴 スタンプを押す";
@@ -572,8 +589,8 @@ function updateStampButton(){
   }
 }
 function pressStamp(m){
-  // 手動で「スタンプを押す」。範囲外では登録できない。
-  m=m||mode;
+  // 手動で「スタンプを押す」。範囲外では登録できない。両方表示では近い方の駅が対象。
+  if(!m){const any=stampTargetAny();m=any?any.m:mode}
   if(!pos){startWatch();toast("現在地を取得しています…",null,null,6000,"loc:acquiring");return}
   if(accuracy&&accuracy>100){
     toast(`GPS精度が粗いため判定を保留しました（±${Math.round(accuracy)}m）`,null,null,6000,"check:accuracy");
@@ -715,20 +732,23 @@ function googleStyleTweaks(){
 }
 function applyModeColors(){
   document.querySelectorAll("#mapseg button").forEach(b=>{
-    b.className=b.dataset.mode===mode?("active-"+mode):"";
+    b.className=b.dataset.mode===displayMode?("active-"+displayMode):"";
   });
   updateStampButton();
   if(!mapReady)return;
   const c=MODES[mode].color,light=MODES[mode].light;
   try{
-    map.setPaintProperty("radius-line","line-color",c);
-    map.setPaintProperty("clusters","circle-color",["case",["==",["get","visitedSum"],["get","point_count"]],c,["==",["get","visitedSum"],0],"#9e9e9e",light]);
-    map.setPaintProperty("pins","circle-color",["case",["==",["get","visited"],1],c,"#9e9e9e"]);
+    map.setPaintProperty("radius-line","line-color",displayMode==="both"?"#7b1fa2":c);
+    map.setPaintProperty("clusters","circle-color",["case",["==",["get","visitedSum"],["get","point_count"]],displayMode==="both"?"#7b1fa2":c,["==",["get","visitedSum"],0],"#9e9e9e",displayMode==="both"?"#ce93d8":light]);
+    map.setPaintProperty("pins","circle-color",["case",["!=",["get","visited"],1],"#9e9e9e",["==",["get","mode"],"eki"],MODES.eki.color,MODES.michi.color]);
   }catch(e){}
   refreshPins();updatePosGraphics();
 }
 function setMode(m){
-  mode=m;applyModeColors();
+  displayMode=m;
+  if(m!=="both")mode=m;
+  settings.mapDisplay=m;saveSettings();
+  applyModeColors();
 }
 document.querySelectorAll("#mapseg button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function initMap(){
@@ -774,7 +794,7 @@ function initMap(){
       const f=map.queryRenderedFeatures(e.point,{layers:["clusters"]})[0];
       map.getSource("stations").getClusterExpansionZoom(f.properties.cluster_id).then(z=>map.easeTo({center:f.geometry.coordinates,zoom:z}));
     });
-    map.on("click","pins",e=>{const s=byId[mode].get(e.features[0].properties.id);if(s)showDetail(mode,s)});
+    map.on("click","pins",e=>{const p=e.features[0].properties;const m=p.mode||mode;const s=byId[m].get(p.id);if(s)showDetail(m,s)});
     applyModeColors();updatePosGraphics();
   });
 }
@@ -2896,6 +2916,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-display-search",date:"2026-12-25",title:"🗺 表示切替と検索を改善しました",
+   body:"画面の拡大縮小ができないよう固定しました（地図の拡大縮小は今まで通りできます）。\n地図左上の切替で、道の駅だけ・鉄道駅だけ・両方合わせて表示を選べるようになりました。両方表示では近い方の駅でスタンプを押せます。\n駅検索は、空欄のときに現在地から近い順で候補が出るようになりました。検索結果にも距離が表示されます。"},
   {id:"2026-12-25-games8",date:"2026-12-25",title:"🎮 ミニゲームが8種類になりました",
    body:"ミニゲームが道の駅ポイント用4種類・鉄道ポイント用4種類の計8種類になりました。新しく🍡串だんご作り、🎣釣りチャレンジ、🚦信号ダッシュ、🔢数字タッチが追加されています。\nゲーム選択画面は2列のコンパクト表示になり、スクロールなしで見渡せます。ゲーム中はBGMと効果音が鳴るようになりました。"},
   {id:"2026-12-25-sleep-energy",date:"2026-12-25",title:"💤 睡眠と元気度の仕組みを変更しました",
@@ -3179,19 +3201,41 @@ $("#compassbtn").onclick=()=>{
 updateCompassButton();
 $("#statuschip").onclick=()=>toast("位置情報が使えない場合は、ブラウザのサイト設定で位置情報を許可してください。スタンプ登録にはGPS判定が必要です",null,null,8000,"loc:help");
 const searchEl=$("#search"),suggestEl=$("#suggest");
-searchEl.addEventListener("input",()=>{
+function renderSuggest(){
   const q=searchEl.value.trim();
-  if(!q){suggestEl.style.display="none";return}
-  const hits=stations[mode].filter(s=>matchesQuery(mode,s,q)).slice(0,20);
-  suggestEl.innerHTML=hits.map(s=>`<div data-id="${s.id}">${visits[mode][s.id]?MODES[mode].emoji:"⚪"} ${esc(s.name)}${mode==="eki"?"駅":""}<small>${esc(s.prefecture)}${mode==="eki"?" "+esc(lineSummary(s,1,q)):""}</small></div>`).join("")||"<div>該当なし</div>";
+  let hits=[];
+  if(q){
+    for(const m of displayModes())
+      hits.push(...stations[m].filter(s=>matchesQuery(m,s,q)).map(s=>({m,s})));
+    if(pos)hits.sort((a,b)=>haversine(pos.lat,pos.lng,a.s.latitude,a.s.longitude)
+      -haversine(pos.lat,pos.lng,b.s.latitude,b.s.longitude));
+    hits=hits.slice(0,20);
+  }else if(pos){
+    // 空欄のときは現在地から近い順に候補を出す
+    for(const m of displayModes())
+      hits.push(...stations[m].map(s=>({m,s,d:haversine(pos.lat,pos.lng,s.latitude,s.longitude)})));
+    hits.sort((a,b)=>a.d-b.d);
+    hits=hits.slice(0,20);
+  }else{
+    suggestEl.innerHTML="<div>現在地を取得すると、近い駅が表示されます</div>";
+    suggestEl.style.display="block";
+    return;
+  }
+  suggestEl.innerHTML=hits.map(({m,s,d})=>{
+    const dist=d!=null?d:(pos?haversine(pos.lat,pos.lng,s.latitude,s.longitude):null);
+    return `<div data-id="${s.id}" data-mode="${m}">${visits[m][s.id]?MODES[m].emoji:"⚪"} ${esc(s.name)}${m==="eki"?"駅":""}<small>${MODES[m].label}・${esc(s.prefecture)}${m==="eki"?" "+esc(lineSummary(s,1,q)):""}${dist!=null?"・"+fmtDist(dist):""}</small></div>`;
+  }).join("")||"<div>該当なし</div>";
   suggestEl.style.display="block";
   suggestEl.querySelectorAll("div[data-id]").forEach(d=>d.onclick=()=>{
-    const s=byId[mode].get(+d.dataset.id);suggestEl.style.display="none";searchEl.value=s.name;
+    const m=d.dataset.mode,s=byId[m].get(+d.dataset.id);
+    suggestEl.style.display="none";searchEl.value=s.name;
     switchView("map");userMoved=true;stopTracking();
     if(map)map.flyTo({center:[s.longitude,s.latitude],zoom:14});
-    showDetail(mode,s);
+    showDetail(m,s);
   });
-});
+}
+searchEl.addEventListener("input",renderSuggest);
+searchEl.addEventListener("focus",renderSuggest);
 document.addEventListener("click",e=>{if(!e.target.closest("#searchwrap"))suggestEl.style.display="none"});
 async function boot(){
   try{
