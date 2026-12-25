@@ -450,7 +450,7 @@ const MANUAL={
 ・ヘッダーの📬から更新内容を見られます。未読があるとバッジが付きます。
 
 【シリアルコード】
-・設定画面で8桁の数字のシリアルコードを入力すると、アイテムやコイン・ポイントがもらえます。
+・設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。
 ・コードは1回だけ使えます。有効期限が切れたコードは引き換えできません。
 
 【出典・ライセンス】
@@ -4122,7 +4122,7 @@ const SERIAL_CODES=[
   {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200}
 ];
 async function redeemSerial(code){
-  if(!/^\d{8}$/.test(code)){toast("シリアルコードは8桁の数字です",null,null,6000,"serial:format");return}
+  if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
   if(!settings.usedSerials)settings.usedSerials=[];
   const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
   const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -4146,8 +4146,10 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-serial-format",date:"2026-12-26",title:"🎁 シリアルコードの形式を変更しました",
+   body:"シリアルコードは16字以内の英数字（大文字・小文字・数字）に対応しました。"},
   {id:"2026-12-26-serial-code",date:"2026-12-26",title:"🎁 シリアルコードの引換を追加しました",
-   body:"設定画面で8桁の数字のシリアルコードを入力すると、アイテムがもらえるようになりました。コードは1回だけ使えます。"},
+   body:"設定画面でシリアルコード（16字以内の英数字）を入力すると、アイテムがもらえるようになりました。コードは1回だけ使えます。"},
   {id:"2026-12-26-belongings-genre",date:"2026-12-26",title:"🎒 持ち物欄をジャンルボタン式にしました",
    body:"持ち物欄はジャンルのボタンを押すと、そのジャンルの持ち物が展開され、もう一度押すと収納されるようになりました。"},
   {id:"2026-12-26-belongings-layout",date:"2026-12-26",title:"🎒 持ち物欄を整えました",
@@ -4428,9 +4430,9 @@ function renderSettings(){
     <div class="small" id="s-birth-note">${settings.birthday?`現在の設定：${+settings.birthday.slice(0,2)}月${+settings.birthday.slice(3)}日`:"まだ設定されていません"}</div>
   </div>
   <div class="card"><b>🎁 シリアルコード</b>
-    <div class="small">8桁の数字のシリアルコードを入力すると、アイテムやコイン・ポイントがもらえます。コードは1回だけ使えます。</div>
+    <div class="small">シリアルコード（16字以内の英数字）を入力すると、アイテムやコイン・ポイントがもらえます。コードは1回だけ使えます。</div>
     <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
-      <input id="s-serial" type="text" inputmode="numeric" maxlength="8" placeholder="8桁の数字" style="font-size:16px;padding:8px;width:160px">
+      <input id="s-serial" type="text" maxlength="16" placeholder="16字以内の英数字" style="font-size:16px;padding:8px;width:160px">
       <button class="btn orange" id="s-serial-redeem" style="margin:0">引き換える</button>
     </div>
   </div>
