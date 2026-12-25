@@ -244,7 +244,7 @@ const HELP={
   legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
   backup:{title:"記録のバックアップ",body:"スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。\n\n移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。"},
   license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
-  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌・元気度は100から24時間で0になる速さで減ります（寝ている間の元気度は回復）。どれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
+  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまご・幼体・子供は20時〜9時、若者は21時〜9時、大人・老体は22時〜9時の間寝ます。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
   health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
   match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内はLv.20〜29の間、1日1回来ます。"},
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
@@ -1523,7 +1523,8 @@ function stageLabelFor(level,persType,sex){
   if(stage===4)return formFromPersonality(persType).label;
   return STAGES[stage].name;
 }
-// 健康状態：満腹度・機嫌・元気度は100から24時間で0になる速さで減る（寝ている間の元気度は回復）。
+// 健康状態：満腹度・機嫌は起きている間、100から24時間で0になる速さで減る。
+// 元気度は自動で回復し（満腹度・機嫌が高いほど速い）、どちらかが0だと減っていく。
 // どれか1項目でも0の状態が続くと、1時間で膨れるモーション、3時間で病気（治療ボタン1〜2回で回復）、
 // 12時間で重病（特効薬が必要）、24時間で死神が出現し、10分後に呪われて死亡する。
 const STAT_KEYS=["hunger","mood","energy"];
@@ -1608,26 +1609,55 @@ function treatPet(){
   }
   renderPet();
 }
+// 睡眠時間：たまご・幼体・子供は20時〜9時、若者は21時〜9時、大人・老体は22時〜9時。
+// 寝ている間はどのメーターも減らず、元気度が回復する。
+function sleepStartHour(){
+  const stage=stageFromLevel(levelFromExp(pet.exp).level);
+  return stage<=2?20:stage===3?21:22;
+}
+function isSleepTime(at){
+  const h=new Date(at).getHours();
+  return h>=sleepStartHour()||h<9;
+}
 function tickPet(now){
   if(pet.state!=="alive")return;
   now=now||Date.now();
-  const hours=Math.max(0,(now-(pet.lastTick||now))/3600000);
-  if(hours>0){
-    const before={hunger:pet.hunger,mood:pet.mood,energy:pet.energy};
-    pet.hunger=Math.max(0,pet.hunger-DECAY_PER_HOUR*hours);
-    pet.mood=Math.max(0,pet.mood-DECAY_PER_HOUR*hours);
-    if(pet.sleeping)pet.energy=Math.min(100,pet.energy+25*hours);
-    else pet.energy=Math.max(0,pet.energy-DECAY_PER_HOUR*hours);
-    pet.lastTick=now;
-    // アプリを閉じている間に0になった場合は、0になった時刻を逆算する
-    for(const k of STAT_KEYS){
-      if(pet[k]<=0&&before[k]>0&&!(pet.zeroSince&&pet.zeroSince[k])){
-        const rate=(k==="energy"&&pet.sleeping)?0:DECAY_PER_HOUR;
-        if(rate>0)pet.zeroSince[k]=now-Math.max(0,hours-before[k]/rate)*3600000;
+  let remaining=Math.max(0,(now-(pet.lastTick||now))/3600000);
+  if(remaining>0){
+    let cursor=pet.lastTick||now;
+    const zeroAt={};
+    // 睡眠時間帯をまたぐ場合に備え、最大1時間ずつ区切って計算する
+    while(remaining>0){
+      const step=Math.min(1,remaining);
+      const before={hunger:pet.hunger,mood:pet.mood,energy:pet.energy};
+      if(isSleepTime(cursor)){
+        pet.energy=Math.min(100,pet.energy+12*step);
+      }else{
+        pet.hunger=Math.max(0,pet.hunger-DECAY_PER_HOUR*step);
+        pet.mood=Math.max(0,pet.mood-DECAY_PER_HOUR*step);
+        if(before.hunger<=0||before.mood<=0){
+          pet.energy=Math.max(0,pet.energy-DECAY_PER_HOUR*step);
+        }else{
+          // 満腹度・機嫌が高いほど元気度の回復が速い（平均100で+8/時、50で+4/時）
+          const rate=8*((before.hunger+before.mood)/2)/100;
+          pet.energy=Math.min(100,pet.energy+rate*step);
+        }
       }
+      for(const k of STAT_KEYS){
+        if(before[k]>0&&pet[k]<=0&&zeroAt[k]==null){
+          const rate=DECAY_PER_HOUR;
+          zeroAt[k]=cursor+Math.min(step,before[k]/rate)*3600000;
+        }
+      }
+      cursor+=step*3600000;
+      remaining-=step;
     }
+    pet.lastTick=now;
+    for(const k of STAT_KEYS)
+      if(pet[k]<=0&&zeroAt[k]!=null&&!(pet.zeroSince&&pet.zeroSince[k]))pet.zeroSince[k]=zeroAt[k];
     savePet();
   }
+  pet.sleeping=isSleepTime(now);
   updateHealth(now);
 }
 const PET_ACTIONS={
@@ -1644,14 +1674,14 @@ function petAction(key){
     return;
   }
   const act=PET_ACTIONS[key];
-  if(pet.sleeping){toast(`${pet.name}は寝ています。起こしてからにしましょう`,null,null,5000,"pet:sleeping");return}
+  if(pet.sleeping){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
   const cur=pet.payWith;
   if(points[cur]<act.cost){
     toast(`${MODES[cur].label}ポイントが足りません（${act.cost}pt必要）`,null,null,6000,"pet:nopoint");
     return;
   }
   if(act.energyCost&&pet.energy<act.energyCost){
-    toast(`元気度が足りません（必要 ${act.energyCost}／現在 ${Math.floor(pet.energy)}）。寝かせるか、マーケットの回復アイテムで回復しましょう`,null,null,7000,"pet:noenergy");
+    toast(`元気度が足りません（必要 ${act.energyCost}／現在 ${Math.floor(pet.energy)}）。回復アイテムを使うか、満腹度・機嫌を上げて回復を待ちましょう`,null,null,7000,"pet:noenergy");
     return;
   }
   const beforeLv=levelFromExp(pet.exp).level;
@@ -1676,18 +1706,6 @@ function petAction(key){
   }
   fulfillDesire("care",key);
   checkLifeEvents();
-  renderPet();
-}
-function toggleSleep(){
-  if(pet.state!=="alive")return;
-  tickPet();
-  if(healthLocked()){
-    toast(pet.sickStage>=4?"💀 死神がいて何もできません…":"🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");
-    return;
-  }
-  pet.sleeping=!pet.sleeping;pet.lastTick=Date.now();savePet();
-  toast(pet.sleeping?`💤 ${pet.name}を寝かせました。元気度が回復します`:`☀️ ${pet.name}が起きました`,null,null,5000,"pet:sleep:"+Date.now());
-  if(pet.sleeping)fulfillDesire("sleep","sleep");
   renderPet();
 }
 // ---------- 見た目（族 × 雌雄 × 段階） ----------
@@ -2025,7 +2043,7 @@ function renderPet(){
     <div class="actions">
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${locked||pet.sleeping||points[pet.payWith]<a.cost||(a.energyCost&&pet.energy<a.energyCost)?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}${a.energyCost&&pet.energy<a.energyCost?"（元気度不足）":""}</small></button>`).join("")}
     </div>
-    <button class="btn ${pet.sleeping?"orange":"blue"}" id="pet-sleep" ${locked?"disabled":""} style="width:100%;margin-top:12px">${pet.sleeping?"☀️ 起こす":"💤 寝かせる（無料・元気度回復）"}</button>
+    <div class="small" style="text-align:center;margin-top:10px">${pet.sleeping?`💤 寝ています（${sleepStartHour()}時〜9時・元気度が回復中）`:`🌙 睡眠時間は${sleepStartHour()}時〜9時です`}</div>
   </div>
   ${belongingsCard()}
   ${pet.nameSet
@@ -2047,7 +2065,6 @@ function renderPet(){
   const treatBtn=$("#pet-treat");if(treatBtn)treatBtn.onclick=treatPet;
   const medBtn=$("#pet-medicine");if(medBtn)medBtn.onclick=()=>useItem("specialmedicine");
   const buyMedBtn=$("#pet-buymedicine");if(buyMedBtn)buyMedBtn.onclick=()=>switchView("market");
-  $("#pet-sleep").onclick=toggleSleep;
   $("#pet-farewell").onclick=farewell;
   const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
   const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
@@ -2248,7 +2265,7 @@ function useRareItem(key){
   const it=RARE_ITEMS[key];if(!it||pet.state!=="alive")return;
   tickPet();
   if(healthLocked()){toast("🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");return}
-  if(pet.sleeping){toast(`${pet.name}は寝ています。起こしてからにしましょう`,null,null,5000,"pet:sleeping");return}
+  if(pet.sleeping){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
   if(levelFromExp(pet.exp).level<2){toast("たまごはまだ食べられません",null,null,6000,"pet:egg-item");return}
   if(!(market.rares[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
   market.rares[key]--;saveMarket();
@@ -2315,13 +2332,13 @@ function useItem(key){
     toast(pet.sickStage>=4?"💀 死神がいて何もできません…":"🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");
     return;
   }
-  if(pet.sleeping){toast(`${pet.name}は寝ています。起こしてからにしましょう`,null,null,5000,"pet:sleeping");return}
+  if(pet.sleeping){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
   if(levelFromExp(pet.exp).level<2){
     toast("たまごはまだ食べたり遊んだりできません。生まれてからにしましょう",null,null,6000,"pet:egg-item");
     return;
   }
   if(it.energy<0&&pet.energy<-it.energy){
-    toast(`元気度が足りません（必要 ${-it.energy}／現在 ${Math.floor(pet.energy)}）。寝かせるか、回復アイテムで回復しましょう`,null,null,7000,"pet:noenergy");
+    toast(`元気度が足りません（必要 ${-it.energy}／現在 ${Math.floor(pet.energy)}）。回復アイテムを使うか、満腹度・機嫌を上げて回復を待ちましょう`,null,null,7000,"pet:noenergy");
     return;
   }
   if(it.kind==="toy"&&market.toyExpDate[key]===todayStr()){
@@ -2662,6 +2679,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-sleep-energy",date:"2026-12-25",title:"💤 睡眠と元気度の仕組みを変更しました",
+   body:"元気度は起きていても寝ていても自動で回復するようになりました。満腹度・機嫌が高いほど回復が速く、低いと遅くなり、どちらかが0だと減っていきます。\n寝かせるボタンはなくなり、たまご・幼体・子供は20時〜9時、若者は21時〜9時、大人・老体は22時〜9時の間寝るようになりました。寝ている間はどのメーターも減らず、元気度が回復します。"},
   {id:"2026-12-25-desire-items-only",date:"2026-12-25",title:"💭 おねだり対象をマーケットのアイテムのみにしました",
    body:"おねだりの対象を、えきたまマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃのみに変更しました。"},
   {id:"2026-12-25-desire",date:"2026-12-25",title:"💭 おねだりとレアアイテムを追加しました",
