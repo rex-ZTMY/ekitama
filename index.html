@@ -2024,7 +2024,7 @@ function petAction(key){
     petReaction={emoji:it.emoji,text:it.reaction,at:Date.now()};
     petAnim={emoji:it.emoji,kind:"recover",at:Date.now()};
     toast(`${it.emoji} ${it.name}を使いました。${msg}`,null,null,9000,"pet:tool:"+Date.now());
-    playPetChime();renderPet();return;
+    playPetChime();renderPet();scrollToPet();return;
   }
   if(it.kind==="tool"&&key==="alarmclock"){
     if(!pet.sleeping){toast("⏰ 目覚まし時計は就寝中に使えます",null,null,6000,"pet:alarm-awake");return}
@@ -2067,7 +2067,7 @@ function petAction(key){
     petAnim={emoji:it.emoji,kind:"recover",at:Date.now()};
     savePet();updateProgress();playPetChime();
     toast(`${it.emoji} ${it.name}を飲みました。${msg}（起きる時間は9時のままです）`,null,null,9000,"pet:drink:"+Date.now());
-    renderPet();return;
+    renderPet();scrollToPet();return;
   }
   if(healthLocked()){
     toast(pet.sickStage>=4?"💀 死神がいて何もできません…":"🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");
@@ -2106,7 +2106,7 @@ function petAction(key){
   }
   fulfillDesire("care",key);
   checkLifeEvents();
-  renderPet();
+  renderPet();scrollToPet();
 }
 // ---------- 見た目（族 × 雌雄 × 段階） ----------
 // ---- コーディネート（ぼうし・トップス・ボトムス・靴 各10種） ----
@@ -3254,7 +3254,7 @@ function useRareItem(key){
   playNotes([659.25,880,1046.5,1318.5],0.14,0.26);
   toast(`${it.emoji} レアアイテム「${it.name}」を食べました。「${it.reaction}」（経験値 +${gained}）`,null,null,7000,"pet:rare:"+key+":"+Date.now());
   checkLifeEvents();
-  renderPet();
+  renderPet();scrollToPet();
 }
 // レアアイテム（ショップでは買えない・おねだりのお礼で20%）
 const RARE_ITEMS={
@@ -3279,6 +3279,7 @@ const RARE_ITEMS={
   rainbowfish:{emoji:"🐠",name:"虹色の魚",hunger:55,mood:50,energy:30,exp:20,fav:"mizu"},
   ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:55,energy:40,exp:25,fav:"taiyo"}
 };
+function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
     .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0))
@@ -3291,7 +3292,7 @@ function belongingsCard(){
     const btn=it.kind==="food"?"たべる":it.kind==="toy"?(playedToday?"あそんだ":"あそぶ"):"つかう";
     const noEnergy=it.energy<0&&pet.energy<-it.energy;
     const locked=healthLocked()&&!(it.kind==="medicine"&&pet.sickStage===3);
-    const disabled=pet.sleeping||noEnergy||locked||playedToday||(it.kind==="medicine"&&pet.sickStage!==3);
+    const disabled=(pet.sleeping&&key!=="alarmclock")||noEnergy||locked||playedToday||(it.kind==="medicine"&&pet.sickStage!==3);
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f3f4">
       <span>${label}<br><span class="small">${itemDesc(it)}${noEnergy?"（元気度不足）":""}${playedToday?"（今日はもう遊びました。明日また遊べます）":""}${it.kind==="medicine"&&pet.sickStage!==3?"（重病のときに使えます）":""}</span></span>
       <button class="btn ${disabled?"gray":"orange"}" data-use-item="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
@@ -3306,8 +3307,19 @@ function belongingsCard(){
       <button class="btn ${disabled?"gray":"orange"}" data-use-rare="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">たべる</button>
     </div>`;
   };
+  const GENRE_LABEL={food:"🍚 ごはん",snack:"🍰 おやつ",drink:"🥛 ドリンク",toy:"🧸 おもちゃ",medicine:"💊 くすり",tool:"🧰 どうぐ",super:"👑 超特別",other:"🎁 その他"};
+  const allKeys=foods.concat(toys);
+  const grouped={};
+  for(const k of allKeys){
+    const it=MARKET_ITEMS[k]||VENDOR_ITEMS[k]||EVENT_ITEMS[k];
+    const g=(it&&it.genre)||"other";
+    (grouped[g]=grouped[g]||[]).push(k);
+  }
+  const groupsHTML=Object.keys(GENRE_LABEL).filter(g=>grouped[g]&&grouped[g].length)
+    .map(g=>`<div class="small" style="margin:12px 2px 4px"><b>${GENRE_LABEL[g]}</b></div>`+grouped[g].map(row).join("")).join("")
+    +(rares.length?`<div class="small" style="margin:12px 2px 4px"><b>🌟 レアアイテム</b></div>`+rares.map(rareRow).join(""):"");
   return `<div class="card"><b>🎒 もちもの</b>${helpBtn("belongings")} <span class="small">所持金 🪙${market.coins}</span>
-    ${foods.length||toys.length||rares.length?foods.concat(toys).map(row).join("")+rares.map(rareRow).join("")
+    ${allKeys.length||rares.length?groupsHTML
       :`<div class="small" style="margin-top:6px">まだ何も持っていません。</div>`}
     <button class="btn ${pet.sickStage>=4?"gray":"orange"}" id="pet-gomarket" ${pet.sickStage>=4?"disabled":""} style="margin-top:10px">🛒 えきたまマーケットへ</button>
   </div>`;
@@ -3425,7 +3437,7 @@ function useItem(key){
   }
   fulfillDesire("item",key);
   checkLifeEvents();
-  renderPet();
+  renderPet();scrollToPet();
 }
 // ---------- ミニゲーム ----------
 // 駅巡り（道の駅 初訪問+100pt・再訪+40pt／鉄道駅 初訪問+50pt・再訪+20pt）が主役になるよう、ミニゲームは1回2〜8ptの6段階。
@@ -4096,6 +4108,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-belongings-layout",date:"2026-12-26",title:"🎒 持ち物欄を整えました",
+   body:"持ち物がジャンルごとに見やすく分かれました。お世話や持ち物を使った後は、キャラの画面に戻って反応が見られるようになりました。"},
   {id:"2026-12-26-pref-complete",date:"2026-12-26",title:"👑 県コンプリートで超特別アイテムがもらえます",
    body:"その県の道の駅／鉄道駅をそれぞれ全部登録すると、超特別アイテム「県コンプリートの王冠」（全ステータス全回復・経験値+100）とコイン🪙1000がもらえるようになりました。"},
   {id:"2026-12-26-stamp-tools",date:"2026-12-26",title:"🎫 スタンプラリーと連携するどうぐを追加しました",
