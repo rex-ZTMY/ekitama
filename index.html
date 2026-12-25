@@ -671,9 +671,10 @@ function applyMapBearing(){
   const bearing=(tracking&&settings.headingUp&&lastHeading!=null)?lastHeading:0;
   map.easeTo({bearing,duration:600});
 }
-function stopTracking(){
+function stopTracking(keepBearing){
   if(tracking){tracking=false;updateLocButton()}
-  if(map&&map.getBearing()!==0)map.easeTo({bearing:0,duration:600}); // 自由表示に戻るときは北固定へ
+  // 地図を触ったときはその時の向きのまま動かせる（keepBearing）。それ以外は北固定へ戻す。
+  if(!keepBearing&&map&&map.getBearing()!==0)map.easeTo({bearing:0,duration:600});
 }
 function bearingBetween(a,b){
   const t=x=>x*Math.PI/180;
@@ -765,7 +766,7 @@ function initMap(){
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   map.addControl(new maplibregl.ScaleControl({maxWidth:120,unit:"metric"}),"bottom-left");
   map.on("rotate",()=>{const a=$("#compassarrow");if(a)a.style.transform=`rotate(${-map.getBearing()}deg)`});
-  map.on("dragstart",e=>{if(e.originalEvent){userMoved=true;stopTracking()}});
+  map.on("dragstart",e=>{if(e.originalEvent){userMoved=true;stopTracking(true)}});
   map.on("zoomstart",e=>{if(e.originalEvent&&!tracking)userMoved=true});
   map.on("error",e=>{if(!mapReady)$("#mapfallback").style.display="flex"});
   map.on("load",()=>{
@@ -2916,6 +2917,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-heading-keep",date:"2026-12-25",title:"🧭 ヘディングアップの向きを保持します",
+   body:"ヘディングアップの状態で地図を触ったとき、その時の地図の向きのまま動かせるようになりました（ノースアップに戻りません）。"},
   {id:"2026-12-25-buttons-down",date:"2026-12-25",title:"🗺 地図のボタンを下へ移動しました",
    body:"「スタンプを押す」ボタン、現在地追跡ボタン、地図の向きボタンを少し画面下方向へ移動しました。"},
   {id:"2026-12-25-game-header",date:"2026-12-25",title:"🎮 ミニゲーム画面を見やすくしました",
@@ -3188,7 +3191,7 @@ function renderSettings(){
     }catch(err){toast("バックアップを読み込めませんでした。バックアップファイルをご確認ください",null,null,6000,"info:import-error")}});
   };
 }
-$("#checkbtn").onclick=()=>pressStamp(mode);
+$("#checkbtn").onclick=()=>pressStamp();
 $("#locbtn").onclick=()=>{
   tracking=true;userMoved=false;updateLocButton();
   if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:Math.max(map.getZoom(),14),bearing:(settings.headingUp&&lastHeading!=null)?lastHeading:0});
