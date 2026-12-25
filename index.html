@@ -3889,6 +3889,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-comment-mail",date:"2026-12-26",title:"💬 コメントの送信先をメールに変更しました",
+   body:"設定画面のコメントボックスから、メールでご意見・ご要望を送れるようになりました。いたずらや悪意のあるコメントはやめてください。"},
   {id:"2026-12-26-comment-box",date:"2026-12-26",title:"💬 ご意見・ご要望のコメントボックスを追加しました",
    body:"設定画面にコメントボックスを追加しました。コーディネートを含めたシステム改善や見た目の改善など、ご意見をお聞かせください。いたずらや悪意のあるコメントはやめてください。"},
   {id:"2026-12-26-coat-scarf-all",date:"2026-12-26",title:"🧣 マフラー付き上着の見た目を整えました",
@@ -4150,7 +4152,7 @@ function renderSettings(){
     <div class="small">コーディネートを含めたシステム改善や見た目の改善など、ご意見をお聞かせください。<br>⚠️ いたずらや悪意のあるコメントはやめてください。</div>
     <textarea id="s-comment" rows="4" maxlength="1000" placeholder="ご意見・ご要望を入力してください" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px;margin-top:8px"></textarea>
     <button class="btn blue" id="s-comment-send">コメントを送る</button>
-    <div class="small">送信ボタンを押すと意見ページが開きます（投稿にはGitHubアカウントが必要です）。</div>
+    <div class="small">送信ボタンを押すとメールアプリが開きます。</div>
   </div>
   <div class="card"><b>記録のバックアップ</b>${helpBtn("backup")}<div>
     <button class="btn gray" id="s-export">バックアップを取る</button>
@@ -4166,8 +4168,8 @@ function renderSettings(){
   $("#s-comment-send").onclick=()=>{
     const text=$("#s-comment").value.trim();
     if(!text){toast("コメントを入力してください",null,null,5000,"info:comment-empty");return}
-    const url="https://github.com/rex-ZTMY/ekitama/issues/new?title="+encodeURIComponent("えきたまへのご意見・ご要望")+"&body="+encodeURIComponent(text+"\n\n---\nえきたまアプリの設定画面から送信");
-    window.open(url,"_blank");
+    const url="mailto:Ekitama.Manager@gmail.com?subject="+encodeURIComponent("えきたまへのご意見・ご要望")+"&body="+encodeURIComponent(text+"\n\n---\nえきたまアプリの設定画面から送信");
+    location.href=url;
   };
   $("#s-birth-save").onclick=()=>{
     const md=$("#s-birth-month").value+"-"+$("#s-birth-day").value;
