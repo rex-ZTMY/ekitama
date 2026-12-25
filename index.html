@@ -146,6 +146,8 @@ nav button{font-size:12px}
 .marketitem .emoji{font-size:44px;line-height:1.2}
 .marketitem .price{font-weight:800;color:#e65100}
 .reaction{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fff;border:2px solid #ec407a;color:#880e4f;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap;animation:pop .35s ease-out;z-index:2}
+.desirebubble{position:absolute;left:10px;top:10px;background:#fff8e1;border:2px solid #ffb300;color:#5d4037;border-radius:16px;padding:6px 10px;font-weight:700;font-size:12px;z-index:3;animation:bob 2.2s ease-in-out infinite;max-width:62%}
+.desirebubble .dicon{font-size:30px;vertical-align:middle;margin-right:4px}
 .reactionitem{position:absolute;right:14%;bottom:12px;font-size:52px;animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 .reaction{animation-name:popc}
@@ -242,7 +244,7 @@ const HELP={
   legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
   backup:{title:"記録のバックアップ",body:"スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。\n\n移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。"},
   license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
-  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌・元気度は100から24時間で0になる速さで減ります（寝ている間の元気度は回復）。どれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。"},
+  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n満腹度・機嫌・元気度は100から24時間で0になる速さで減ります（寝ている間の元気度は回復）。どれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しで「〇〇を食べたがっている」「〇〇をしたがっている」とおねだりします。欲しがっているものを実行すると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
   health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
   match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内はLv.20〜29の間、1日1回来ます。"},
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
@@ -305,10 +307,10 @@ const saveVisits=()=>localStorage.setItem(LS.visits,JSON.stringify(visits));
 const saveSettings=()=>localStorage.setItem(LS.settings,JSON.stringify(settings));
 const savePoints=()=>localStorage.setItem(LS.points,JSON.stringify(points));
 // えきたまマーケット：お金（コイン）はミニゲームで貯まる。食べ物は消費、おもちゃは永久所持
-let market={coins:0,earned:0,foods:{},toys:{},toyExpDate:{}};
+let market={coins:0,earned:0,foods:{},toys:{},toyExpDate:{},rares:{}};
 market=Object.assign(market,loadJSON(LS.market,{}));
 market.coins=Math.max(0,+market.coins||0);market.earned=Math.max(0,+market.earned||0);
-market.foods=market.foods||{};market.toys=market.toys||{};market.toyExpDate=market.toyExpDate||{};
+market.foods=market.foods||{};market.toys=market.toys||{};market.toyExpDate=market.toyExpDate||{};market.rares=market.rares||{};
 const saveMarket=()=>localStorage.setItem(LS.market,JSON.stringify(market));
 let petReaction=null; // {emoji,text,at} キャラの反応（育成画面に吹き出し表示）
 let petAnim=null; // {emoji,kind,at} アイテムを与えたときのアニメーション（food/toy/recover）
@@ -1457,7 +1459,7 @@ function defaultPet(generation){
     tribe:randomTribe(),sex:randomSex(),generation:generation||1,state:"alive",
     partner:null,child:null,deathScheduled:null,matchDeclinedDate:"",matchNotifiedDate:"",endedAt:null,
     zeroSince:{hunger:null,mood:null,energy:null},sickStage:0,treatNeeded:0,treatCount:0,
-    reaperAt:null,curseShown:false,deathCause:null};
+    reaperAt:null,curseShown:false,deathCause:null,desire:null,desireNextAt:0};
 }
 pet=Object.assign(defaultPet(1),loadJSON(LS.pet,{}));
 function normalizePet(){
@@ -1672,6 +1674,7 @@ function petAction(key){
   }else{
     toast(`${act.label} をあげました（経験値 +${gained}）`,null,null,4000,"pet:action:"+key+":"+Date.now());
   }
+  fulfillDesire("care",key);
   checkLifeEvents();
   renderPet();
 }
@@ -1684,6 +1687,7 @@ function toggleSleep(){
   }
   pet.sleeping=!pet.sleeping;pet.lastTick=Date.now();savePet();
   toast(pet.sleeping?`💤 ${pet.name}を寝かせました。元気度が回復します`:`☀️ ${pet.name}が起きました`,null,null,5000,"pet:sleep:"+Date.now());
+  if(pet.sleeping)fulfillDesire("sleep","sleep");
   renderPet();
 }
 // ---------- 見た目（族 × 雌雄 × 段階） ----------
@@ -1914,6 +1918,7 @@ function albumCard(){
 function renderPet(){
   checkLifeEvents();
   tickPet();
+  updateDesire();
   const el=$("#pet");
   if(pet.state==="empty"){
     el.innerHTML=`
@@ -2001,7 +2006,7 @@ function renderPet(){
       <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)} ／ ${pers.label}</span>
     </div>
-    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
+    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
@@ -2037,6 +2042,7 @@ function renderPet(){
   document.querySelectorAll("#payseg button").forEach(b=>b.onclick=()=>{pet.payWith=b.dataset.cur;savePet();renderPet()});
   document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>petAction(b.dataset.action));
   document.querySelectorAll("[data-use-item]").forEach(b=>b.onclick=()=>useItem(b.dataset.useItem));
+  document.querySelectorAll("[data-use-rare]").forEach(b=>b.onclick=()=>useRareItem(b.dataset.useRare));
   const goMarket=$("#pet-gomarket");if(goMarket)goMarket.onclick=()=>switchView("market");
   const treatBtn=$("#pet-treat");if(treatBtn)treatBtn.onclick=treatPet;
   const medBtn=$("#pet-medicine");if(medBtn)medBtn.onclick=()=>useItem("specialmedicine");
@@ -2162,6 +2168,107 @@ function renderMarket(){
   $("#market-gogame").onclick=()=>switchView("game");
   $("#market-gopet").onclick=()=>switchView("pet");
 }
+// ---------- おねだり（1時間に1回）とレアアイテム ----------
+// キャラが吹き出しで欲しいものを伝える。叶えるとボーナスpt／コイン、
+// 20%の確率でショップでは買えないレアアイテムをくれる。
+const RARE_ITEMS={
+  goldenapple:{emoji:"🌟",name:"金のりんご",hunger:50,mood:30,energy:10,exp:15,fav:"naga",reaction:"金色に光ってる！すごい！"},
+  rainbowcandy:{emoji:"🌈",name:"虹色キャンディ",hunger:20,mood:45,energy:10,exp:12,fav:"hane",reaction:"虹の味がする！"},
+  starmochi:{emoji:"⭐",name:"星のあめ",hunger:25,mood:35,energy:15,exp:12,fav:"mizu",reaction:"星がキラキラ！"},
+  mooncookie:{emoji:"🌙",name:"月のクッキー",hunger:35,mood:30,energy:20,exp:12,fav:"toge",reaction:"夜の味がする…"},
+  dragoneyeball:{emoji:"🐲",name:"ドラゴンの実",hunger:60,mood:20,energy:30,exp:18,fav:"toge",reaction:"力がみなぎってきた！"},
+  unicornmilk:{emoji:"🦄",name:"ユニコーンのミルク",hunger:40,mood:40,energy:20,exp:15,fav:"maru",reaction:"ふわふわで甘い！"},
+  phoenixegg:{emoji:"🔥",name:"フェニックスの卵",hunger:70,mood:25,energy:35,exp:20,fav:"hane",reaction:"あったかい！元気もりもり！"},
+  mermaidpearl:{emoji:"🧜",name:"人魚の真珠あめ",hunger:20,mood:40,energy:15,exp:14,fav:"mizu",reaction:"海の歌が聞こえる…"},
+  crystalberry:{emoji:"💎",name:"クリスタルベリー",hunger:45,mood:35,energy:15,exp:16,fav:"naga",reaction:"宝石みたいにきれい！"},
+  cloudcake:{emoji:"☁️",name:"雲のケーキ",hunger:40,mood:45,energy:5,exp:14,fav:"hane",reaction:"雲みたいにふわふわ！"},
+  thunderjelly:{emoji:"⚡",name:"雷ゼリー",hunger:30,mood:25,energy:50,exp:14,fav:"toge",reaction:"ビリビリ！元気いっぱい！"},
+  snowcone:{emoji:"❄️",name:"雪のかき氷",hunger:25,mood:40,energy:10,exp:12,fav:"mizu",reaction:"つめたーい！雪の味！"},
+  sakuramochi:{emoji:"🌸",name:"桜もち（特上）",hunger:45,mood:35,energy:10,exp:14,fav:"maru",reaction:"春の香りがする！"},
+  maplesyrup:{emoji:"🍁",name:"黄金メープル",hunger:35,mood:35,energy:20,exp:13,fav:"naga",reaction:"とろける甘さ！"},
+  honeycomb:{emoji:"🍯",name:"王様のはちみつ",hunger:50,mood:30,energy:25,exp:15,fav:"maru",reaction:"王様の味だ！"},
+  mushroomking:{emoji:"🍄",name:"王様きのこ",hunger:65,mood:20,energy:20,exp:16,fav:"toge",reaction:"森の王様の味！"},
+  seashellcandy:{emoji:"🐚",name:"貝殻キャンディ",hunger:20,mood:38,energy:12,exp:12,fav:"mizu",reaction:"波の音がする！"},
+  cometgummy:{emoji:"☄️",name:"彗星グミ",hunger:25,mood:42,energy:25,exp:15,fav:"hane",reaction:"宇宙を旅した気分！"},
+  rainbowfish:{emoji:"🐠",name:"虹色の魚",hunger:55,mood:30,energy:15,exp:16,fav:"mizu",reaction:"七色に光ってる！"},
+  ancientfruit:{emoji:"🏺",name:"古代の果実",hunger:60,mood:40,energy:30,exp:22,fav:null,reaction:"何千年もの味がする…！"}
+};
+function desirePool(){
+  const pool=[];
+  pool.push({kind:"care",key:"meal",emoji:"🍚",text:"ごはんを食べたがっている"});
+  pool.push({kind:"care",key:"snack",emoji:"🍬",text:"おやつを食べたがっている"});
+  pool.push({kind:"care",key:"play",emoji:"🎾",text:"あそびたがっている"});
+  pool.push({kind:"care",key:"trip",emoji:"🧭",text:"おでかけしたがっている"});
+  pool.push({kind:"sleep",key:"sleep",emoji:"💤",text:"寝たがっている"});
+  for(const k in MARKET_ITEMS){
+    const it=MARKET_ITEMS[k];
+    if(it.kind==="medicine")continue;
+    if(it.kind==="toy"&&market.toyExpDate[k]===todayStr())continue;
+    const text=it.kind==="food"?`${it.name}を食べたがっている`
+      :it.kind==="recover"?`${it.name}が欲しいみたい`
+      :`${it.name}で遊びたがっている`;
+    pool.push({kind:"item",key:k,emoji:it.emoji,text});
+  }
+  return pool;
+}
+function updateDesire(now){
+  if(pet.state!=="alive"||levelFromExp(pet.exp).level<2||healthLocked())return;
+  now=now||Date.now();
+  if(pet.desire&&now-pet.desire.at>=3600000)pet.desire=null; // 1時間で入れ替え
+  if(!pet.desire&&now>=(pet.desireNextAt||0)){
+    const pool=desirePool();
+    pet.desire=Object.assign({},pool[Math.floor(Math.random()*pool.length)],{at:now});
+    pet.desireNextAt=now+3600000;
+    savePet();
+  }
+}
+function fulfillDesire(kind,key){
+  const d=pet.desire;
+  if(!d||d.kind!==kind||d.key!==key)return;
+  pet.desire=null;
+  pet.desireNextAt=Date.now()+3600000;
+  savePet();
+  let msg;
+  if(Math.random()<0.2){
+    const keys=Object.keys(RARE_ITEMS);
+    const rk=keys[Math.floor(Math.random()*keys.length)];
+    market.rares[rk]=(market.rares[rk]||0)+1;
+    saveMarket();
+    msg=`🎁 おねだりを叶えてくれたお礼に、レアアイテム「${RARE_ITEMS[rk].emoji} ${RARE_ITEMS[rk].name}」をくれました！（もちものに入っています）`;
+  }else if(Math.random()<0.5){
+    const cur=pet.payWith;
+    points[cur]+=30;points.earned[cur]+=30;
+    savePoints();updateProgress();
+    msg=`🎁 おねだりを叶えてくれたお礼に、${cur==="michi"?"道の駅":"鉄道"}ポイント +30pt をくれました！`;
+  }else{
+    market.coins+=40;market.earned+=40;
+    saveMarket();updateProgress();
+    msg=`🎁 おねだりを叶えてくれたお礼に、コイン 🪙+40 をくれました！`;
+  }
+  setTimeout(()=>toast(msg,null,null,10000,"pet:desire-reward:"+Date.now()),700);
+  playNotes([1046.5,1318.5,1568],0.15,0.26);
+}
+function useRareItem(key){
+  const it=RARE_ITEMS[key];if(!it||pet.state!=="alive")return;
+  tickPet();
+  if(healthLocked()){toast("🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");return}
+  if(pet.sleeping){toast(`${pet.name}は寝ています。起こしてからにしましょう`,null,null,5000,"pet:sleeping");return}
+  if(levelFromExp(pet.exp).level<2){toast("たまごはまだ食べられません",null,null,6000,"pet:egg-item");return}
+  if(!(market.rares[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
+  market.rares[key]--;saveMarket();
+  const fav=it.fav&&pet.tribe===it.fav;
+  pet.hunger=Math.min(100,pet.hunger+(it.hunger||0));
+  pet.mood=Math.min(100,pet.mood+(it.mood||0)+(fav?15:0));
+  pet.energy=Math.min(100,pet.energy+(it.energy||0));
+  const gained=it.exp+(fav?3:0);
+  pet.exp+=gained;pet.lastTick=Date.now();savePet();updateProgress();
+  petReaction={emoji:it.emoji,text:it.reaction,at:Date.now()};
+  petAnim={emoji:it.emoji,kind:"food",at:Date.now()};
+  playNotes([659.25,880,1046.5,1318.5],0.14,0.26);
+  toast(`${it.emoji} レアアイテム「${it.name}」を食べました。「${it.reaction}」（経験値 +${gained}）`,null,null,7000,"pet:rare:"+key+":"+Date.now());
+  checkLifeEvents();
+  renderPet();
+}
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0);
   const toys=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind==="toy"&&market.toys[k]);
@@ -2178,8 +2285,17 @@ function belongingsCard(){
       <button class="btn ${disabled?"gray":"orange"}" data-use-item="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">${btn}</button>
     </div>`;
   };
+  const rares=Object.keys(RARE_ITEMS).filter(k=>(market.rares[k]||0)>0);
+  const rareRow=key=>{
+    const it=RARE_ITEMS[key];
+    const disabled=pet.sleeping||healthLocked();
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffe082;background:#fffde7">
+      <span>${it.emoji} <b>${it.name}</b> ×${market.rares[key]} <span class="small">（レア）</span><br><span class="small">満腹度 +${it.hunger} ／ 機嫌 +${it.mood} ／ 元気度 +${it.energy} ／ 経験値 +${it.exp}${it.fav?`<br>${TRIBES[it.fav].label}が大好き（ボーナス：機嫌 +15・経験値 +3）`:""}</span></span>
+      <button class="btn ${disabled?"gray":"orange"}" data-use-rare="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">たべる</button>
+    </div>`;
+  };
   return `<div class="card"><b>🎒 もちもの</b>${helpBtn("belongings")} <span class="small">所持金 🪙${market.coins}</span>
-    ${foods.length||toys.length?foods.concat(toys).map(row).join("")
+    ${foods.length||toys.length||rares.length?foods.concat(toys).map(row).join("")+rares.map(rareRow).join("")
       :`<div class="small" style="margin-top:6px">まだ何も持っていません。</div>`}
     <button class="btn ${pet.sickStage>=4?"gray":"orange"}" id="pet-gomarket" ${pet.sickStage>=4?"disabled":""} style="margin-top:10px">🛒 えきたまマーケットへ</button>
   </div>`;
@@ -2248,6 +2364,7 @@ function useItem(key){
   }else{
     toast(`${it.emoji} ${it.kind==="food"?it.name+"を食べました":it.kind==="recover"?it.name+"を使いました（元気度 +"+it.energy+"）":it.name+"で遊びました"}。「${reaction}」${fav?`大好きボーナスで機嫌 +${favMoodBonus}！`:""}${gained?`（経験値 +${gained}）`:expNote}`,null,null,6000,"pet:item:"+key+":"+Date.now());
   }
+  fulfillDesire("item",key);
   checkLifeEvents();
   renderPet();
 }
@@ -2549,6 +2666,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-desire",date:"2026-12-25",title:"💭 おねだりとレアアイテムを追加しました",
+   body:"キャラが1時間に1回、吹き出しで「〇〇を食べたがっている」「〇〇をしたがっている」とおねだりするようになりました。欲しいもののアイコンも吹き出しに出ます。\n欲しがっているものを実行すると、お礼にボーナスポイント（+30pt）やコイン（🪙+40）、20%の確率でショップでは買えないレアアイテムをくれます。レアアイテムは全20種類（金のりんご・虹色キャンディ・ドラゴンの実など）で、もちものから食べさせられます。"},
   {id:"2026-12-25-michi-coins",date:"2026-12-25",title:"🪙 道の駅でコインももらえるようになりました",
    body:"道の駅を訪れてスタンプを押すと、ポイントに加えてコインももらえるようになりました。初訪問で🪙+50、再訪で🪙+20です（再訪は各駅1日1回）。えきたまマーケットでの買い物に使えます。"},
   {id:"2026-12-25-transit-fix",date:"2026-12-25",title:"🚃🚌 公共交通機関の案内を改善しました",
@@ -2783,6 +2902,8 @@ function renderSettings(){
             market.foods[k]=Math.max(market.foods[k]||0,+(d.market.foods||{})[k]||0);
           else if((d.market.toys||{})[k])market.toys[k]=true;
         }
+        for(const k in RARE_ITEMS)
+          market.rares[k]=Math.max(market.rares[k]||0,+(d.market.rares||{})[k]||0);
         saveMarket();updateProgress();
       }
       if(Array.isArray(d.album)){
