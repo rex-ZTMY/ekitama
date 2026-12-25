@@ -2003,11 +2003,10 @@ function clothesSVG(worn,tribe){
       s+=`<path d="M ${cx-rx*0.90} ${topY+4} Q ${cx} ${topY-ry*0.28} ${cx+rx*0.90} ${topY+4} L ${cx+rx*0.88} ${hemY} Q ${cx} ${hemY+14} ${cx-rx*0.88} ${hemY} Z" fill="${c}" ${st}/>
         <path d="M ${cx} ${topY} V ${hemY}" stroke="rgba(0,0,0,.3)" stroke-width="4"/>
         ${n===9?`<g>
-          <path d="M ${cx+14} ${topY+26} q 18 34 10 72 l -24 3 q 5 -40 -4 -68 Z" fill="#fdd835" ${st}/>
-          <path d="M ${cx+1} ${topY+92} l 1 12 M ${cx+11} ${topY+94} l 1 12 M ${cx+21} ${topY+92} l 1 12" stroke="#f9a825" stroke-width="4" stroke-linecap="round"/>
-          <ellipse cx="${cx}" cy="${topY+24}" rx="42" ry="14" fill="#fdd835" ${st}/>
-          <ellipse cx="${cx}" cy="${topY+19}" rx="37" ry="11" fill="#ffee58" ${st}/>
-          <path d="M ${cx-37} ${topY+24} q 37 12 74 0" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3"/>
+          <path d="M ${cx+16} ${topY+56} q 12 22 8 44 l -20 2 q 4 -24 -2 -42 Z" fill="#fdd835" ${st}/>
+          <path d="M ${cx+4} ${topY+98} l 1 10 M ${cx+13} ${topY+99} l 1 10 M ${cx+22} ${topY+98} l 1 10" stroke="#f9a825" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="${cx}" cy="${topY+52}" rx="44" ry="13" fill="#fdd835" ${st}/>
+          <ellipse cx="${cx}" cy="${topY+47}" rx="38" ry="10" fill="#ffee58" ${st}/>
         </g>`:""}`;
     }else if(n===7){ // タンクトップ（袖なし）
       s+=`<path d="M ${cx-rx*0.62} ${topY} Q ${cx} ${topY+22} ${cx+rx*0.62} ${topY} L ${cx+rx*0.78} ${waistY} Q ${cx} ${waistY+14} ${cx-rx*0.78} ${waistY} Z" fill="${c}" ${st}/>`;
@@ -3881,6 +3880,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-scarf-neck",date:"2026-12-26",title:"🧣 マフラーを首元だけにしました",
+   body:"マフラーが体全体を覆わないよう、顔より下・おなかより上の首元にのみ巻かれている見た目に変更しました。"},
   {id:"2026-12-26-petting-rules",date:"2026-12-26",title:"💖 撫で方を調整しました",
    body:"キャラは2秒くらい撫でてから反応するようになりました。撫でている間は画面がスクロールしません。寝ているときは撫でてもコインはもらえず、おねだりもしません。"},
   {id:"2026-12-26-scarf-small",date:"2026-12-26",title:"🧣 マフラーを首元に収めました",
