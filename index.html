@@ -2954,7 +2954,8 @@ function renderPet(){
     stageEl.addEventListener("mouseup",()=>{lastX=lastY=null;stroke=0});
   }
   startPetMotion();
-  const bt=$("#bubble-toggle");if(bt)bt.onclick=e=>{e.stopPropagation();bubbleOpen=!bubbleOpen;renderPet()};
+  const bt=$("#bubble-toggle");if(bt)bt.onclick=e=>{e.stopPropagation();bubbleOpen=!bubbleOpen;clearTimeout(bubbleTimer);if(bubbleOpen)bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},8000);renderPet()};
+  if(bubbleOpen&&bt){clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},8000)}
   const tt=$("#taste-toggle");if(tt)tt.onclick=()=>{tasteMemoOpen=!tasteMemoOpen;renderPet()};
   const dt=$("#dress-toggle");if(dt)dt.onclick=()=>{dressOpen=!dressOpen;renderPet()};
   document.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
@@ -3364,7 +3365,7 @@ function startPetMotion(){
 }
 function scrollToPet(){requestAnimationFrame(()=>{const el=document.querySelector(".petstage");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})})}
 let belongingsGenre=null;
-let bubbleOpen=true;
+let bubbleOpen=true,bubbleTimer=null;
 function belongingsCard(){
   const foods=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].kind!=="toy"&&(market.foods[k]||0)>0)
     .concat(Object.keys(VENDOR_ITEMS).filter(k=>(market.foods[k]||0)>0))
@@ -4237,6 +4238,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-bubble-autohide",date:"2026-12-26",title:"💬 キャラのコメントが自動で消えるようになりました",
+   body:"吹き出しのコメントは、表示してから8秒で自動で消えるようになりました。💬を押すとまた見られます。"},
   {id:"2026-12-26-pet-smaller",date:"2026-12-26",title:"🐾 キャラの表示サイズを小さくしました",
    body:"育成画面のキャラを小さくし、より広く歩き回れるようにしました。"},
   {id:"2026-12-26-pet-motion-random",date:"2026-12-26",title:"🐾 キャラの動きを自然にしました",
