@@ -2948,7 +2948,7 @@ function renderPet(){
       setTimeout(()=>{if(document.querySelector(".petstage"))renderPet()},1500);
     };
     stageEl.addEventListener("touchmove",petting,{passive:false});
-    stageEl.addEventListener("touchstart",e=>{if(e.cancelable)e.preventDefault();strokeStart=Date.now()},{passive:false});
+    stageEl.addEventListener("touchstart",e=>{if(e.target.closest("#bubble-toggle"))return;if(e.cancelable)e.preventDefault();strokeStart=Date.now()},{passive:false});
     stageEl.addEventListener("mousemove",e=>{if(e.buttons)petting(e)});
     stageEl.addEventListener("touchend",()=>{lastX=lastY=null;stroke=0});
     stageEl.addEventListener("mouseup",()=>{lastX=lastY=null;stroke=0});
@@ -3344,6 +3344,8 @@ function stationBackground(){
 }
 let petMotionTimer=null,petX=0;
 function startPetMotion(){
+  const cur=document.querySelector(".petstage.awake svg");
+  if(cur)cur.style.transform=`translateX(${petX}px)`;
   clearInterval(petMotionTimer);
   const step=()=>{
     const stage=document.querySelector(".petstage.awake svg");
@@ -3352,9 +3354,7 @@ function startPetMotion(){
       // ジャンプ＋ニコッ
       stage.classList.add("jump");
       stage.style.transform=`translateX(${petX}px) translateY(-64px)`;
-      const sm=document.createElement("div");sm.className="smileface";sm.textContent="😊";
-      stage.parentElement.appendChild(sm);
-      setTimeout(()=>{stage.style.transform=`translateX(${petX}px) translateY(0)`;sm.remove();
+      setTimeout(()=>{stage.style.transform=`translateX(${petX}px) translateY(0)`;
         setTimeout(()=>stage.classList.remove("jump"),500)},480);
     }else{
       petX=Math.round((Math.random()*2-1)*78);
@@ -4238,6 +4238,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-bubble-motion-fix",date:"2026-12-26",title:"💬 吹き出しとキャラの動きを直しました",
+   body:"吹き出しボタンでコメントが展開できるようになり、キャラは初期位置に戻らず動き続けるようになりました。"},
   {id:"2026-12-26-bubble-autohide",date:"2026-12-26",title:"💬 キャラのコメントが自動で消えるようになりました",
    body:"吹き出しのコメントは、表示してから8秒で自動で消えるようになりました。💬を押すとまた見られます。"},
   {id:"2026-12-26-pet-smaller",date:"2026-12-26",title:"🐾 キャラの表示サイズを小さくしました",
