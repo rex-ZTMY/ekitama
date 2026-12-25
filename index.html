@@ -180,6 +180,9 @@ nav button{font-size:12px}
 .helpbox h3{margin:0 0 10px;font-size:16px}
 .helpbox .helpbody{font-size:14px;line-height:1.75;white-space:pre-wrap;color:#263238}
 .helpbox .btn{width:100%;margin-top:14px}
+.gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gamecard{margin:0;padding:10px;text-align:center}
+.gamecard .helpbtn{width:18px;height:18px;font-size:11px;margin-left:3px}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
 </style>
 </head>
@@ -256,6 +259,10 @@ const HELP={
   "game-pair":{title:"🃏 特産品ペアさがし",body:"カードを2枚めくって、同じ特産品のペアを6組そろえましょう。間違いが少ないほど高得点です。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-stop":{title:"🚃 ぴったり停車チャレンジ",body:"走る電車をホームの範囲で止める全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   "game-spot":{title:"🔍 ちがいさがし",body:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-dango":{title:"🍡 串だんご作り",body:"30秒間、注文の順番に材料をタップして串だんごを作りましょう。間違えても減点はありません。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-fishing":{title:"🎣 釣りチャレンジ",body:"針が魚の真ん中に来た瞬間に「釣る！」を押す全5回。中心に近いほど高得点で、回を追うごとに速くなります。\n\n成績で道の駅ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-signal":{title:"🚦 信号ダッシュ",body:"信号が青になったら、できるだけ速くタップする全5回。青になる前に押すとフライングで0点です。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
+  "game-numbers":{title:"🔢 数字タッチ",body:"1から12まで順番にタップしましょう。速く、間違い少なく終わらせるほど高得点です。\n\n成績で鉄道ポイント2〜8ptとコイン🪙5〜30がもらえます。"},
   belongings:{title:"もちものについて",body:"マーケットで買った食べ物・回復アイテム・おもちゃです。食べ物と回復アイテムは使うと消費され、おもちゃは使っても消えません。\n\nおもちゃは各1日1回まで遊べます。遊んだおもちゃは、日付が変わるまでボタンが押せなくなります。大好きな族のものはボーナスが付きます。"}
 };
 function helpBtn(key){return `<button class="helpbtn" data-help="${key}" aria-label="説明を見る">?</button>`}
@@ -2400,7 +2407,19 @@ const GAMES={
     thresholds:[25,42,58,74,88]},
   spot:{cur:"eki",icon:"🔍",title:"ちがいさがし",unit:"個",
     desc:"30秒間、並んだ絵の中から1つだけ違うものをタップ！間違えると1個分減ります。",
-    thresholds:[3,5,7,9,11]}
+    thresholds:[3,5,7,9,11]},
+  dango:{cur:"michi",icon:"🍡",title:"串だんご作り",unit:"本",
+    desc:"30秒間、注文の順番に材料をタップして串だんごを作りましょう。",
+    thresholds:[2,3,4,5,6]},
+  fishing:{cur:"michi",icon:"🎣",title:"釣りチャレンジ",unit:"点",
+    desc:"針が魚の真ん中に来た瞬間に釣る全5回。中心に近いほど高得点です。",
+    thresholds:[25,42,58,74,88]},
+  signal:{cur:"eki",icon:"🚦",title:"信号ダッシュ",unit:"点",
+    desc:"信号が青になったら速くタップする全5回。反応が速いほど高得点です。",
+    thresholds:[25,42,58,74,88]},
+  numbers:{cur:"eki",icon:"🔢",title:"数字タッチ",unit:"点",
+    desc:"1から12まで順番にタップ。速く、間違い少なく終わらせるほど高得点です。",
+    thresholds:[25,42,58,74,88]}
 };
 let gameStats=loadJSON(LS.games,{});
 const saveGameStats=()=>localStorage.setItem(LS.games,JSON.stringify(gameStats));
@@ -2420,30 +2439,29 @@ function stopGameTimers(){
 }
 function quitGame(silent){
   if(!gameState||gameState.finished)return;
-  stopGameTimers();gameState=null;
+  stopGameTimers();stopBGM();gameState=null;
   if(!silent)renderGames();
 }
 function gameCard(key){
   const g=GAMES[key],st=gameStats[key]||{plays:0,best:null};
-  const curLabel=g.cur==="michi"?"🟠 道の駅ポイント":"🟢 鉄道ポイント";
-  return `<div class="card">
-    <div class="gamehead"><b style="font-size:17px">${g.icon} ${g.title}</b>${helpBtn("game-"+key)}<span class="small">${curLabel}</span></div>
-    <div class="small">成績で <b>2〜8pt＋🪙5〜30</b>${st.plays?` ／ プレイ ${st.plays}回 ／ ベスト ${st.best}${g.unit}`:""}</div>
-    <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}">あそぶ</button>
+  return `<div class="card gamecard">
+    <div style="font-size:30px;line-height:1.1">${g.icon}</div>
+    <b style="font-size:14px">${g.title}</b>${helpBtn("game-"+key)}
+    <div class="small">${st.plays?`ベスト ${st.best}${g.unit} ／ ${st.plays}回`:"2〜8pt＋🪙5〜30"}</div>
+    <button class="btn ${g.cur==="michi"?"orange":"green"}" data-game="${key}" style="width:100%;margin-top:6px;padding:8px 0">あそぶ</button>
   </div>`;
 }
 function renderGames(){
   const el=$("#game");if(!el)return;
   el.innerHTML=`
   <div id="game-area"></div>
-  <div class="card"><b>🎮 ミニゲーム</b>${helpBtn("games")}
-    <div class="small">現在のポイント: 🟠道の駅 ${points.michi}pt ／ 🟢鉄道 ${points.eki}pt ／ 所持金 🪙${market.coins}<br>
-    🎁 デイリーボーナス（毎日、各+${DAILY_PT}pt）: ${dailyBonusDate===todayStr()?"本日分は受け取り済みです。明日また開くともらえます":"開くと自動でもらえます"}</div>
+  <div class="card" style="padding:10px 14px"><b>🎮 ミニゲーム</b>${helpBtn("games")}
+    <span class="small">🟠${points.michi}pt ／ 🟢${points.eki}pt ／ 🪙${market.coins}　🎁デイリー各+${DAILY_PT}pt${dailyBonusDate===todayStr()?"（受取済み）":""}</span>
   </div>
-  <div class="small" style="margin:4px 2px 8px"><b>🟠 道の駅ポイントが貯まるゲーム</b></div>
-  ${gameCard("catch")}${gameCard("pair")}
-  <div class="small" style="margin:4px 2px 8px"><b>🟢 鉄道ポイントが貯まるゲーム</b></div>
-  ${gameCard("stop")}${gameCard("spot")}`;
+  <div class="small" style="margin:2px 2px 6px"><b>🟠 道の駅ポイント</b></div>
+  <div class="gamegrid">${gameCard("catch")}${gameCard("pair")}${gameCard("dango")}${gameCard("fishing")}</div>
+  <div class="small" style="margin:8px 2px 6px"><b>🟢 鉄道ポイント</b></div>
+  <div class="gamegrid">${gameCard("stop")}${gameCard("spot")}${gameCard("signal")}${gameCard("numbers")}</div>`;
   document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>startGame(b.dataset.game));
 }
 function gameArea(html){
@@ -2453,16 +2471,212 @@ function gameArea(html){
   return area;
 }
 function startGame(key){
-  stopGameTimers();
+  stopGameTimers();stopBGM();
   unlockAudio();
   if(key==="catch")startCatch();
   else if(key==="pair")startPair();
   else if(key==="stop")startStop();
   else if(key==="spot")startSpot();
+  else if(key==="dango")startDango();
+  else if(key==="fishing")startFishing();
+  else if(key==="signal")startSignal();
+  else if(key==="numbers")startNumbers();
+  if(gameState&&!gameState.finished)startBGM();
+}
+// ---------- ゲームBGM・効果音 ----------
+let bgmTimer=null,bgmStep=0;
+const BGM_NOTES=[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440];
+function startBGM(){
+  stopBGM();
+  bgmStep=0;
+  const tick=()=>{
+    if(!gameState||gameState.finished)return;
+    playNotes([BGM_NOTES[bgmStep%BGM_NOTES.length]],0.22,0.05);
+    if(bgmStep%4===0)playNotes([261.63],0.4,0.04);
+    bgmStep++;
+  };
+  tick();
+  bgmTimer=setInterval(tick,340);
+}
+function stopBGM(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}}
+const seTap=()=>playNotes([880],0.08,0.14);
+const seGood=()=>playNotes([1046.5,1318.5],0.1,0.2);
+const seBad=()=>playNotes([330,262],0.14,0.16);
+const seGreat=()=>playNotes([659.25,880,1046.5,1318.5],0.11,0.24);
+
+// ---------- 新ミニゲーム ----------
+function startDango(){
+  const colors=["🔴","⚪","🟢","🟡","🟣"];
+  gameState={key:"dango",score:0,sets:0,order:[],pos:0,timers:[],finished:false,left:30};
+  const gs=gameState;
+  const newOrder=()=>{gs.order=[0,0,0].map(()=>colors[Math.floor(Math.random()*colors.length)]);gs.pos=0};
+  newOrder();
+  gameArea(`<div class="card">
+    <div class="gamehead"><b>🍡 串だんご作り</b><span class="small">残り <b id="dango-time">30</b>秒</span></div>
+    <div class="small">注文の順番に材料をタップ！</div>
+    <div style="text-align:center;font-size:40px;margin:10px 0" id="dango-order"></div>
+    <div class="scorebig" id="dango-score">0本</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+      ${colors.map(c=>`<button class="btn gray" data-dango="${c}" style="font-size:26px;padding:10px 14px">${c}</button>`).join("")}
+    </div>
+    <button class="btn gray" id="game-quit" style="margin-top:12px">やめる</button>
+  </div>`);
+  const draw=()=>{
+    $("#dango-order").innerHTML=gs.order.map((c,i)=>
+      `<span style="opacity:${i<gs.pos?0.25:1};${i===gs.pos?"outline:3px solid #fb8c00;border-radius:50%":""}">${c}</span>`).join("");
+    $("#dango-score").textContent=gs.sets+"本";
+  };
+  draw();
+  $("#game-quit").onclick=()=>quitGame(false);
+  document.querySelectorAll("[data-dango]").forEach(b=>b.onclick=()=>{
+    if(gs.finished)return;
+    if(b.dataset.dango===gs.order[gs.pos]){
+      gs.pos++;seTap();
+      if(gs.pos>=3){gs.sets++;seGood();newOrder()}
+    }else seBad();
+    draw();
+  });
+  gs.timers.push(setInterval(()=>{
+    gs.left--;
+    const el=$("#dango-time");if(el)el.textContent=Math.max(0,gs.left);
+    if(gs.left<=5&&gs.left>0)seTap();
+    if(gs.left<=0)finishGame("dango",gs.sets,"30秒で作った串だんごの本数です。");
+  },1000));
+}
+function startFishing(){
+  gameState={key:"fishing",score:0,round:0,timers:[],finished:false,pos:0,dir:1,center:50};
+  const gs=gameState;
+  const setup=()=>{
+    gs.center=25+Math.random()*50;gs.pos=0;gs.dir=1;
+    gameArea(`<div class="card">
+      <div class="gamehead"><b>🎣 釣りチャレンジ</b><span class="small">${gs.round+1}回目 / 全5回</span></div>
+      <div class="small">針が🐟の真ん中に来た瞬間に「釣る！」を押してください。</div>
+      <div style="position:relative;height:44px;background:linear-gradient(#b3e5fc,#e1f5fe);border-radius:12px;margin:14px 0;overflow:hidden">
+        <div style="position:absolute;left:${gs.center-9}%;width:18%;top:0;bottom:0;background:rgba(76,175,80,.35)"></div>
+        <div style="position:absolute;left:${gs.center}%;top:4px;transform:translateX(-50%);font-size:28px">🐟</div>
+        <div id="fish-needle" style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#e53935"></div>
+      </div>
+      <div class="scorebig" id="fish-score">${gs.score}点</div>
+      <div id="fish-msg" class="small" style="min-height:22px;text-align:center"></div>
+      <button class="btn orange" id="fish-btn" style="width:100%;font-size:18px">🎣 釣る！</button>
+      <button class="btn gray" id="game-quit" style="margin-top:10px">やめる</button>
+    </div>`);
+    $("#game-quit").onclick=()=>quitGame(false);
+    const speed=1.1+gs.round*0.35;
+    const step=()=>{
+      if(gs.finished||gameState!==gs)return;
+      gs.pos+=gs.dir*speed;
+      if(gs.pos>=100){gs.pos=100;gs.dir=-1}
+      if(gs.pos<=0){gs.pos=0;gs.dir=1}
+      const n=$("#fish-needle");if(n)n.style.left=gs.pos+"%";
+      gs.raf=requestAnimationFrame(step);
+    };
+    gs.raf=requestAnimationFrame(step);
+    $("#fish-btn").onclick=()=>{
+      if(gs.finished)return;
+      cancelAnimationFrame(gs.raf);
+      const diff=Math.abs(gs.pos-gs.center);
+      const gained=Math.max(0,Math.round(20-diff*0.8));
+      gs.score+=gained;
+      if(gained>=16)seGreat();else if(gained>=8)seGood();else seBad();
+      $("#fish-score").textContent=gs.score+"点";
+      $("#fish-msg").textContent=gained>=16?`大物！ +${gained}点`:gained>0?`釣れた！ +${gained}点`:"逃げられた… +0点";
+      const btn=$("#fish-btn");btn.disabled=true;
+      gs.round++;
+      gs.timers.push(setTimeout(()=>{
+        if(gs.round>=5)finishGame("fishing",gs.score,"全5回の釣りの合計点です（満点100点）。");
+        else setup();
+      },1100));
+    };
+  };
+  setup();
+}
+function startSignal(){
+  gameState={key:"signal",score:0,round:0,timers:[],finished:false,ready:false,greenAt:0};
+  const gs=gameState;
+  const setup=()=>{
+    gs.ready=false;
+    gameArea(`<div class="card" style="text-align:center">
+      <div class="gamehead"><b>🚦 信号ダッシュ</b><span class="small">${gs.round+1}回目 / 全5回</span></div>
+      <div class="small">信号が青になったら、できるだけ速くタップ！</div>
+      <div id="signal-light" style="font-size:90px;margin:14px 0">🔴</div>
+      <div class="scorebig" id="signal-score">${gs.score}点</div>
+      <div id="signal-msg" class="small" style="min-height:22px">まってね…</div>
+      <button class="btn green" id="signal-btn" style="width:100%;font-size:18px">タップ！</button>
+      <button class="btn gray" id="game-quit" style="margin-top:10px">やめる</button>
+    </div>`);
+    $("#game-quit").onclick=()=>quitGame(false);
+    gs.timers.push(setTimeout(()=>{
+      if(gs.finished||gameState!==gs)return;
+      gs.ready=true;gs.greenAt=Date.now();
+      const el=$("#signal-light");if(el)el.textContent="🟢";
+      const m=$("#signal-msg");if(m)m.textContent="今だ！";
+      seGood();
+    },1000+Math.random()*2200));
+    $("#signal-btn").onclick=()=>{
+      if(gs.finished)return;
+      let gained=0,msg;
+      if(!gs.ready){msg="フライング！ +0点";seBad()}
+      else{
+        const ms=Date.now()-gs.greenAt;
+        gained=ms<250?20:ms<350?16:ms<450?12:ms<600?8:ms<800?5:2;
+        msg=`${ms}ミリ秒！ +${gained}点`;
+        if(gained>=16)seGreat();else seGood();
+      }
+      gs.score+=gained;
+      $("#signal-score").textContent=gs.score+"点";
+      $("#signal-msg").textContent=msg;
+      $("#signal-btn").disabled=true;
+      gs.timers.forEach(t=>clearTimeout(t));gs.timers=[];
+      gs.round++;
+      gs.timers.push(setTimeout(()=>{
+        if(gs.round>=5)finishGame("signal",gs.score,"全5回の反応速度の合計点です（満点100点）。");
+        else setup();
+      },1100));
+    };
+  };
+  setup();
+}
+function startNumbers(){
+  const nums=shuffle([1,2,3,4,5,6,7,8,9,10,11,12]);
+  gameState={key:"numbers",score:0,next:1,mistakes:0,timers:[],finished:false,startAt:Date.now()};
+  const gs=gameState;
+  gameArea(`<div class="card">
+    <div class="gamehead"><b>🔢 数字タッチ</b><span class="small"><b id="num-time">0.0</b>秒</span></div>
+    <div class="small">1から12まで順番にタップ！次は <b id="num-next">1</b></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+      ${nums.map(n=>`<button class="btn gray" data-num="${n}" style="font-size:20px;padding:16px 0">${n}</button>`).join("")}
+    </div>
+    <button class="btn gray" id="game-quit" style="margin-top:12px">やめる</button>
+  </div>`);
+  $("#game-quit").onclick=()=>quitGame(false);
+  gs.timers.push(setInterval(()=>{
+    const el=$("#num-time");
+    if(el)el.textContent=((Date.now()-gs.startAt)/1000).toFixed(1);
+  },100));
+  document.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>{
+    if(gs.finished||b.disabled)return;
+    const n=+b.dataset.num;
+    if(n===gs.next){
+      b.disabled=true;b.style.opacity="0.3";seTap();
+      gs.next++;
+      const el=$("#num-next");if(el)el.textContent=gs.next<=12?gs.next:"完了！";
+      if(gs.next>12){
+        const secs=(Date.now()-gs.startAt)/1000;
+        const score=Math.max(0,Math.round(100-secs*2-gs.mistakes*5));
+        seGreat();
+        finishGame("numbers",score,`12個を${secs.toFixed(1)}秒でタップしました（間違い${gs.mistakes}回）。`);
+      }
+    }else{
+      gs.mistakes++;seBad();
+      b.style.background="#ffcdd2";
+      setTimeout(()=>{if(!b.disabled)b.style.background=""},300);
+    }
+  });
 }
 function finishGame(key,score,detail){
   if(!gameState||gameState.key!==key||gameState.finished)return;
-  gameState.finished=true;stopGameTimers();
+  gameState.finished=true;stopGameTimers();stopBGM();
   const g=GAMES[key],ti=tierIndex(key,score),tier=GAME_TIERS[ti];
   points[g.cur]+=tier.pt;points.earned[g.cur]+=tier.pt;
   market.coins+=tier.coins;market.earned+=tier.coins;
@@ -2505,6 +2719,7 @@ function startCatch(){
   const cells=[...document.querySelectorAll(".catchcell")];
   cells.forEach(c=>c.onclick=()=>{
     if(!gameState||gameState.key!=="catch"||gameState.finished||!c.dataset.val)return;
+    if(+c.dataset.val>=3)seGreat();else if(+c.dataset.val<0)seBad();else seTap();
     gameState.score=Math.max(0,gameState.score+ +c.dataset.val);
     c.textContent="";delete c.dataset.val;
     $("#catch-score").textContent=gameState.score+"点";
@@ -2549,6 +2764,7 @@ function startPair(){
     if(!gs||gs.key!=="pair"||gs.finished||gs.lock)return;
     const i=+c.dataset.card;
     if(gs.done.has(i)||gs.open.includes(i))return;
+    seTap();
     c.textContent=gs.deck[i];c.classList.add("open");
     gs.open.push(i);
     if(gs.open.length<2)return;
@@ -2602,6 +2818,7 @@ function startSpot(){
     grid.querySelectorAll(".spotcell").forEach(c=>c.onclick=()=>{
       if(!gameState||gameState.key!=="spot"||gameState.finished||c.disabled)return;
       if(+c.dataset.cell===oddAt){
+        seGood();
         gameState.found++;updateScore();
         if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
         nextGrid();
@@ -2679,6 +2896,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-games8",date:"2026-12-25",title:"🎮 ミニゲームが8種類になりました",
+   body:"ミニゲームが道の駅ポイント用4種類・鉄道ポイント用4種類の計8種類になりました。新しく🍡串だんご作り、🎣釣りチャレンジ、🚦信号ダッシュ、🔢数字タッチが追加されています。\nゲーム選択画面は2列のコンパクト表示になり、スクロールなしで見渡せます。ゲーム中はBGMと効果音が鳴るようになりました。"},
   {id:"2026-12-25-sleep-energy",date:"2026-12-25",title:"💤 睡眠と元気度の仕組みを変更しました",
    body:"元気度は起きていても寝ていても自動で回復するようになりました。満腹度・機嫌が高いほど回復が速く、低いと遅くなり、どちらかが0だと減っていきます。\n寝かせるボタンはなくなり、たまご・幼体・子供は20時〜9時、若者は21時〜9時、大人・老体は22時〜9時の間寝るようになりました。寝ている間はどのメーターも減らず、元気度が回復します。"},
   {id:"2026-12-25-desire-items-only",date:"2026-12-25",title:"💭 おねだり対象をマーケットのアイテムのみにしました",
