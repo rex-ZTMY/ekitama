@@ -2749,6 +2749,7 @@ function renderPet(){
       else if(pet.mood<30||pet.hunger<20){cls="pet-angry";emoji="💢";text=pet.hunger<20?"お腹が空いてイライラ…":"機嫌が悪いの！"}
       else if(pet.mood>=60&&pet.hunger>=40){cls="pet-happy";emoji="💖";text="えへへ、気持ちいい！"}
       else{cls="pet-happy";emoji="💗";text="なでなで、うれしい"}
+      try{if(cls==="pet-happy")seGood();else if(cls==="pet-angry")seBad();else seTap()}catch(err){}
       stageEl.classList.remove("pet-happy","pet-angry","pet-sleepy");
       void stageEl.offsetWidth;
       stageEl.classList.add(cls);
@@ -3898,6 +3899,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-26-petting-se",date:"2026-12-26",title:"💖 撫でたときに効果音が鳴るようになりました",
+   body:"キャラを撫でて反応したときに、喜ぶ・怒る・寝ている状態に合わせた効果音が鳴るようになりました。"},
   {id:"2026-12-26-floral-dress",date:"2026-12-26",title:"👗 ワンピースを花柄にしました",
    body:"ワンピースは肩紐が腕と体のつなぎ目に重なり、腰までは体にフィット、下腹部からスカートが広がって足に重なる形になりました。小さい白い花の花柄で、陰影とドレープの立体感もあります。"},
   {id:"2026-12-26-comment-mail",date:"2026-12-26",title:"💬 コメントの送信先をメールに変更しました",
