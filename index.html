@@ -101,7 +101,9 @@ label.radio{display:inline-flex;gap:6px;align-items:center;margin-right:16px;fon
 .segstatic button.active-eki{background:#0a7a42;color:#fff}
 .segstatic button.active-both{background:#7b1fa2;color:#fff}
 .petstage{background:linear-gradient(#e3f2fd,#e8f5e9);border-radius:16px;text-align:center;padding:10px 0 2px;position:relative;overflow:hidden}
-.petstage svg{width:min(72vw,300px);height:auto}
+.petstage svg{width:min(56vw,230px);height:auto}
+@keyframes wander{0%{transform:translateX(-46px)}18%{transform:translateX(-46px) translateY(-14px)}26%{transform:translateX(-20px)}44%{transform:translateX(28px)}52%{transform:translateX(28px) translateY(-16px)}60%{transform:translateX(46px)}78%{transform:translateX(0)}86%{transform:translateX(0) translateY(-12px)}100%{transform:translateX(-46px)}}
+.petstage.awake svg{animation:wander 9s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .bob{animation:bob 2.2s ease-in-out infinite;transform-origin:center}
 .statrow{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -2853,7 +2855,7 @@ function renderPet(){
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
     ${(()=>{const sb=stationBackground();return sb?`<div class="small" style="text-align:center;margin:6px 0">📍 ${MODES[sb.mode].label}${esc(sb.station.name)}の登録範囲内（${sb.label}の背景）</div>`:""})()}
-    <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}" style="${(()=>{const sb=stationBackground();return sb?`background:url(${BG_IMAGES[sb.img]}) center/cover no-repeat`:""})()}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
+    <div class="petstage ${!pet.sleeping&&!pet.sickStage?"awake ":""}${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}" style="${(()=>{const sb=stationBackground();return sb?`background:url(${BG_IMAGES[sb.img]}) center/cover no-repeat`:""})()}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()&&!pet.sleeping?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
     <div style="margin-top:8px">
       ${statBar("🍚 満腹度","hunger",pet.hunger)}
@@ -4198,6 +4200,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-pet-wander",date:"2026-12-26",title:"🐾 キャラが歩き回るようになりました",
+   body:"起きている間、キャラが育成画面で歩き回ったり跳ねたりするようになりました。"},
   {id:"2026-12-26-background-illustrations",date:"2026-12-26",title:"🖼️ 背景をイラストにしました",
    body:"登録範囲内で表示される背景を、温泉・海・山・森・水辺・空港・歴史・花・雪・星空・南国・道の駅・街のイラストにしました。"},
   {id:"2026-12-26-station-background",date:"2026-12-26",title:"🖼️ 登録範囲内では背景が駅の特色に合わせた絵になります",
