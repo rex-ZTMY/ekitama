@@ -271,7 +271,7 @@ const HELP={
   legacy:{title:"既存アプリの記録の取り込み",body:"同じブラウザで既存の道の駅スタンプラリー／鉄道駅スタンプラリーを使っていた場合、その訪問記録をこのアプリへ取り込めます（初回起動時に自動でも取り込みます）。取り込んだ記録にはポイントは付きません。\n\niPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、既存アプリと同じ開き方で取り込んでください。"},
   backup:{title:"記録のバックアップ",body:"スタンプ記録・ポイント・キャラクターはこのブラウザ内に保存されます。iPhoneではSafariで開いた場合とホーム画面のアイコンから開いた場合で記録が別々になるため、どちらか一方（ホーム画面がおすすめ）で使い続けてください。\n\n移すときは、元の画面でバックアップを取り、移行先でバックアップを読み込んでください。機種変更やデータ削除に備えて、ときどきバックアップを取るのもおすすめです。"},
   license:{title:"出典・ライセンス",body:"道の駅データ: マッハーツール「道の駅オープンデータ」（CC BY 4.0）。駅名・登録は国土交通省第65回登録、座標は国土数値情報P35等に基づきます。座標は目安です。\n\n鉄道駅データ: 「国土数値情報（鉄道データ）」（国土交通省）2025年度版（CC BY 4.0）を加工して作成。都道府県の判定には「国土数値情報（行政区域データ）」を加工した簡略化境界（ricewin/simplify-japan-geojson、CC BY 4.0）を使用。座標は目安で、2025年12月31日時点のデータです。\n\n地図: © OpenStreetMap contributors / OpenMapTiles / OpenFreeMap\n\nホーム画面に追加すると、アプリのように使えます（iPhone: Safariの共有ボタン→「ホーム画面に追加」）。"},
-  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。道の駅ポイントで育てると旅・グルメ型（大人1）に、鉄道ポイントで育てると速度・探索型（大人2）に、バランスよく育てるとバランス型（大人3）になります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n経験値はお世話・アイテムのほか、駅訪問（道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5）、ミニゲーム（成績で+2〜10）、デイリーボーナス（+10）、おねだり達成（+10）でももらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまごは寝ません。幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝て、起きる時間は全段階9時です。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
+  care:{title:"お世話とポイント",body:"使うポイントを選んでお世話できます。どちらのポイントで育てるかで、大人になったときの姿が変わります。\n\n駅を訪れるとポイントがもらえます（道の駅は初訪問+100pt・再訪+40pt、鉄道駅は初訪問+50pt・再訪+20pt。再訪は各駅1日1回）。お出かけできない日はミニゲームでも少しずつ貯められます（1回2〜8pt）。毎日開くとデイリーボーナスで各+10ptもらえます。\n\n経験値はお世話・アイテムのほか、駅訪問（道の駅 初訪問+20・再訪+8、鉄道駅 初訪問+12・再訪+5）、ミニゲーム（成績で+2〜10）、デイリーボーナス（+10）、おねだり達成（+10）でももらえます。\n\n満腹度・機嫌は起きている間、100から24時間で0になる速さで減ります。元気度は起きていても寝ていても自動で回復し、満腹度・機嫌が高いほど回復が速く、どちらかが0だと減っていきます。\n\n寝かせるボタンはなく、たまごは寝ません。幼体は20時、子供は21時、若者は22時、大人は24時、老体は22時から寝て、起きる時間は全段階9時です。寝ている間はどのメーターも減らず、元気度が回復します。\n\nどれか0のまま1時間で膨れ、3時間で病気、12時間で重病、24時間で死神が現れて10分後に死亡します。\n\nキャラは1時間に1回、吹き出しでマーケットの食べ物・回復アイテム（特効薬を除く）・おもちゃをおねだりします。欲しがっているものをあげると、お礼にボーナスポイントやコイン、20%の確率でショップでは買えないレアアイテム（全20種類）をくれます。"},
   health:{title:"病気・重病・死神",body:"満腹度・機嫌・元気度のどれかが0の状態が続くと、1時間で膨れるモーション、3時間で病気、12時間で重病、24時間で死神が現れ、10分後に呪われて死亡します。\n\n病気は治療ボタン（1〜2回、無料）で治ります。重病はえきたまマーケットの特効薬（🪙1000）が必要です。\n\n病気・重病中は治療以外のボタンを受け付けず、死神が出てくるとどのボタンも受け付けません。0の項目は早めに回復させましょう。"},
   match:{title:"お見合いについて",body:"お見合いすると結婚し、幼体が一緒についてきます。子供の族は、8割の確率でお相手の族になります。\n\n生まれて2日目の夜に旅立ち、翌朝子供へバトンタッチして次の世代の育成が始まります。お見合いの案内はLv.20〜29の間、1日1回来ます。"},
   name:{title:"名前について",body:"名前を付けられるのは、たまごと出会ったとき・世代交代で新たに育て始めるときだけです。付けた名前は変更できません。アルバムにもこの名前で記録されます。"},
@@ -1577,7 +1577,7 @@ function formFromPersonality(type){
 function stageLabelFor(level,persType,sex){
   if(level>=30)return sex==="male"?"老体（じじ）":"老体（ばば）";
   const stage=stageFromLevel(level);
-  if(stage===4)return formFromPersonality(persType).label;
+  if(stage===4)return "大人"; // 大人1・2・3や〇〇型は表示しない（見た目で分かる）
   return STAGES[stage].name;
 }
 // 健康状態：満腹度・機嫌は起きている間、100から24時間で0になる速さで減る。
@@ -2096,7 +2096,7 @@ function albumCard(){
       <div class="albumimg">${petSVGFor({tribe:a.tribe,sex:a.sex,stage:a.stage,form:a.form,old:a.old,mood:"happy"})}</div>
       <div>
         <b>第${a.generation}世代 ${esc(a.name)}</b>
-        <div class="small">${TRIBES[a.tribe]?TRIBES[a.tribe].label:""}・${SEX_LABEL[a.sex]||""} ／ Lv.${a.level} ${esc(a.stageLabel||"")}<br>
+        <div class="small">${TRIBES[a.tribe]?TRIBES[a.tribe].label:""}・${SEX_LABEL[a.sex]||""} ／ Lv.${a.level} ${esc((a.stageLabel||"").replace(/^大人[123].*/,"大人"))}<br>
         ${a.bornAt?new Date(a.bornAt).toLocaleDateString("ja-JP"):""} 〜 ${a.endedAt?new Date(a.endedAt).toLocaleDateString("ja-JP"):""} ／ ${esc(a.outcome||"")}
         ${a.partnerTribe?`<br>お相手: ${TRIBES[a.partnerTribe].label}`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}</div>
       </div>
@@ -2192,7 +2192,7 @@ function renderPet(){
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
-      <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)} ／ ${pers.label}</span>
+      <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
     <div class="petstage ${pet.sickStage===1?"health-swell":pet.sickStage===2?"health-sick":pet.sickStage===3?"health-severe":pet.sickStage>=4?"health-reaper":""}${petAnim&&Date.now()-petAnim.at<4000?" give-"+petAnim.kind:""}">${pet.curseShown&&pet.sickStage>=4?`<div class="curseoverlay">🌀</div>`:pet.sickStage===2?`<div class="healthoverlay">🤒</div>`:pet.sickStage===3?`<div class="healthoverlay">🥵</div>`:pet.sickStage>=4?`<div class="healthoverlay">💀</div>`:""}${petAnim&&Date.now()-petAnim.at<4000?`<div class="giveitem">${petAnim.emoji}</div><div class="givespark" style="left:22%;top:38%">✨</div><div class="givespark" style="left:68%;top:30%;animation-delay:.25s">💖</div><div class="givespark" style="left:55%;top:52%;animation-delay:.5s">⭐</div>`:""}${pet.desire&&!healthLocked()?`<div class="desirebubble"><span class="dicon">${pet.desire.emoji}</span>${esc(pet.desire.text)}</div>`:""}${petReaction&&Date.now()-petReaction.at<120000?`<div class="reaction">${esc(petReaction.text)}</div><div class="reactionitem">${petReaction.emoji}</div>`:""}${petSVG()}${childHTML}</div>
     <div class="small" style="text-align:center">${pet.sickStage>=4?"💀 死神が来ています…":pet.sickStage===3?"🥵 重病で苦しそうです":pet.sickStage===2?"🤒 病気で寝込んでいます":pet.sickStage===1?"🎈 膨れてきました":pet.sleeping?"💤 寝ています（元気度が回復中）":pet.hunger<25?"おなかが空いているようです":pet.energy<25?"眠そうです":pet.mood<30?"少し元気がありません":"元気にしています"}${pet.child?"（子供と一緒です）":""}</div>
@@ -3059,6 +3059,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-adult-label",date:"2026-12-25",title:"🐣 大人の表示をシンプルにしました",
+   body:"大人になったときの「大人1・2・3」や「〇〇型」の表示をやめ、「大人」とだけ表示するようになりました。"},
   {id:"2026-12-25-game-daily-hide",date:"2026-12-25",title:"🎮 ミニゲーム画面をすっきりさせました",
    body:"ミニゲーム画面からデイリーボーナスの表示を消しました（デイリーボーナス自体は今まで通りもらえます）。"},
   {id:"2026-12-25-match-anim",date:"2026-12-25",title:"💒 お見合いの演出が追加されました",
