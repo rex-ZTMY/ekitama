@@ -361,6 +361,9 @@ const MANUAL={
 ・老体になるとお見合いはできません。やがて老衰します。
 ・お別れもできます。アルバムに今までのキャラが記録されます。
 
+【個人の好み】
+・キャラごとに食べ物の大好き1種・好き2種・嫌い2種・大嫌い1種があります。初めて食べるまで分からず、判明すると好みメモに記録されます（未判明は？？？）。個人の好みは種族の好みより優先されます。アルバムでも見返せます。
+
 【移動販売】
 ・10時と18時に移動販売のじいちゃんが来て、マーケットにない限定アイテム（全20種類）を1時間だけ買えます。たまごの間は来ません。
 ・お見合い案内・移動販売の選択中は、育成画面では選択肢しか選べず、ゲームとマーケットのタブも開けません（他のタブは開けます）。`},
@@ -388,9 +391,11 @@ const MANUAL={
 ・回復アイテムはチョコレート（🪙35・元気+15）、ハーブティー（🪙40・元気+25）、エナジードリンク（🪙80・元気+50）です。
 ・特効薬（🪙1000）は重病のときに使えます。
 
+【薬】
+・特効薬（重病治療）のほか、おなか満足薬（1日お腹が減らない）、ごきげん薬（1日機嫌が減らない）、バランス薬（1日どちらも減らない）があります。
+
 【おもちゃ】
 ・一回買ったら使っても消えません。各おもちゃ1日1回まで遊べます。
-・族ごとに大好きなおもちゃがあり、大好きだと上昇値にボーナスが付きます（食べ物・回復アイテムの大好きボーナスは機嫌+15・経験値+3）。
 
 【レアアイテム・限定アイテム】
 ・レアアイテム（全20種類）はおねだりのお礼で20%の確率でもらえ、ショップでは買えません。
@@ -1638,7 +1643,12 @@ const TRIBES={
   naga:{label:"なが族",body:"#a5d6a7",belly:"#e8f5e9",accent:"#2e7d32",rx:72,ry:104,desc:"長い耳と細長い体"},
   toge:{label:"とげ族",body:"#ce93d8",belly:"#f3e5f5",accent:"#7b1fa2",rx:84,ry:92,desc:"頭のとげとぎざぎざ模様"},
   hane:{label:"はね族",body:"#90caf9",belly:"#e3f2fd",accent:"#1565c0",rx:80,ry:94,desc:"小さな羽とくちばし"},
-  mizu:{label:"みず族",body:"#80deea",belly:"#e0f7fa",accent:"#00838f",rx:82,ry:98,desc:"頭のひれとしずく模様"}
+  mizu:{label:"みず族",body:"#80deea",belly:"#e0f7fa",accent:"#00838f",rx:82,ry:98,desc:"頭のひれとしずく模様"},
+  hana:{label:"はな族",body:"#f8bbd0",belly:"#fff0f5",accent:"#c2185b",rx:84,ry:94,desc:"頭のお花"},
+  hoshi:{label:"ほし族",body:"#ffe082",belly:"#fff8e1",accent:"#f9a825",rx:82,ry:94,desc:"頭の星"},
+  yuki:{label:"ゆき族",body:"#e3f2fd",belly:"#ffffff",accent:"#64b5f6",rx:86,ry:96,desc:"雪の結晶"},
+  mori:{label:"もり族",body:"#81c784",belly:"#e8f5e9",accent:"#2e7d32",rx:84,ry:98,desc:"頭の葉っぱ"},
+  taiyo:{label:"たいよう族",body:"#ffcc80",belly:"#fff3e0",accent:"#ef6c00",rx:88,ry:94,desc:"太陽の光"}
 };
 const TRIBE_KEYS=Object.keys(TRIBES);
 const SEX_LABEL={male:"オス ♂",female:"メス ♀"};
@@ -1653,7 +1663,8 @@ function defaultPet(generation){
     tribe:randomTribe(),sex:randomSex(),generation:generation||1,state:"alive",
     partner:null,child:null,deathScheduled:null,matchDeclinedDate:"",matchNotifiedDate:"",endedAt:null,
     zeroSince:{hunger:null,mood:null,energy:null},sickStage:0,treatNeeded:0,treatCount:0,
-    reaperAt:null,curseShown:false,deathCause:null,desire:null,desireNextAt:0};
+    reaperAt:null,curseShown:false,deathCause:null,desire:null,desireNextAt:0,
+    tastes:null,tasteKnown:{}};
 }
 pet=Object.assign(defaultPet(1),loadJSON(LS.pet,{}));
 function normalizePet(){
@@ -1831,8 +1842,11 @@ function tickPet(now){
       if(isSleepTime(cursor)){
         pet.energy=Math.min(100,pet.energy+12*step);
       }else{
-        pet.hunger=Math.max(0,pet.hunger-DECAY_PER_HOUR*step);
-        pet.mood=Math.max(0,pet.mood-DECAY_PER_HOUR*step);
+        const segDate=todayStr(new Date(cursor));
+        if(pet.drugHungerDate!==segDate&&pet.drugBothDate!==segDate)
+          pet.hunger=Math.max(0,pet.hunger-DECAY_PER_HOUR*step);
+        if(pet.drugMoodDate!==segDate&&pet.drugBothDate!==segDate)
+          pet.mood=Math.max(0,pet.mood-DECAY_PER_HOUR*step);
         if(before.hunger<=0||before.mood<=0){
           pet.energy=Math.max(0,pet.energy-DECAY_PER_HOUR*step);
         }else{
@@ -1867,6 +1881,21 @@ const PET_ACTIONS={
 function petAction(key){
   if(pet.state!=="alive")return;
   tickPet();
+  if(it.kind==="drug"){
+    if(pet.sleeping){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
+    if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
+    market.foods[key]--;saveMarket();
+    if(it.drug==="hunger"||it.drug==="both")pet.drugHungerDate=todayStr();
+    if(it.drug==="mood"||it.drug==="both")pet.drugMoodDate=todayStr();
+    if(it.drug==="both")pet.drugBothDate=todayStr();
+    savePet();
+    petReaction={emoji:it.emoji,text:it.reaction,at:Date.now()};
+    petAnim={emoji:it.emoji,kind:"recover",at:Date.now()};
+    toast(`${it.emoji} ${it.name}を使いました。今日1日、${it.drug==="hunger"?"お腹が減りません":it.drug==="mood"?"機嫌が減りません":"満腹度も機嫌も減りません"}`,null,null,8000,"pet:drug:"+Date.now());
+    playNotes([659.25,880,1046.5],0.15,0.24);
+    renderPet();
+    return;
+  }
   if(healthLocked()){
     toast(pet.sickStage>=4?"💀 死神がいて何もできません…":"🤒 病気中は治療以外のことはできません",null,null,6000,"pet:locked");
     return;
@@ -1980,6 +2009,11 @@ function petSVGFor(o){
   if(o.tribe==="hane"&&stage>=2)back=`<ellipse cx="52" cy="188" rx="20" ry="44" fill="${tribe.accent}" opacity=".75" transform="rotate(28 52 188)"/><ellipse cx="248" cy="188" rx="20" ry="44" fill="${tribe.accent}" opacity=".75" transform="rotate(-28 248 188)"/>`;
   if(o.tribe==="mizu")back=`<path d="M 150 30 q 30 34 0 62 q -30 -28 0 -62 Z" fill="${tribe.accent}"/>`;
   if(o.tribe==="toge")front=`<path d="M 104 228 l 14 -12 l 14 12 l 14 -12 l 14 12 l 14 -12 l 14 12" stroke="${tribe.accent}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  if(o.tribe==="hana")back=`<g fill="${tribe.accent}"><circle cx="150" cy="34" r="17"/><circle cx="122" cy="52" r="17"/><circle cx="178" cy="52" r="17"/><circle cx="130" cy="76" r="15"/><circle cx="170" cy="76" r="15"/></g><circle cx="150" cy="56" r="14" fill="#fff59d"/>`;
+  if(o.tribe==="hoshi")back=`<path d="M150 18 l13 28 30 4 -22 20 6 30 -27 -16 -27 16 6 -30 -22 -20 30 -4 Z" fill="${tribe.accent}"/>`;
+  if(o.tribe==="yuki")back=`<g stroke="${tribe.accent}" stroke-width="7" stroke-linecap="round"><path d="M150 16 v64 M122 32 l56 32 M178 32 l-56 32"/></g>`;
+  if(o.tribe==="mori")back=`<path d="M150 78 C 116 60 108 24 128 8 C 152 22 158 54 150 78 Z" fill="${tribe.accent}"/><path d="M150 78 C 184 60 192 24 172 8 C 148 22 142 54 150 78 Z" fill="${tribe.accent}" opacity=".75"/>`;
+  if(o.tribe==="taiyo")back=`<g stroke="${tribe.accent}" stroke-width="9" stroke-linecap="round"><path d="M150 8 v30 M96 26 l18 24 M204 26 l-18 24 M70 66 l28 10 M230 66 l-28 10"/></g><circle cx="150" cy="58" r="24" fill="${tribe.accent}"/>`;
   if(o.tribe==="mizu")front=`<path d="M 118 214 q 12 14 0 24 q -12 -10 0 -24 Z M 182 214 q 12 14 0 24 q -12 -10 0 -24 Z" fill="${tribe.accent}" opacity=".8"/>`;
   // 雌雄の印（メス=ピンクのリボン／オス=青い蝶ネクタイ）
   const sexMark=sex==="female"
@@ -2036,7 +2070,8 @@ function archivePet(outcome){
     stageLabel:stageLabelFor(lv,pers.type,pet.sex),
     bornAt:pet.bornAt,endedAt:new Date().toISOString(),outcome,
     partnerTribe:pet.partner?pet.partner.tribe:null,
-    childTribe:pet.child?pet.child.tribe:null
+    childTribe:pet.child?pet.child.tribe:null,
+    tastes:pet.tastes||null,tasteKnown:pet.tasteKnown||{}
   });
   saveAlbum();
 }
@@ -2238,6 +2273,8 @@ function albumCard(){
         <div class="small">${TRIBES[a.tribe]?TRIBES[a.tribe].label:""}・${SEX_LABEL[a.sex]||""} ／ Lv.${a.level} ${esc((a.stageLabel||"").replace(/^大人[123].*/,"大人"))}<br>
         ${a.bornAt?new Date(a.bornAt).toLocaleDateString("ja-JP"):""} 〜 ${a.endedAt?new Date(a.endedAt).toLocaleDateString("ja-JP"):""} ／ ${esc(a.outcome||"")}
         ${a.partnerTribe?`<br>お相手: ${TRIBES[a.partnerTribe].label}`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}</div>
+        <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">📝 好みメモ</summary>
+        ${tasteMemoHTML(a.tastes,a.tasteKnown)}</details>
       </div>
     </div>`).join("");
   return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${helpBtn("album")}${rows}</div>`;
@@ -2451,6 +2488,7 @@ function renderPet(){
     <div class="small" style="text-align:center;margin-top:10px">${sleepStartHour()==null?"🥚 たまごは寝ません":pet.sleeping?`💤 寝ています（${sleepStartHour()}時〜9時・元気度が回復中）`:`🌙 睡眠時間は${sleepStartHour()}時〜9時です`}</div>
   </div>
   ${belongingsCard()}
+  ${tasteMemoCard()}
   ${pet.nameSet
     ?`<div class="card"><b>名前</b>${helpBtn("name")}<div class="small" style="margin-top:6px">「${esc(pet.name)}」です。</div></div>`
     :`<div class="card" style="border:2px solid #fb8c00"><b>✏️ 名前を付けてあげてください</b>${helpBtn("name")}
@@ -2464,6 +2502,7 @@ function renderPet(){
   </div>`;
   document.querySelectorAll("#payseg button").forEach(b=>b.onclick=()=>{pet.payWith=b.dataset.cur;savePet();renderPet()});
   document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>petAction(b.dataset.action));
+  const tt=$("#taste-toggle");if(tt)tt.onclick=()=>{tasteMemoOpen=!tasteMemoOpen;renderPet()};
   document.querySelectorAll("[data-use-item]").forEach(b=>b.onclick=()=>useItem(b.dataset.useItem));
   document.querySelectorAll("[data-use-rare]").forEach(b=>b.onclick=()=>useRareItem(b.dataset.useRare));
   const goMarket=$("#pet-gomarket");if(goMarket)goMarket.onclick=()=>switchView("market");
@@ -2526,19 +2565,60 @@ const MARKET_ITEMS={
   train:{kind:"toy",emoji:"🚂",name:"ミニ電車",price:400,mood:35,energy:-10,hunger:-8,exp:14,fav:null,
     reaction:"しゅっぱつ、しんこう！"},
   guitar:{kind:"toy",emoji:"🎸",name:"ミニギター",price:500,mood:40,energy:-12,hunger:-8,exp:16,fav:"toge",
-    reaction:"じゃーん♪ いい音！",reactionFav:"とげがリズムで揺れてる！とげ族の大喜び！"}
+    reaction:"じゃーん♪ いい音！",reactionFav:"とげがリズムで揺れてる！とげ族の大喜び！"},
+  // ---- 追加アイテム30種 ----
+  curry:{kind:"food",genre:"food",emoji:"🍛",name:"カレーライス",price:85,hunger:60,mood:14,exp:9,fav:"taiyo",reaction:"スパイシー！",reactionFav:"太陽みたいに元気！"},
+  ramen:{kind:"food",genre:"food",emoji:"🍥",name:"しょうゆラーメン",price:75,hunger:55,mood:12,exp:8,fav:"mori",reaction:"ずるずる、おいしい！",reactionFav:"森の恵みを感じる！"},
+  pizza:{kind:"food",genre:"food",emoji:"🍕",name:"ピザ",price:110,hunger:65,mood:24,exp:11,fav:"hoshi",reaction:"チーズがのびる！",reactionFav:"星みたいにキラキラ！"},
+  burger:{kind:"food",genre:"food",emoji:"🍔",name:"ハンバーガー",price:95,hunger:60,mood:20,exp:10,fav:"maru",reaction:"がぶり！",reactionFav:"ほっぺいっぱい！"},
+  salad:{kind:"food",genre:"food",emoji:"🥗",name:"サラダ",price:60,hunger:30,mood:14,exp:7,fav:"hana",reaction:"シャキシャキ！",reactionFav:"お花みたいに華やか！"},
+  soup2:{kind:"food",genre:"food",emoji:"🥣",name:"コーンスープ",price:55,hunger:35,mood:16,exp:6,fav:"yuki",reaction:"あったまる〜",reactionFav:"雪の日みたいにほっとする！"},
+  gyoza:{kind:"food",genre:"food",emoji:"🥟",name:"餃子",price:80,hunger:50,mood:18,exp:9,fav:"toge",reaction:"ジューシー！",reactionFav:"とげが立つおいしさ！"},
+  takoyaki:{kind:"food",genre:"food",emoji:"🐙",name:"たこ焼き",price:70,hunger:45,mood:20,exp:8,fav:"mizu",reaction:"あつあつ！",reactionFav:"海の味！"},
+  omurice:{kind:"food",genre:"food",emoji:"🍳",name:"オムライス",price:100,hunger:62,mood:22,exp:11,fav:"hane",reaction:"ふわとろ！",reactionFav:"羽がパタパタ！"},
+  udon:{kind:"food",genre:"food",emoji:"🍲",name:"うどん",price:65,hunger:52,mood:10,exp:7,fav:"naga",reaction:"つるつる！",reactionFav:"長い耳が揺れる！"},
+  cookie:{kind:"food",genre:"snack",emoji:"🍪",name:"クッキー",price:30,hunger:12,mood:18,exp:4,fav:"hoshi",reaction:"サクサク！",reactionFav:"星の形みたい！"},
+  donut:{kind:"food",genre:"snack",emoji:"🍩",name:"ドーナツ",price:40,hunger:16,mood:22,exp:5,fav:"maru",reaction:"あまい輪っか！",reactionFav:"まるい幸せ！"},
+  candy2:{kind:"food",genre:"snack",emoji:"🍭",name:"キャンディ",price:20,hunger:6,mood:16,exp:3,fav:"hana",reaction:"あま〜い！",reactionFav:"お花畑みたい！"},
+  macaron:{kind:"food",genre:"snack",emoji:"🧁",name:"マカロン",price:65,hunger:12,mood:28,exp:7,fav:"yuki",reaction:"カラフル！",reactionFav:"雪みたいにふんわり！"},
+  taiyaki:{kind:"food",genre:"snack",emoji:"🐠",name:"たい焼き",price:45,hunger:24,mood:20,exp:6,fav:"mizu",reaction:"あんこたっぷり！",reactionFav:"泳ぎたくなる！"},
+  popcorn:{kind:"food",genre:"snack",emoji:"🍿",name:"ポップコーン",price:35,hunger:14,mood:20,exp:4,fav:"taiyo",reaction:"はじける！",reactionFav:"太陽みたいにポップ！"},
+  jelly:{kind:"food",genre:"snack",emoji:"🍧",name:"フルーツゼリー",price:50,hunger:14,mood:24,exp:6,fav:"mori",reaction:"ぷるん！",reactionFav:"森の果実の味！"},
+  mochi2:{kind:"food",genre:"snack",emoji:"🍡",name:"みたらし団子",price:38,hunger:18,mood:18,exp:5,fav:"naga",reaction:"あまじょっぱい！",reactionFav:"耳がぴん！"},
+  parfait:{kind:"food",genre:"snack",emoji:"🍨",name:"パフェ",price:95,hunger:22,mood:34,exp:9,fav:"hane",reaction:"豪華！",reactionFav:"空を飛べそう！"},
+  senbei:{kind:"food",genre:"snack",emoji:"🍘",name:"せんべい",price:25,hunger:14,mood:10,exp:3,fav:"toge",reaction:"バリバリ！",reactionFav:"とげみたいにパリッ！"},
+  kendama:{kind:"toy",genre:"toy",emoji:"🎯",name:"けん玉",price:160,mood:22,energy:-8,hunger:-5,exp:7,fav:"mori",reaction:"のった！",reactionFav:"森の集中力！"},
+  top:{kind:"toy",genre:"toy",emoji:"🌀",name:"こま",price:140,mood:20,energy:-6,hunger:-4,exp:6,fav:"taiyo",reaction:"くるくる！",reactionFav:"太陽みたいに回る！"},
+  blocks:{kind:"toy",genre:"toy",emoji:"🧱",name:"つみき",price:220,mood:26,energy:-5,hunger:-5,exp:11,fav:"hoshi",reaction:"高く積めた！",reactionFav:"星まで届きそう！"},
+  drum:{kind:"toy",genre:"toy",emoji:"🥁",name:"たいこ",price:280,mood:32,energy:-12,hunger:-8,exp:12,fav:"toge",reaction:"ドンドン！",reactionFav:"とげがリズムを刻む！"},
+  trumpet:{kind:"toy",genre:"toy",emoji:"🎺",name:"ラッパ",price:320,mood:34,energy:-10,hunger:-6,exp:13,fav:"hane",reaction:"パパーン！",reactionFav:"空に響く！"},
+  telescope:{kind:"toy",genre:"toy",emoji:"🔭",name:"望遠鏡",price:450,mood:36,energy:-4,hunger:-4,exp:18,fav:"hoshi",reaction:"星が見える！",reactionFav:"星の仲間だ！"},
+  watering:{kind:"toy",genre:"toy",emoji:"🪴",name:"植木鉢",price:180,mood:24,energy:-5,hunger:-4,exp:9,fav:"hana",reaction:"芽が出た！",reactionFav:"お花が咲いた！"},
+  snowglobe:{kind:"toy",genre:"toy",emoji:"🔮",name:"スノードーム",price:260,mood:28,energy:-3,hunger:-3,exp:12,fav:"yuki",reaction:"雪が舞う！",reactionFav:"雪の世界！"},
+  hammock:{kind:"toy",genre:"toy",emoji:"🏖️",name:"ハンモック",price:380,mood:38,energy:-2,hunger:-6,exp:14,fav:"mori",reaction:"ゆらゆら〜",reactionFav:"森でお昼寝！"},
+  rocket:{kind:"toy",genre:"toy",emoji:"🚀",name:"ロケット模型",price:600,mood:45,energy:-12,hunger:-8,exp:20,fav:"taiyo",reaction:"発射！",reactionFav:"太陽まで飛べそう！"},
+  // ---- 薬 ----
+  drug_hunger:{kind:"drug",genre:"medicine",emoji:"🍚",name:"おなか満足薬",price:250,drug:"hunger",exp:0,fav:null,reaction:"今日はお腹が減らない！"},
+  drug_mood:{kind:"drug",genre:"medicine",emoji:"😊",name:"ごきげん薬",price:250,drug:"mood",exp:0,fav:null,reaction:"今日はごきげんが続く！"},
+  drug_both:{kind:"drug",genre:"medicine",emoji:"🌟",name:"バランス薬",price:450,drug:"both",exp:0,fav:null,reaction:"今日はどちらのメーターも減らない！"},
 };
+// ジャンル分け（食べ物／おやつ／おもちゃ／薬）
+for(const k in MARKET_ITEMS){
+  const it=MARKET_ITEMS[k];
+  if(!it.genre)it.genre=it.kind==="toy"?"toy":it.kind==="medicine"?"medicine":
+    ["pudding","softcream","cake","chocolate","herbtea","energydrink"].includes(k)?"snack":"food";
+  if(it.kind==="medicine")it.genre="medicine";
+}
 function itemDesc(it){
-  const base=it.kind==="food"
+  if(it.kind==="drug")return it.drug==="hunger"?"今日1日、お腹が減らなくなります"
+    :it.drug==="mood"?"今日1日、機嫌が減らなくなります":"今日1日、満腹度も機嫌も減らなくなります";
+  return it.kind==="food"
     ?`満腹度 +${it.hunger} ／ 機嫌 +${it.mood} ／ 経験値 +${it.exp}`
     :it.kind==="recover"
     ?`元気度 +${it.energy} ／ 機嫌 +${it.mood} ／ 経験値 +${it.exp}`
     :it.kind==="medicine"
     ?`重病を治す ／ 満腹度・機嫌・元気度 +30`
     :`機嫌 +${it.mood} ／ 元気度 ${it.energy} ／ 経験値 +${it.exp}（各おもちゃ1日1回）`;
-  return base+(it.fav?(it.kind==="toy"
-    ?`<br>${TRIBES[it.fav].label}が大好き（ボーナス：機嫌 +${Math.max(15,Math.ceil((it.mood||0)/2))}・経験値 +${Math.max(3,Math.ceil(it.exp/2))}）`
-    :`<br>${TRIBES[it.fav].label}が大好き（ボーナス：機嫌 +15・経験値 +3）`):"");
 }
 function buyItem(key){
   const it=MARKET_ITEMS[key];if(!it)return;
@@ -2554,6 +2634,55 @@ function buyItem(key){
   playPointChime();
   toast(`${it.emoji} ${it.name}を買いました（残り🪙${market.coins}）${it.kind!=="toy"?`／所持 ${market.foods[key]}個`:"／育成タブのもちものから遊べます"}`,null,null,6000,"market:buy:"+key+":"+Date.now());
   renderMarket();
+}
+let marketGenre=null;
+const MARKET_GENRES=[
+  {key:"food",label:"🍽️ 食べ物"},
+  {key:"snack",label:"🍰 おやつ"},
+  {key:"toy",label:"🧸 おもちゃ"},
+  {key:"medicine",label:"💊 薬"}
+];
+function renderMarket(){
+  const el=$("#market");if(!el)return;
+  const card=key=>{
+    const it=MARKET_ITEMS[key];
+    const owned=it.kind==="toy"&&market.toys[key];
+    const count=it.kind!=="toy"?(market.foods[key]||0):0;
+    return `<div class="marketitem">
+      <div class="emoji">${it.emoji}</div>
+      <b>${it.name}</b>
+      <div class="small">${itemDesc(it)}</div>
+      <div class="price">🪙 ${it.price}</div>
+      ${owned?`<button class="btn gray" disabled>購入済み</button>`
+        :`<button class="btn ${market.coins>=it.price?"orange":"gray"}" data-buy="${key}" ${market.coins<it.price?"disabled":""}>買う</button>`}
+      ${count?`<div class="small">所持 ${count}個</div>`:""}
+    </div>`;
+  };
+  const header=`<div class="card"><b style="font-size:18px">🛒 えきたまマーケット</b>${helpBtn("market")}
+    <div style="font-size:18px;margin-top:8px"><b>所持金 🪙 ${market.coins}</b> <span class="small">（これまでに貯めた合計 🪙${market.earned}）</span></div>
+    <button class="btn green" id="market-gogame">🎮 ミニゲームで貯める</button>
+    <button class="btn blue" id="market-gopet">🥚 育成タブのもちものへ</button>
+  </div>`;
+  if(!marketGenre){
+    el.innerHTML=header+`
+    <div class="card"><b>ジャンルを選んでください</b>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        ${MARKET_GENRES.map(g=>`<button class="btn orange" data-genre="${g.key}" style="font-size:17px;padding:18px 0">${g.label}</button>`).join("")}
+      </div>
+    </div>`;
+  }else{
+    const g=MARKET_GENRES.find(x=>x.key===marketGenre);
+    const items=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].genre===marketGenre);
+    el.innerHTML=header+`
+    <button class="btn gray" id="market-back" style="margin-bottom:10px">← ジャンル選択へ戻る</button>
+    <div class="small" style="margin:4px 2px 8px"><b>${g.label}</b></div>
+    <div class="marketgrid">${items.map(card).join("")}</div>`;
+    $("#market-back").onclick=()=>{marketGenre=null;renderMarket()};
+  }
+  el.querySelectorAll("[data-genre]").forEach(b=>b.onclick=()=>{marketGenre=b.dataset.genre;renderMarket()});
+  el.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
+  $("#market-gogame").onclick=()=>switchView("game");
+  $("#market-gopet").onclick=()=>switchView("pet");
 }
 function renderMarket(){
   const el=$("#market");if(!el)return;
@@ -2709,7 +2838,7 @@ function belongingsCard(){
     const it=RARE_ITEMS[key];
     const disabled=pet.sleeping||healthLocked();
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffe082;background:#fffde7">
-      <span>${it.emoji} <b>${it.name}</b> ×${market.rares[key]} <span class="small">（レア）</span><br><span class="small">満腹度 +${it.hunger} ／ 機嫌 +${it.mood} ／ 元気度 +${it.energy} ／ 経験値 +${it.exp}${it.fav?`<br>${TRIBES[it.fav].label}が大好き（ボーナス：機嫌 +15・経験値 +3）`:""}</span></span>
+      <span>${it.emoji} <b>${it.name}</b> ×${market.rares[key]} <span class="small">（レア）</span><br><span class="small">満腹度 +${it.hunger} ／ 機嫌 +${it.mood} ／ 元気度 +${it.energy} ／ 経験値 +${it.exp}</span></span>
       <button class="btn ${disabled?"gray":"orange"}" data-use-rare="${key}" ${disabled?"disabled":""} style="margin:0;white-space:nowrap">たべる</button>
     </div>`;
   };
@@ -2717,6 +2846,43 @@ function belongingsCard(){
     ${foods.length||toys.length||rares.length?foods.concat(toys).map(row).join("")+rares.map(rareRow).join("")
       :`<div class="small" style="margin-top:6px">まだ何も持っていません。</div>`}
     <button class="btn ${pet.sickStage>=4?"gray":"orange"}" id="pet-gomarket" ${pet.sickStage>=4?"disabled":""} style="margin-top:10px">🛒 えきたまマーケットへ</button>
+  </div>`;
+}
+// キャラ個人の好み：大好き1種・好き2種・嫌い2種・大嫌い1種（食べるまで分からない）
+function tastePool(){
+  return Object.keys(MARKET_ITEMS).filter(k=>["food","snack"].includes(MARKET_ITEMS[k].genre));
+}
+function makeTastes(){
+  const pool=shuffle(tastePool());
+  return {love:[pool[0]],like:[pool[1],pool[2]],dislike:[pool[3],pool[4]],hate:[pool[5]]};
+}
+function ensureTastes(){
+  if(!pet.tastes||!pet.tastes.love){pet.tastes=makeTastes();pet.tasteKnown={};savePet()}
+  if(!pet.tasteKnown)pet.tasteKnown={};
+}
+function tasteLevel(key){
+  ensureTastes();
+  for(const lv of ["love","like","dislike","hate"])
+    if(pet.tastes[lv].includes(key))return lv;
+  return null;
+}
+const TASTE_LABEL={love:"💖 大好き",like:"😊 好き",dislike:"😖 嫌い",hate:"🤢 大嫌い"};
+function tasteMemoHTML(tastes,known){
+  if(!tastes)return `<div class="small">記録がありません。</div>`;
+  return ["love","like","dislike","hate"].map(lv=>{
+    const names=tastes[lv].map(k=>{
+      const it=MARKET_ITEMS[k];
+      return known&&known[k]&&it?`${it.emoji} ${it.name}`:"？？？";
+    }).join("、");
+    return `<div class="small" style="padding:4px 0;border-bottom:1px solid #f1f3f4"><b>${TASTE_LABEL[lv]}</b>：${names}</div>`;
+  }).join("");
+}
+let tasteMemoOpen=false;
+function tasteMemoCard(){
+  ensureTastes();
+  return `<div class="card">
+    <button id="taste-toggle" style="width:100%;border:none;background:none;padding:0;text-align:left;font-size:16px;font-weight:800;cursor:pointer;color:inherit">📝 ${esc(pet.name)}の好みメモ <span style="float:right">${tasteMemoOpen?"⌃ 閉じる":"⌄ 開く"}</span></button>
+    ${tasteMemoOpen?`<div style="margin-top:8px">${tasteMemoHTML(pet.tastes,pet.tasteKnown)}</div>`:""}
   </div>`;
 }
 function useItem(key){
@@ -2758,10 +2924,20 @@ function useItem(key){
     toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return;
   }
   const fav=it.fav&&pet.tribe===it.fav;
-  // 大好きボーナス：食べ物・回復アイテムは機嫌+15・経験値+3。
-  // おもちゃは上昇値の半分（最低でも機嫌+15・経験値+3）がボーナスになる。
-  const favMoodBonus=!fav?0:it.kind==="toy"?Math.max(15,Math.ceil((it.mood||0)/2)):15;
-  const favExpBonus=!fav?0:it.kind==="toy"?Math.max(3,Math.ceil(it.exp/2)):3;
+  // 個人の好みが種族の好みより優先される（食べ物・おやつのみ）
+  const personal=["food","snack"].includes(it.genre)?tasteLevel(key):null;
+  let favMoodBonus=!fav?0:it.kind==="toy"?Math.max(15,Math.ceil((it.mood||0)/2)):15;
+  let favExpBonus=!fav?0:it.kind==="toy"?Math.max(3,Math.ceil(it.exp/2)):3;
+  let tasteReaction=null;
+  if(personal){
+    const firstTime=!pet.tasteKnown[key];
+    pet.tasteKnown[key]=personal;
+    if(personal==="love"){favMoodBonus=30;favExpBonus=10;tasteReaction="💖 大好きな味！最高！"}
+    else if(personal==="like"){favMoodBonus=15;favExpBonus=5;tasteReaction="😊 好きな味！"}
+    else if(personal==="dislike"){favMoodBonus=-10-(it.mood||0);favExpBonus=0;tasteReaction="😖 うぇ…嫌いな味…"}
+    else{favMoodBonus=-25-(it.mood||0);favExpBonus=-it.exp;tasteReaction="🤢 大嫌いな味！！"}
+    if(firstTime)setTimeout(()=>toast(`📝 ${pet.name}の好みが分かりました：${it.emoji} ${it.name}は「${TASTE_LABEL[personal]}」です（好みメモに記録しました）`,null,null,9000,"pet:taste:"+key),600);
+  }
   const beforeLv=levelFromExp(pet.exp).level,beforeStage=stageFromLevel(beforeLv);
   pet.hunger=Math.max(0,Math.min(100,pet.hunger+(it.hunger||0)));
   pet.mood=Math.max(0,Math.min(100,pet.mood+(it.mood||0)+favMoodBonus));
@@ -2769,7 +2945,7 @@ function useItem(key){
   let gained=it.exp+favExpBonus,expNote="";
   if(it.kind==="toy")market.toyExpDate[key]=todayStr(); // おもちゃは各1日1回まで
   pet.exp+=gained;pet.lastTick=Date.now();
-  const reaction=fav&&it.reactionFav?it.reactionFav:it.reaction;
+  const reaction=tasteReaction||(fav&&it.reactionFav?it.reactionFav:it.reaction);
   petReaction={emoji:it.emoji,text:reaction,at:Date.now()};
   petAnim={emoji:it.emoji,kind:it.kind,at:Date.now()};
   saveMarket();savePet();updateProgress();
@@ -3295,6 +3471,8 @@ function renderStopRound(){
 // ---------- お知らせ（メールボックス） ----------
 // 更新したら、ここに新しいお知らせを先頭へ追加すること（idは一意に）。
 const NEWS=[
+  {id:"2026-12-25-big-update",date:"2026-12-25",title:"🛒 マーケットとキャラが大きく増えました",
+   body:"マーケットで買えるものが30種類増え、食べ物・おやつ・おもちゃ・薬のジャンルを選んで買い物できるようになりました。\n薬には特効薬のほか、おなか満足薬（1日お腹が減らない）、ごきげん薬（1日機嫌が減らない）、バランス薬（1日どちらも減らない）が追加されました。\nキャラの種族が5種類増えて全10種類になりました。\nキャラごとに食べ物の好み（大好き1種・好き2種・嫌い2種・大嫌い1種）があり、初めて食べるまで分かりません。判明した好みは好みメモとアルバムで見返せます（未判明は？？？）。"},
   {id:"2026-12-25-manual-toggle",date:"2026-12-25",title:"📖 説明書を開閉できるようになりました",
    body:"設定タブの説明書は、ボタンを押すと展開され、もう一度押すと収納できるようになりました。"},
   {id:"2026-12-25-manual",date:"2026-12-25",title:"📖 説明書を追加しました",
