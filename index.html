@@ -2767,26 +2767,26 @@ function reaperRescue(){
 // お見合い：大人になって次の日から、11時と19時に案内が来て1時間選べる
 // 移動販売：たまご以外いつでも、10時と18時に来て1時間選べる（限定アイテム20種）
 const VENDOR_ITEMS={
-  v_candy:{kind:"food",emoji:"🍬",name:"じいちゃんの飴",price:20,hunger:8,mood:12,energy:0,exp:3,reaction:"昔ながらの味！"},
-  v_mochi:{kind:"food",emoji:"🍡",name:"手作り団子",price:35,hunger:18,mood:14,energy:0,exp:4,reaction:"もちもち！"},
-  v_juice:{kind:"recover",emoji:"🥤",name:"特製ジュース",price:45,hunger:5,mood:10,energy:18,exp:3,reaction:"元気が出た！"},
-  v_bread:{kind:"food",emoji:"🥐",name:"焼きたてパン",price:55,hunger:30,mood:12,energy:0,exp:5,reaction:"ふわふわ！"},
-  v_soup:{kind:"food",emoji:"🍲",name:"山菜スープ",price:70,hunger:35,mood:16,energy:8,exp:6,reaction:"ほっとする味！"},
-  v_fish:{kind:"food",emoji:"🐟",name:"川魚の塩焼き",price:90,hunger:45,mood:14,energy:5,exp:7,reaction:"香ばしい！"},
-  v_honey:{kind:"recover",emoji:"🍯",name:"山のはちみつ",price:110,hunger:15,mood:20,energy:25,exp:6,reaction:"あま〜い！"},
-  v_cheese:{kind:"food",emoji:"🧀",name:"牧場チーズ",price:130,hunger:40,mood:22,energy:0,exp:8,reaction:"濃厚！"},
-  v_steak:{kind:"food",emoji:"🥩",name:"特上ステーキ",price:220,hunger:75,mood:28,energy:10,exp:12,reaction:"豪華！"},
-  v_sushi:{kind:"food",emoji:"🍣",name:"職人の寿司",price:260,hunger:65,mood:34,energy:5,exp:14,reaction:"絶品！"},
-  v_elixir:{kind:"recover",emoji:"🧪",name:"元気の秘薬",price:300,hunger:0,mood:15,energy:80,exp:8,reaction:"力がみなぎる！"},
-  v_truffle:{kind:"food",emoji:"🍄",name:"黒トリュフ",price:450,hunger:50,mood:40,energy:10,exp:18,reaction:"高級な香り！"},
-  v_caviar:{kind:"food",emoji:"🫙",name:"キャビア缶",price:600,hunger:55,mood:45,energy:10,exp:22,reaction:"贅沢！"},
-  v_goldapple:{kind:"food",emoji:"🍏",name:"黄金りんご飴",price:750,hunger:60,mood:55,energy:20,exp:26,reaction:"キラキラ！"},
-  v_phoenix:{kind:"recover",emoji:"🪶",name:"不死鳥の羽スープ",price:900,hunger:40,mood:40,energy:100,exp:30,reaction:"完全回復！"},
-  v_dragon:{kind:"food",emoji:"🐉",name:"ドラゴン肉",price:1200,hunger:100,mood:60,energy:30,exp:40,reaction:"伝説の味！"},
-  v_rainbow:{kind:"food",emoji:"🌈",name:"虹色パフェ",price:1500,hunger:80,mood:80,energy:30,exp:50,reaction:"夢みたい！"},
-  v_star:{kind:"recover",emoji:"⭐",name:"星屑ドリンク",price:1800,hunger:30,mood:60,energy:100,exp:60,reaction:"星の力！"},
-  v_moon:{kind:"food",emoji:"🌙",name:"月の満月餅",price:2200,hunger:100,mood:90,energy:50,exp:75,reaction:"月明かりの味！"},
-  v_king:{kind:"food",emoji:"👑",name:"王様のフルコース",price:3000,hunger:100,mood:100,energy:80,exp:100,reaction:"最高級！"}
+  v_candy:{kind:"food",genre:"snack",emoji:"🍬",name:"じいちゃんの飴",price:20,hunger:8,mood:12,energy:0,exp:3,reaction:"昔ながらの味！"},
+  v_mochi:{kind:"food",genre:"snack",emoji:"🍡",name:"手作り団子",price:35,hunger:18,mood:14,energy:0,exp:4,reaction:"もちもち！"},
+  v_juice:{kind:"recover",genre:"drink",emoji:"🥤",name:"特製ジュース",price:45,hunger:5,mood:10,energy:18,exp:3,reaction:"元気が出た！"},
+  v_bread:{kind:"food",genre:"food",emoji:"🥐",name:"焼きたてパン",price:55,hunger:30,mood:12,energy:0,exp:5,reaction:"ふわふわ！"},
+  v_soup:{kind:"food",genre:"food",emoji:"🍲",name:"山菜スープ",price:70,hunger:35,mood:16,energy:8,exp:6,reaction:"ほっとする味！"},
+  v_fish:{kind:"food",genre:"food",emoji:"🐟",name:"川魚の塩焼き",price:90,hunger:45,mood:14,energy:5,exp:7,reaction:"香ばしい！"},
+  v_honey:{kind:"recover",genre:"snack",emoji:"🍯",name:"山のはちみつ",price:110,hunger:15,mood:20,energy:25,exp:6,reaction:"あま〜い！"},
+  v_cheese:{kind:"food",genre:"food",emoji:"🧀",name:"牧場チーズ",price:130,hunger:40,mood:22,energy:0,exp:8,reaction:"濃厚！"},
+  v_steak:{kind:"food",genre:"food",emoji:"🥩",name:"特上ステーキ",price:220,hunger:75,mood:28,energy:10,exp:12,reaction:"豪華！"},
+  v_sushi:{kind:"food",genre:"food",emoji:"🍣",name:"職人の寿司",price:260,hunger:65,mood:34,energy:5,exp:14,reaction:"絶品！"},
+  v_elixir:{kind:"recover",genre:"drink",emoji:"🧪",name:"元気の秘薬",price:300,hunger:0,mood:15,energy:80,exp:8,reaction:"力がみなぎる！"},
+  v_truffle:{kind:"food",genre:"food",emoji:"🍄",name:"黒トリュフ",price:450,hunger:50,mood:40,energy:10,exp:18,reaction:"高級な香り！"},
+  v_caviar:{kind:"food",genre:"food",emoji:"🫙",name:"キャビア缶",price:600,hunger:55,mood:45,energy:10,exp:22,reaction:"贅沢！"},
+  v_goldapple:{kind:"food",genre:"snack",emoji:"🍏",name:"黄金りんご飴",price:750,hunger:60,mood:55,energy:20,exp:26,reaction:"キラキラ！"},
+  v_phoenix:{kind:"recover",genre:"food",emoji:"🪶",name:"不死鳥の羽スープ",price:900,hunger:40,mood:40,energy:100,exp:30,reaction:"完全回復！"},
+  v_dragon:{kind:"food",genre:"food",emoji:"🐉",name:"ドラゴン肉",price:1200,hunger:100,mood:60,energy:30,exp:40,reaction:"伝説の味！"},
+  v_rainbow:{kind:"food",genre:"snack",emoji:"🌈",name:"虹色パフェ",price:1500,hunger:80,mood:80,energy:30,exp:50,reaction:"夢みたい！"},
+  v_star:{kind:"recover",genre:"drink",emoji:"⭐",name:"星屑ドリンク",price:1800,hunger:30,mood:60,energy:100,exp:60,reaction:"星の力！"},
+  v_moon:{kind:"food",genre:"snack",emoji:"🌙",name:"月の満月餅",price:2200,hunger:100,mood:90,energy:50,exp:75,reaction:"月明かりの味！"},
+  v_king:{kind:"food",genre:"food",emoji:"👑",name:"王様のフルコース",price:3000,hunger:100,mood:100,energy:80,exp:100,reaction:"最高級！"}
 };
 function eventWindowKey(hour){return todayStr()+"-"+hour}
 function activeTimedEvent(){
@@ -4405,6 +4405,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-vendor-genre",date:"2026-12-26",title:"👴 移動販売アイテムの分類を直しました",
+   body:"移動販売のじいちゃんから買ったものが、もちものの中でごはん・おやつ・ドリンクに分類されるようになりました。"},
   {id:"2026-12-26-bubble-3s",date:"2026-12-26",title:"💬 キャラのコメントが3秒で消えるようになりました",
    body:"吹き出しのコメントが自動で消えるまでの時間を3秒に変更しました。"},
   {id:"2026-12-26-matchmaking-fix",date:"2026-12-26",title:"👵 お見合い案内が来ない問題を直しました",
