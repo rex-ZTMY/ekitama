@@ -4362,7 +4362,8 @@ const SERIAL_CODES=[
   {hash:"a969414e93bed3017287eabf2dbd126f6603ab206b8910b3dbf66598784104eb",title:"お見合いカード",unlockItem:"matchcard"},
   {hash:"5a44d717ceea630ec0de23cd9965bec2d6c8757380fe543f16845f1522667f01",title:"お見合いカード",unlockItem:"matchcardCute"},
   {hash:"8b04c8a9c97807833618d4a6e65213e4711d5ca3d449bed91334cd602ca829b3",title:"お見合いカード",unlockItem:"matchcardCool"},
-  {hash:"5fd381be34674e6dc8ad7607a5cdb9b3c4e210d301bb79d225c5c8dcb1ebab82",title:"お見合いカード",unlockItem:"matchcardGross"}
+  {hash:"5fd381be34674e6dc8ad7607a5cdb9b3c4e210d301bb79d225c5c8dcb1ebab82",title:"お見合いカード",unlockItem:"matchcardGross"},
+  {hash:"6f970a1a947345f68c936a4129cc03da7fa61b57de56f8b0aa6cb683c850cb9c",title:"えきたまリリース記念",coins:1500,michiPt:50,ekiPt:50,starts:"2026-12-27",expires:"2027-01-10"}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
