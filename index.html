@@ -2482,7 +2482,7 @@ function archivePet(outcome){
     form:formFromPersonality(pers.type).num,old:lv>=40,
     stageLabel:stageLabelFor(lv,pers.type,pet.sex),
     bornAt:pet.bornAt,endedAt:new Date().toISOString(),outcome,
-    partnerTribe:pet.partner?pet.partner.tribe:null,
+    partnerTribe:pet.partner?pet.partner.tribe:null,partnerName:pet.partner?"おみあい":null,partnerSex:pet.partner?pet.partner.sex:null,deathCause:outcome==="老衰"?"老衰":outcome==="病気"?"病気":null,
     childTribe:pet.child?pet.child.tribe:null,
     tastes:pet.tastes||null,tasteKnown:pet.tasteKnown||{},
     worn:pet.worn?{...pet.worn}:null
@@ -2699,21 +2699,44 @@ function checkLifeEvents(){
     }
   }finally{lifeChecking=false}
 }
-function albumCard(){
-  if(!album.length)return `<div class="card"><b>📖 アルバム</b>${helpBtn("album")}<div class="small">まだ記録がありません。</div></div>`;
-  const rows=album.slice().reverse().map(a=>`
-    <div class="albumrow">
-      <div class="albumimg">${petSVGFor({tribe:a.tribe,sex:a.sex,stage:a.stage,form:a.form,old:a.old,mood:"happy",worn:a.worn})}</div>
+function albumRow(a,extra){
+  return `<div class="albumrow">
+      <div class="albumimg">${petSVGFor({tribe:a.tribe,sex:a.sex,stage:a.stage,form:a.form,old:a.old,mood:a.rescued?"sleepy":"happy",worn:a.worn})}</div>
       <div>
-        <b>第${a.generation}世代 ${esc(a.name)}</b>
+        <b>第${a.generation}世代 ${esc(a.name)}</b>${extra||""}
         <div class="small">${TRIBES[a.tribe]?TRIBES[a.tribe].label:""}・${SEX_LABEL[a.sex]||""} ／ Lv.${a.level} ${esc((a.stageLabel||"").replace(/^大人[123].*/,"大人"))}<br>
         ${a.bornAt?new Date(a.bornAt).toLocaleDateString("ja-JP"):""} 〜 ${a.endedAt?new Date(a.endedAt).toLocaleDateString("ja-JP"):""} ／ ${esc(a.outcome||"")}
-        ${a.partnerTribe?`<br>お相手: ${TRIBES[a.partnerTribe].label}`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}</div>
+        ${a.partnerTribe?`<br>お相手: おみあい（${TRIBES[a.partnerTribe].label}）`:""}${a.childTribe?` ／ 子供: ${TRIBES[a.childTribe].label}`:""}${a.deathCause?`<br>死因: ${esc(a.deathCause)}`:""}${a.rescued?"<br>💤 眠っています（死神を追い払ってくれました）":""}</div>
         <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">📝 好みメモ</summary>
         ${tasteMemoHTML(a.tastes,a.tasteKnown)}</details>
       </div>
-    </div>`).join("");
-  return `<div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${helpBtn("album")}${rows}</div>`;
+    </div>`;
+}
+function albumCard(){
+  const grave=album.filter(a=>a.outcome==="老衰"||a.outcome==="病気").slice().reverse();
+  const rel=[["お父さん・お母さん",1],["おじいちゃん・おばあちゃん",2],["ひいじいちゃん・ひいばあちゃん",3]];
+  const family=rel.map(([label,back])=>{
+    const a=album.filter(x=>x.generation===pet.generation-back).slice(-1)[0];
+    if(!a)return "";
+    let s=albumRow(a,` <span class="small">（${label}）</span>`);
+    if(a.partnerTribe)s+=`<div class="albumrow"><div class="albumimg">${petSVGFor({tribe:a.partnerTribe,sex:a.partnerSex||"female",stage:4,form:3,old:false,mood:"happy"})}</div><div><b>おみあい</b> <span class="small">（${label}）</span><div class="small">${TRIBES[a.partnerTribe].label}・${SEX_LABEL[a.partnerSex]||""}</div></div></div>`;
+    return s;
+  }).join("");
+  const rows=album.slice().reverse().map(a=>albumRow(a)).join("");
+  return `<div class="card"><b>👨‍👩‍👧 家族</b>${helpBtn("album")}${family||'<div class="small">まだ記録がありません。</div>'}</div>
+  <div class="card"><b>🪦 お墓</b>${grave.length?grave.map(a=>albumRow(a)).join(""):'<div class="small">まだ記録がありません。</div>'}</div>
+  <div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${rows||'<div class="small">まだ記録がありません。</div>'}</div>`;
+}
+function latestGrave(){return album.filter(a=>(a.outcome==="老衰"||a.outcome==="病気")&&!a.rescued).slice(-1)[0]||null}
+function reaperRescue(){
+  const g=latestGrave();if(!g||pet.sickStage<4)return;
+  g.rescued=true;saveAlbum();
+  pet.sickStage=0;pet.treatNeeded=0;pet.treatCount=0;pet.reaperAt=null;pet.curseShown=false;
+  pet.hunger=Math.max(pet.hunger,50);pet.mood=Math.max(pet.mood,50);pet.energy=Math.max(pet.energy,50);
+  pet.zeroSince={hunger:null,mood:null,energy:null};savePet();
+  playNotes([523.25,659.25,783.99,1046.5],0.18,0.28);
+  toast(`🪦 ${g.name}が死神を追い払って助けてくれました！`,null,null,10000,"pet:rescue:"+Date.now());
+  renderPet();
 }
 // ---------- 時間帯イベント（お見合い案内・移動販売） ----------
 // お見合い：大人になって次の日から、11時と19時に案内が来て1時間選べる
@@ -2915,6 +2938,7 @@ function renderPet(){
   <div class="card" style="border:2px solid #000;background:#263238;color:#fff">
     <b>💀 死神が現れました</b>
     <div class="small" style="color:#cfd8dc">どのボタンも受け付けません。あと約${Math.max(0,Math.ceil(((pet.reaperAt||Date.now())+10*60000-Date.now())/60000))}分で呪われてしまいます…</div>
+    ${latestGrave()?`<div style="margin-top:10px"><button class="btn" id="pet-rescue" style="background:#6a1b9a;width:100%">🪦 ${esc(latestGrave().name)}に助けてもらう</button></div>`:""}
   </div>`:"";
   const familyCard=pet.child?`
   <div class="card"><b>👨‍👩‍👧 家族</b>
@@ -3041,6 +3065,7 @@ function renderPet(){
   const treatBtn=$("#pet-treat");if(treatBtn)treatBtn.onclick=treatPet;
   const medBtn=$("#pet-medicine");if(medBtn)medBtn.onclick=()=>useItem("specialmedicine");
   const buyMedBtn=$("#pet-buymedicine");if(buyMedBtn)buyMedBtn.onclick=()=>switchView("market");
+  const rescueBtn=$("#pet-rescue");if(rescueBtn)rescueBtn.onclick=reaperRescue;
   $("#pet-farewell").onclick=farewell;
   const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
   const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
@@ -4341,6 +4366,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-album-family-grave",date:"2026-12-26",title:"📖 アルバムに家族・お墓の欄を追加しました",
+   body:"アルバムに家族（ひいじいちゃん・ひいばあちゃんまで）とお墓（新しい順・死因付き）の欄を追加しました。死神が出た時、一番新しいお墓のキャラに1回だけ助けてもらえます。"},
   {id:"2026-12-26-match-sound-cleanup",date:"2026-12-26",title:"💒 お見合い演出に音を付け、表示を整理しました",
    body:"お見合いアニメーションに効果音とBGMを付け、子供が生まれた時の通知やマーケットの説明表示をすっきりさせました。"},
   {id:"2026-12-26-toy-playable-fix",date:"2026-12-26",title:"🧸 使えなくなっていたおもちゃを直しました",
