@@ -2521,7 +2521,7 @@ function matchmakingEligible(){
   if(pet.state!=="alive"||pet.child||healthLocked())return false;
   const lv=levelFromExp(pet.exp).level;
   if(lv<17||lv>=40)return false; // 大人（Lv.17〜39）
-  if(!pet.adultSince){pet.adultSince=todayStr();savePet();return false}
+  if(!pet.adultSince){pet.adultSince=addDaysStr(todayStr(),-1);savePet();return true}
   return todayStr()>pet.adultSince; // 大人になって1日経ったら案内が来る
 }
 // お見合い演出：キス→夜空の花火（音付き）→子供が生まれて喜ぶ
@@ -4404,6 +4404,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-matchmaking-fix",date:"2026-12-26",title:"👵 お見合い案内が来ない問題を直しました",
+   body:"大人になってから時間が経っているのに、おせっかい婆さんの案内が来ない場合がある問題を修正しました。"},
   {id:"2026-12-26-crying-newgen",date:"2026-12-26",title:"😭 世代交代後は泣いている子に名前を付けてあげてください",
    body:"親が旅立って世代交代した直後は、新世代のキャラが泣き続けます。タップして名前を付けると、いつもの育成画面に戻ります。始まった直後のステータスは全て0です。"},
   {id:"2026-12-26-name-top-album-help",date:"2026-12-26",title:"✏️ 名前付けを一番上に統一しました",
