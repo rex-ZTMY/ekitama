@@ -829,6 +829,7 @@ function register(m,s,auto){
       setTimeout(()=>toast(`👑 ${s.prefecture}の${MODES[m].label}をコンプリート！超特別アイテム「県コンプリートの王冠」とコイン🪙1000をもらいました`,"📸 記念画像を共有",()=>shareMemorial(`${s.prefecture}コンプリート！`,`${s.prefecture}の${MODES[m].label}をコンプリートしました👑 #えきたま`),14000,"prefcomplete:"+prefKey),1000);
     }
   }
+  bumpMission("stamp");
   if(settings.registerNotify)notifyRegistered(m,s,pt);
   else if(pt)playPointChime();
   return true;
@@ -2050,7 +2051,7 @@ const PET_ACTIONS={
   play:{label:"🎾 あそぶ",cost:15,energyCost:15,desc:"機嫌 +30 / 元気度 -15 / 経験値 +8",apply(){pet.mood=Math.min(100,pet.mood+30);pet.energy=Math.max(0,pet.energy-15);pet.hunger=Math.max(0,pet.hunger-10);return 8}},
   trip:{label:"🧭 おでかけ",cost:30,energyCost:20,desc:"機嫌 +20 / 経験値 +30 / 元気度 -20",apply(){pet.mood=Math.min(100,pet.mood+20);pet.energy=Math.max(0,pet.energy-20);pet.hunger=Math.max(0,pet.hunger-15);return 30}}
 };
-function petAction(key){
+function petAction(key){bumpMission("care");
   if(pet.state!=="alive")return;
   tickPet();
   const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key]||EVENT_ITEMS[key]||{kind:"care"};
@@ -4207,7 +4208,7 @@ function finishGame(key,score,detail){
   savePoints();saveMarket();updateProgress();gainExp(tier.exp);
   const st=gameStats[key]||{plays:0,best:null};
   st.plays++;st.best=st.best==null?score:Math.max(st.best,score);
-  gameStats[key]=st;saveGameStats();
+  gameStats[key]=st;saveGameStats();bumpMission("game");
   if(ti>=4)playNotes([659.25,880,1046.5,1318.5],0.14,0.26);else playPointChime();
   if(navigator.vibrate)try{navigator.vibrate([80,40,80])}catch(e){}
   const next=ti<GAME_TIERS.length-1
@@ -4472,6 +4473,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-missions",date:"2026-12-27",title:"🎯 ミッションが追加されました",
+   body:"お知らせ画面にミッションタブとシステム通知タブができました。デイリー・ウィークリー・期間限定ミッションをクリアすると、コインやアイテムがもらえます。"},
   {id:"2026-12-27-share-modal",date:"2026-12-27",title:"📸 記念撮影を直しました",
    body:"記念撮影ボタンが育成画面の上の方に移り、撮影後にロゴ入りの画像を表示して「シェア」「×」を選べるようになりました。子供と一緒の時も写ります。"},
   {id:"2026-12-27-child-sleep",date:"2026-12-27",title:"💤 子供も一緒に眠るようになりました",
@@ -4705,11 +4708,58 @@ function updateMailBadge(){
   badge.textContent=n>9?"9+":n;
   badge.style.display=n?"block":"none";
 }
+
+let newsTab="mission";
+let missionState=loadJSON("stampquest.missions.v1",{counters:{},claimed:{}});
+const saveMissions=()=>localStorage.setItem("stampquest.missions.v1",JSON.stringify(missionState));
+function weekKey(){const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10)}
+function bumpMission(kind){
+  const dk=kind+":"+todayStr(),wk=kind+":week:"+weekKey();
+  missionState.counters[dk]=(missionState.counters[dk]||0)+1;
+  missionState.counters[wk]=(missionState.counters[wk]||0)+1;
+  saveMissions();
+}
+const MISSIONS=[
+ {id:"d-stamp",type:"デイリー",period:()=>todayStr(),kind:"stamp",goal:1,title:"駅でスタンプを1回押す",reward:{coins:50}},
+ {id:"d-game",type:"デイリー",period:()=>todayStr(),kind:"game",goal:1,title:"ミニゲームを1回遊ぶ",reward:{coins:30}},
+ {id:"d-care",type:"デイリー",period:()=>todayStr(),kind:"care",goal:1,title:"キャラをお世話する",reward:{item:"apple"}},
+ {id:"w-stamp",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"stamp",goal:5,title:"今週、駅でスタンプを5回押す",reward:{coins:300}},
+ {id:"w-game",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"game",goal:10,title:"今週、ミニゲームを10回遊ぶ",reward:{coins:200}},
+ {id:"w-care",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"care",goal:10,title:"今週、キャラを10回お世話する",reward:{coins:200}},
+ {id:"event-newyear",type:"期間限定",period:()=>"2027-newyear",kind:"stamp",goal:3,title:"【1/1〜1/31】駅でスタンプを3回押す",reward:{coins:1000},from:"2027-01-01",to:"2027-01-31"}
+];
+function missionProgress(m){return missionState.counters[m.kind+":"+m.period()]||0}
+function claimMission(id){
+  const m=MISSIONS.find(x=>x.id===id);if(!m)return;
+  const key=m.id+":"+m.period();
+  if(missionState.claimed[key]||missionProgress(m)<m.goal)return;
+  missionState.claimed[key]=true;saveMissions();
+  if(m.reward.coins){market.coins+=m.reward.coins;market.earned+=m.reward.coins;saveMarket();updateProgress()}
+  if(m.reward.item){market.foods[m.reward.item]=(market.foods[m.reward.item]||0)+1;saveMarket()}
+  toast("🎁 ミッション報酬を受け取りました",null,null,8000,"mission:"+key);
+  renderNews();
+}
+function missionsHTML(){
+  const today=todayStr();
+  return MISSIONS.filter(m=>(!m.from||today>=m.from)&&(!m.to||today<=m.to)).map(m=>{
+    const prog=Math.min(missionProgress(m),m.goal),done=prog>=m.goal,claimed=missionState.claimed[m.id+":"+m.period()];
+    const reward=m.reward.coins?`🪙${m.reward.coins}`:"アイテム1個";
+    return `<div class="card"><div class="small">${m.type}</div><b>${esc(m.title)}</b>
+      <div class="small">${prog}/${m.goal} ／ 報酬 ${reward}</div>
+      ${claimed?`<div class="small">受け取り済み</div>`:done?`<button class="btn orange" data-claim-mission="${m.id}" style="margin-top:8px">報酬を受け取る</button>`:`<div class="small">進行中</div>`}
+    </div>`;
+  }).join("");
+}
 function renderNews(){
   const el=$("#news");if(!el)return;
   const unread=unreadNews().length;
   el.innerHTML=`
-  <div class="card"><div class="gamehead"><b style="font-size:18px">📬 お知らせ</b>
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <button class="btn ${newsTab==="mission"?"orange":"gray"}" id="tab-mission" style="flex:1;margin:0">🎯 ミッション</button>
+    <button class="btn ${newsTab==="system"?"orange":"gray"}" id="tab-system" style="flex:1;margin:0">📬 システム通知</button>
+  </div>
+  ${newsTab==="mission"?missionsHTML():`
+  <div class="card"><div class="gamehead"><b style="font-size:18px">📬 システム通知</b>
     ${unread?`<button class="btn gray" id="news-readall" style="margin:0">すべて既読にする</button>`:""}</div>
     <div class="small">更新内容のお知らせです。${unread?`未読が${unread}件あります。タップすると内容が開きます。`:"未読のお知らせはありません。"}</div>
   </div>
@@ -4720,7 +4770,10 @@ function renderNews(){
       <b>${esc(n.title)}${isUnread?'<span class="newstag">NEW</span>':""}</b>
       ${open?`<div class="small newsbody">${esc(n.body)}</div>`:`<div class="small">タップして開く</div>`}
     </div>`;
-  }).join("")}`;
+  }).join("")}`}`;
+  const tm=$("#tab-mission");if(tm)tm.onclick=()=>{newsTab="mission";renderNews()};
+  const ts=$("#tab-system");if(ts)ts.onclick=()=>{newsTab="system";renderNews()};
+  document.querySelectorAll("[data-claim-mission]").forEach(b=>b.onclick=()=>claimMission(b.dataset.claimMission));
   document.querySelectorAll("[data-news]").forEach(d=>d.onclick=()=>{
     const id=d.dataset.news;
     if(expandedNews.has(id))expandedNews.delete(id);
