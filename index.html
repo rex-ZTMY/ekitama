@@ -578,7 +578,7 @@ function removeToast(el){
   if(k&&activeToasts.get(k)===el)activeToasts.delete(k);
   el.remove();
 }
-function toast(msg,actionLabel,actionFn,ms,key){
+function toast(msg,actionLabel,actionFn,ms,key){msg=String(msg).replace(/<[^>]+>/g,"");
   const box=$("#toasts");
   if(!key)key="msg:"+msg;
   const isJudgement=key.startsWith("check:")||key.startsWith("stamp:")||key.startsWith("points:");
@@ -2559,7 +2559,7 @@ function showMatchAnimation(partner,child,done){
       <div class="matchcaption">🎉 子供が生まれました！</div>
     </div>`;
   document.body.appendChild(ov);
-  playNotes([659.25,880,1046.5,1318.5],0.16,0.26);
+  playNotes([523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5,1567.98],0.22,0.3);
   // 花火
   const startFireworks=()=>{
     const canvas=$("#firework-canvas");if(!canvas)return;
@@ -2623,7 +2623,7 @@ function acceptMatchmaking(chosenPartner){
   pet.child={tribe:childTribe,sex:randomSex(),bornDate:today,handoverDate:addDaysStr(today,2)};
   savePet();
   showMatchAnimation(partner,pet.child,()=>{
-    toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました。${pet.child.handoverDate.replace(/-/g,"/")}の朝に子供へバトンタッチします`,null,null,12000,"pet:marriage:"+Date.now());
+    toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました`,null,null,12000,"pet:marriage:"+Date.now());
     renderPet();
   });
 }
@@ -2907,7 +2907,6 @@ function renderPet(){
   <div class="card"><b>👨‍👩‍👧 家族</b>
     <div class="small">お相手: ${TRIBES[pet.partner.tribe].label}・${SEX_LABEL[pet.partner.sex]}<br>
     子供: ${TRIBES[pet.child.tribe].label}・${SEX_LABEL[pet.child.sex]}（幼体）<br>
-    ${pet.child.handoverDate.replace(/-/g,"/")}の朝、子供へバトンタッチして第${pet.generation+1}世代の育成が始まります。</div>
   </div>`:"";
   el.innerHTML=`
   ${healthBanner}
@@ -3150,16 +3149,16 @@ function itemDesc(it){
   if(it.kind==="drink")return it.drink==="hotmilk"?"その日の就寝時間が3時間早まります。次の日は快活でステータスの減りが遅くなります"
     :it.drink==="milkcoffee"?"その日の就寝時間が3時間遅れます。次の日は寝不足で3時間早く寝ます"
     :"その日は眠らなくなります。次の日は超寝不足でステータスの減りが早まり、3時間早く寝ます";
-  if(it.kind==="tool")return it.name==="目覚まし時計"?"就寝中に使うと1時間起こせます。3回使うと壊れます（持っている間は再購入できません）"
-    :it.name==="おでかけコンパス"?"使うとその日、駅登録の範囲が50m広がります（1日1回）"
-    :it.name==="カメラ"?"キャラの今の姿をアルバムに記念写真として残せます（何回でも使えます）"
-    :it.name==="お風呂セット"?"機嫌と元気度が大きく回復します（1日1回）"
-    :it.name==="プレゼント箱"?"開けるとランダムでアイテムがもらえます（使うと消費）"
-    :it.name==="スタンプ2倍チケット"?"使うとその日、駅登録のポイントが2倍になります（1日3駅まで・使うと消費）"
-    :it.name==="宝の地図"?"使うと、まだ行っていない近くの駅を1つ教えてくれます（使うと消費）"
-    :it.name==="旅のくつ"?"使うとその日、再訪ポイントが+10pt増えます（1日1回）"
-    :it.name==="接近ブザー"?"使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）"
-    :it.name==="お見合いカード"?"使うとおせっかい婆さんがお見合い相手を連れてきます。使っても消費されず何回でも使えます（大人になって1日以上経過し、結婚・子供がいない時）"
+  if(it.kind==="tool")return it.name==="目覚まし時計"?"就寝中に使うと1時間起こせます。3回使うと壊れます"
+    :it.name==="おでかけコンパス"?"使うとその日、駅登録の範囲が50m広がります"
+    :it.name==="カメラ"?"キャラの今の姿をアルバムに記念写真として残せます"
+    :it.name==="お風呂セット"?"機嫌と元気度が大きく回復します"
+    :it.name==="プレゼント箱"?"開けるとランダムでアイテムがもらえます"
+    :it.name==="スタンプ2倍チケット"?"使うとその日、駅登録のポイントが2倍になります"
+    :it.name==="宝の地図"?"使うと、まだ行っていない近くの駅を1つ教えてくれます"
+    :it.name==="旅のくつ"?"使うとその日、再訪ポイントが+10pt増えます"
+    :it.name==="接近ブザー"?"使うとその日、未登録駅の接近通知の距離が500m広がります"
+    :it.name==="お見合いカード"?"使うとおせっかい婆さんがお見合い相手を連れてきます。使っても消費されず何回でも使えます"
     :"持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます";
   if(it.kind==="drug")return it.drug==="hunger"?"今日1日、お腹が減らなくなります"
     :it.drug==="mood"?"今日1日、機嫌が減らなくなります":"今日1日、満腹度も機嫌も減らなくなります";
@@ -3169,7 +3168,7 @@ function itemDesc(it){
     ?`元気度 +${it.energy} ／ 機嫌 +${it.mood} ／ 経験値 +${it.exp}`
     :it.kind==="medicine"
     ?`重病を治す ／ 満腹度・機嫌・元気度 +30`
-    :`機嫌 +${it.mood} ／ 元気度 ${it.energy} ／ 経験値 +${it.exp}（各おもちゃ1日1回）`;
+    :`機嫌 +${it.mood} ／ 元気度 ${it.energy} ／ 経験値 +${it.exp}`;
 }
 function buyItem(key){
   const it=MARKET_ITEMS[key];if(!it)return;
@@ -4323,6 +4322,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-match-sound-cleanup",date:"2026-12-26",title:"💒 お見合い演出に音を付け、表示を整理しました",
+   body:"お見合いアニメーションに効果音とBGMを付け、子供が生まれた時の通知やマーケットの説明表示をすっきりさせました。"},
   {id:"2026-12-26-toy-playable-fix",date:"2026-12-26",title:"🧸 使えなくなっていたおもちゃを直しました",
    body:"以前遊んだおもちゃが使えなくなっていた問題を修正し、何回でも遊べるようになりました。"},
   {id:"2026-12-26-care-fix",date:"2026-12-26",title:"🍚 お世話ボタンが反応しない問題を直しました",
