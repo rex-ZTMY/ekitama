@@ -4473,6 +4473,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-mission-colors",date:"2026-12-27",title:"🎨 ミッションを色分けしました",
+   body:"デイリーは黄色、ウィークリーは青、期間限定はピンクで色分けされ、見た目で区別できるようになりました。"},
   {id:"2026-12-27-mission-groups",date:"2026-12-27",title:"🎯 ミッションを見やすく分けました",
    body:"ミッション画面の中で、デイリー・ウィークリー・期間限定を分けて表示するようになりました。期間限定は開催期間も表示されます。"},
   {id:"2026-12-27-seasonal-missions",date:"2026-12-27",title:"🎯 季節イベントのミッションも用意しました",
@@ -4759,17 +4761,17 @@ function claimMission(id){
 }
 function missionsHTML(){
   const today=todayStr();
-  const groups=[["デイリー","☀️ デイリー（毎日）"],["ウィークリー","📅 ウィークリー（毎週）"],["期間限定","🎉 期間限定（イベント）"]];
-  return groups.map(([type,label])=>{
+  const groups=[["デイリー","☀️ デイリー（毎日）","#fff7e0","#f2b705"],["ウィークリー","📅 ウィークリー（毎週）","#e8f3ff","#3b82f6"],["期間限定","🎉 期間限定（イベント）","#ffeef6","#ec4899"]];
+  return groups.map(([type,label,bg,accent])=>{
     const list=MISSIONS.filter(m=>m.type===type&&(!m.from||today>=m.from)&&(!m.to||today<=m.to));
-    return `<div class="card"><b style="font-size:17px">${label}</b></div>`+(list.length?list.map(m=>{
+    return `<div class="card" style="background:${bg};border-left:8px solid ${accent}"><b style="font-size:17px">${label}</b></div>`+(list.length?list.map(m=>{
       const prog=Math.min(missionProgress(m),m.goal),done=prog>=m.goal,claimed=missionState.claimed[m.id+":"+m.period()];
       const reward=m.reward.coins?`🪙${m.reward.coins}`:"アイテム1個";
-      return `<div class="card"><b>${esc(m.title)}</b>
+      return `<div class="card" style="background:${bg};border-left:8px solid ${accent}"><b>${esc(m.title)}</b>
         <div class="small">${prog}/${m.goal} ／ 報酬 ${reward}${m.from?` ／ ${m.from.replace(/-/g,"/")}〜${m.to.replace(/-/g,"/")}`:""}</div>
         ${claimed?`<div class="small">受け取り済み</div>`:done?`<button class="btn orange" data-claim-mission="${m.id}" style="margin-top:8px">報酬を受け取る</button>`:`<div class="small">進行中</div>`}
       </div>`;
-    }).join(""):`<div class="card"><div class="small">現在開催中のミッションはありません。</div></div>`);
+    }).join(""):`<div class="card" style="background:${bg};border-left:8px solid ${accent}"><div class="small">現在開催中のミッションはありません。</div></div>`);
   }).join("");
 }
 function renderNews(){
