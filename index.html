@@ -735,14 +735,10 @@ async function shareMemorial(title,text){
     ov.innerHTML=`<img src="${imgUrl}" style="max-width:100%;max-height:60vh;border-radius:12px">
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
         <button class="btn blue" id="share-x">シェア</button>
-        <button class="btn orange" id="share-save">写真を保存</button>
         <button class="btn gray" id="share-close">×</button>
       </div>`;
     ov.style.display="flex";
     ov.querySelector("#share-close").onclick=()=>{ov.style.display="none"};
-    ov.querySelector("#share-save").onclick=()=>{
-      const a=document.createElement("a");a.href=imgUrl;a.download="ekitama.png";document.body.appendChild(a);a.click();a.remove();
-    };
     ov.querySelector("#share-x").onclick=async()=>{
       const file=new File([blob],"ekitama.png",{type:"image/png"});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -4465,7 +4461,7 @@ async function redeemSerial(code){
 }
 const NEWS=[
   {id:"2026-12-27-share-modal",date:"2026-12-27",title:"📸 記念撮影を直しました",
-   body:"記念撮影ボタンが育成画面の上の方に移り、撮影後にロゴ入りの画像を表示して「シェア」「写真を保存」「×」を選べるようになりました。子供と一緒の時も写ります。"},
+   body:"記念撮影ボタンが育成画面の上の方に移り、撮影後にロゴ入りの画像を表示して「シェア」「×」を選べるようになりました。子供と一緒の時も写ります。"},
   {id:"2026-12-27-child-sleep",date:"2026-12-27",title:"💤 子供も一緒に眠るようになりました",
    body:"就寝中は、子供も睡眠中の姿になるよう直しました。"},
   {id:"2026-12-27-station-info",date:"2026-12-27",title:"🔗 駅のWikipediaリンクが出るようになりました",
