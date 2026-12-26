@@ -726,7 +726,7 @@ async function shareMemorial(title,text){
     x.fillStyle="rgba(255,255,255,.88)";x.fillRect(0,500,1200,175);
     x.fillStyle="#263238";x.textAlign="center";
     x.font="bold 52px sans-serif";x.fillText(title,600,575);
-    x.font="34px sans-serif";x.fillText(new Date().toLocaleDateString("ja-JP")+"　えきたま",600,630);
+    x.font="34px sans-serif";x.fillText(new Date().toLocaleDateString("ja-JP"),600,630);
     const blob=await new Promise(r=>c.toBlob(r,"image/png"));
     const url="https://rex-ztmy.github.io/ekitama/";
     const imgUrl=URL.createObjectURL(blob);
