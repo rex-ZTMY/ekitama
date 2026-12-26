@@ -2731,7 +2731,7 @@ function albumCard(){
   const body=albumTab==="family"?(family||'<div class="small">まだ記録がありません。</div>')
     :albumTab==="grave"?(grave.length?grave.map(a=>albumRow(a)).join(""):'<div class="small">まだ記録がありません。</div>')
     :(rows||'<div class="small">まだ記録がありません。</div>');
-  return `<div class="card"><b>📖 アルバム</b>${helpBtn("album")}${tabs}${body}</div>`;
+  return `<div class="card"><b>📖 アルバム</b> ${helpBtn("album")}${tabs}${body}</div>`;
 }
 function latestGrave(){return album.filter(a=>(a.outcome==="老衰"||a.outcome==="病気")&&!a.rescued).slice(-1)[0]||null}
 function reaperRescue(){
@@ -2965,7 +2965,7 @@ function renderPet(){
   ${matchBanner}
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>${helpBtn("care")}
+      <span>${pet.nameSet?`<b style="font-size:18px">${esc(pet.name)}</b>`:`<input id="petname" maxlength="12" placeholder="名前を入力" style="width:130px"> <button class="btn orange" id="pet-naming">この名前にする</button>`}${helpBtn("name")}</span>
       <span class="small">第${pet.generation}世代 ／ ${tribe.label}・${SEX_LABEL[pet.sex]} ／ Lv.${lvInfo.level} ${stageLabelFor(lvInfo.level,pers.type,pet.sex)}</span>
     </div>
     ${(()=>{const sb=stationBackground();return sb?`<div class="small" style="text-align:center;margin:6px 0">📍 ${MODES[sb.mode].label}${esc(sb.station.name)}の登録範囲内（${sb.label}の背景）</div>`:""})()}
@@ -2993,13 +2993,6 @@ function renderPet(){
   ${belongingsCard()}
   ${tasteMemoCard()}
   ${dressCard()}
-  ${pet.nameSet
-    ?`<div class="card"><b>名前</b>${helpBtn("name")}<div class="small" style="margin-top:6px">「${esc(pet.name)}」です。</div></div>`
-    :`<div class="card" style="border:2px solid #fb8c00"><b>✏️ 名前を付けてあげてください</b>${helpBtn("name")}
-      <div style="margin-top:10px">
-        <input id="petname" maxlength="12" placeholder="名前を入力（12文字まで）" ${locked?"disabled":""}>
-        <button class="btn orange" id="pet-naming" ${locked?"disabled":""}>この名前にする</button>
-      </div></div>`}
   ${albumCard()}
   <div class="card"><b>お別れ</b>${helpBtn("farewell")}
     <button class="btn gray" id="pet-farewell" ${locked?"disabled":""} style="margin-top:10px">👋 お別れする</button>
@@ -4382,6 +4375,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-name-top-album-help",date:"2026-12-26",title:"✏️ 名前付けを一番上に統一しました",
+   body:"育成タブの名前欄をなくし、一番上の名前のところで名前を付けられるようにしました。アルバムにも？説明を追加しました。"},
   {id:"2026-12-26-album-family-grave",date:"2026-12-26",title:"📖 アルバムに家族・お墓を追加しました",
    body:"アルバムの中で家族・お墓・全部を選んで見返せるようになりました。家族はひいじいちゃん・ひいばあちゃんまで、お墓は死亡したキャラを新しい順に死因付きで記録します。死神が出た時、一番新しいお墓のキャラに1回だけ助けてもらえます。"},
   {id:"2026-12-26-match-sound-cleanup",date:"2026-12-26",title:"💒 お見合い演出に音を付け、表示を整理しました",
