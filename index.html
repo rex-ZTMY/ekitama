@@ -3839,7 +3839,11 @@ function renderGames(){
   <div class="small" style="margin:8px 2px 6px"><b>🟢 鉄道ポイント</b></div>
   <div class="gamegrid">${gameCard("stop")}${gameCard("spot")}${gameCard("signal")}${gameCard("numbers")}</div>
   <div class="small" style="margin:8px 2px 6px"><b>🔥 高難易度（両ポイント＋コイン多め）</b></div>
-  <div class="gamegrid">${gameCard("shooting")}${gameCard("breakout")}${gameCard("dodge")}${gameCard("memory")}</div>`;
+  <div class="gamegrid">${gameCard("shooting")}${gameCard("breakout")}${gameCard("dodge")}${gameCard("memory")}</div>
+  ${typeof gachaHTML==="function"?gachaHTML():""}`;
+  const dn=$("#draw-normal");if(dn)dn.onclick=()=>drawGacha(false);
+  const dr=$("#draw-rare");if(dr)dr.onclick=()=>drawGacha(true);
+  const gr=$("#gacha-rates");if(gr)gr.onclick=()=>{showGachaRates=!showGachaRates;renderGames()};
   document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>startGame(b.dataset.game));
 }
 function gameArea(html){
@@ -4473,6 +4477,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-gacha-move",date:"2026-12-27",title:"🎰 ガチャがミニゲームタブに移りました",
+   body:"ガチャはミニゲームタブで引けるようになりました。引く時のアニメーションと、当たりが出た時の専用アニメーションも付きました。"},
   {id:"2026-12-27-gacha",date:"2026-12-27",title:"🎰 ガチャが追加されました",
    body:"デイリーミッションでノーマルガチャ券、ウィークリーミッションでレアガチャ券がもらえます。ガチャではコインやアイテム、レアガチャではレアアイテムが出ることもあります。ラインナップは毎月変わり、排出率も見られます。"},
   {id:"2026-12-27-mission-colors",date:"2026-12-27",title:"🎨 ミッションを色分けしました",
@@ -4793,14 +4799,30 @@ function drawGacha(rare){
   if(pick.item){market.foods[pick.item]=(market.foods[pick.item]||0)+1;saveMarket()}
   if(pick.rareItem){market.rares[pick.rareItem]=(market.rares[pick.rareItem]||0)+1;saveMarket()}
   const name=pick.rareItem?(RARE_ITEMS[pick.rareItem].emoji+" "+RARE_ITEMS[pick.rareItem].name):pick.item?((MARKET_ITEMS[pick.item]||{}).name||pick.item):pick.label;
-  toast(`🎰 ガチャ結果：${name}`,null,null,10000,"gacha:"+Date.now());
-  renderNews();
+  const hit=!!pick.rareItem||(pick.coins>=1000);
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px";
+  ov.innerHTML=`<style>@keyframes gshake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.15)}}@keyframes gpop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}@keyframes gburst{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.4);opacity:0}}</style>
+    <div id="gacha-capsule" style="font-size:90px;animation:gshake .35s infinite">🫙</div>
+    <div style="font-size:20px;font-weight:bold">ガチャを回しています…</div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>{
+    ov.innerHTML=`<style>@keyframes gpop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}@keyframes gburst{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.4);opacity:0}}</style>
+      ${hit?`<div style="position:absolute;font-size:120px;animation:gburst 1s ease-out infinite">✨🎉✨</div><div style="font-size:34px;font-weight:bold;color:#ffd54f">🌟 当たり！ 🌟</div>`:`<div style="font-size:26px;font-weight:bold">ガチャ結果</div>`}
+      <div style="font-size:64px;animation:gpop .6s ease-out">${pick.rareItem?RARE_ITEMS[pick.rareItem].emoji:pick.item?"🎁":"🪙"}</div>
+      <div style="font-size:26px;font-weight:bold">${name}</div>
+      <button class="btn orange" id="gacha-close" style="margin-top:18px">閉じる</button>`;
+    ov.querySelector("#gacha-close").onclick=()=>{ov.remove();renderGames()};
+  },1600);
 }
 function gachaHTML(){
   missionState.tickets=missionState.tickets||{normal:0,rare:0};
   const month=new Date().getMonth()+1;
   const rates=(rare)=>gachaPool(rare).map(p=>`<div class="small">${p.label}：${p.rate}%</div>`).join("");
-  return `<div class="card" style="background:#f3e8ff;border-left:8px solid #8b5cf6"><b style="font-size:17px">🎰 ガチャ（${month}月ラインナップ）</b>
+  return `<div class="card" style="background:linear-gradient(180deg,#f3e8ff,#fff);border:3px solid #8b5cf6;border-radius:24px;text-align:center">
+    <div style="font-size:54px;line-height:1">🫙</div>
+    <div style="font-size:28px;letter-spacing:4px">🔴🟠🟡🟢🔵🟣</div>
+    <b style="font-size:19px">🎰 えきたまガチャ（${month}月ラインナップ）</b>
     <div class="small">ノーマルガチャ券 ${missionState.tickets.normal||0}枚 ／ レアガチャ券 ${missionState.tickets.rare||0}枚</div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn orange" id="draw-normal" style="flex:1;margin:0">ノーマルを引く</button>
@@ -4813,7 +4835,7 @@ function gachaHTML(){
 function missionsHTML(){
   const today=todayStr();
   const groups=[["デイリー","☀️ デイリー（毎日）","#fff7e0","#f2b705"],["ウィークリー","📅 ウィークリー（毎週）","#e8f3ff","#3b82f6"],["期間限定","🎉 期間限定（イベント）","#ffeef6","#ec4899"]];
-  return gachaHTML()+groups.map(([type,label,bg,accent])=>{
+  return groups.map(([type,label,bg,accent])=>{
     const list=MISSIONS.filter(m=>m.type===type&&(!m.from||today>=m.from)&&(!m.to||today<=m.to));
     return `<div class="card" style="background:${bg};border-left:8px solid ${accent}"><b style="font-size:17px">${label}</b></div>`+(list.length?list.map(m=>{
       const prog=Math.min(missionProgress(m),m.goal),done=prog>=m.goal,claimed=missionState.claimed[m.id+":"+m.period()];
