@@ -4477,6 +4477,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-gacha-names",date:"2026-12-27",title:"🎰 ガチャのラインナップにアイテム名が出ます",
+   body:"ガチャのラインナップと排出率で、具体的なアイテム名が表示されるようになりました。"},
   {id:"2026-12-27-gacha-move",date:"2026-12-27",title:"🎰 ガチャがミニゲームタブに移りました",
    body:"ガチャはミニゲームタブで引けるようになりました。引く時のアニメーションと、当たりが出た時の専用アニメーションも付きました。"},
   {id:"2026-12-27-gacha",date:"2026-12-27",title:"🎰 ガチャが追加されました",
@@ -4777,14 +4779,14 @@ function gachaPool(rare){
   if(!rare)return [
     {label:"🪙100",rate:40,coins:100},
     {label:"🪙300",rate:20,coins:300},
-    {label:"食べ物アイテム",rate:30,item:rot(normalItems,month)[0]},
+    {label:(MARKET_ITEMS[rot(normalItems,month)[0]].emoji+" "+MARKET_ITEMS[rot(normalItems,month)[0]].name),rate:30,item:rot(normalItems,month)[0]},
     {label:"🪙1000",rate:10,coins:1000}
   ];
   return [
     {label:"🪙300",rate:35,coins:300},
-    {label:"食べ物アイテム",rate:30,item:rot(normalItems,month+1)[0]},
+    {label:(MARKET_ITEMS[rot(normalItems,month+1)[0]].emoji+" "+MARKET_ITEMS[rot(normalItems,month+1)[0]].name),rate:30,item:rot(normalItems,month+1)[0]},
     {label:"🪙1000",rate:20,coins:1000},
-    {label:"レアアイテム",rate:15,rareItem:rot(rareItems,month)[0]}
+    {label:(RARE_ITEMS[rot(rareItems,month)[0]].emoji+" "+RARE_ITEMS[rot(rareItems,month)[0]].name+"（レア）"),rate:15,rareItem:rot(rareItems,month)[0]}
   ];
 }
 let showGachaRates=false;
