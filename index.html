@@ -2712,6 +2712,7 @@ function albumRow(a,extra){
       </div>
     </div>`;
 }
+let albumTab="family";
 function albumCard(){
   const grave=album.filter(a=>a.outcome==="老衰"||a.outcome==="病気").slice().reverse();
   const rel=[["お父さん・お母さん",1],["おじいちゃん・おばあちゃん",2],["ひいじいちゃん・ひいばあちゃん",3]];
@@ -2723,9 +2724,14 @@ function albumCard(){
     return s;
   }).join("");
   const rows=album.slice().reverse().map(a=>albumRow(a)).join("");
-  return `<div class="card"><b>👨‍👩‍👧 家族</b>${helpBtn("album")}${family||'<div class="small">まだ記録がありません。</div>'}</div>
-  <div class="card"><b>🪦 お墓</b>${grave.length?grave.map(a=>albumRow(a)).join(""):'<div class="small">まだ記録がありません。</div>'}</div>
-  <div class="card"><b>📖 アルバム（今まで育てたキャラ）</b>${rows||'<div class="small">まだ記録がありません。</div>'}</div>`;
+  const tabs=`<div style="display:flex;gap:8px;margin:8px 0">
+    <button class="btn ${albumTab==="family"?"":"gray"}" data-albumtab="family" style="flex:1">👨‍👩‍👧 家族</button>
+    <button class="btn ${albumTab==="grave"?"":"gray"}" data-albumtab="grave" style="flex:1">🪦 お墓</button>
+    <button class="btn ${albumTab==="all"?"":"gray"}" data-albumtab="all" style="flex:1">📖 全部</button></div>`;
+  const body=albumTab==="family"?(family||'<div class="small">まだ記録がありません。</div>')
+    :albumTab==="grave"?(grave.length?grave.map(a=>albumRow(a)).join(""):'<div class="small">まだ記録がありません。</div>')
+    :(rows||'<div class="small">まだ記録がありません。</div>');
+  return `<div class="card"><b>📖 アルバム</b>${helpBtn("album")}${tabs}${body}</div>`;
 }
 function latestGrave(){return album.filter(a=>(a.outcome==="老衰"||a.outcome==="病気")&&!a.rescued).slice(-1)[0]||null}
 function reaperRescue(){
@@ -3075,6 +3081,7 @@ function renderPet(){
   const medBtn=$("#pet-medicine");if(medBtn)medBtn.onclick=()=>useItem("specialmedicine");
   const buyMedBtn=$("#pet-buymedicine");if(buyMedBtn)buyMedBtn.onclick=()=>switchView("market");
   const rescueBtn=$("#pet-rescue");if(rescueBtn)rescueBtn.onclick=reaperRescue;
+  document.querySelectorAll("[data-albumtab]").forEach(b=>b.onclick=()=>{albumTab=b.dataset.albumtab;renderPet()});
   $("#pet-farewell").onclick=farewell;
   const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
   const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
@@ -4375,6 +4382,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-album-tabs",date:"2026-12-26",title:"📖 アルバムで家族・お墓を選べるようになりました",
+   body:"アルバムの中で家族・お墓・全部を選んで見返せるようになりました。"},
   {id:"2026-12-26-album-family-grave",date:"2026-12-26",title:"📖 アルバムに家族・お墓の欄を追加しました",
    body:"アルバムに家族（ひいじいちゃん・ひいばあちゃんまで）とお墓（新しい順・死因付き）の欄を追加しました。死神が出た時、一番新しいお墓のキャラに1回だけ助けてもらえます。"},
   {id:"2026-12-26-match-sound-cleanup",date:"2026-12-26",title:"💒 お見合い演出に音を付け、表示を整理しました",
