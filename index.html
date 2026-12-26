@@ -4473,6 +4473,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-gacha",date:"2026-12-27",title:"🎰 ガチャが追加されました",
+   body:"デイリーミッションでノーマルガチャ券、ウィークリーミッションでレアガチャ券がもらえます。ガチャではコインやアイテム、レアガチャではレアアイテムが出ることもあります。ラインナップは毎月変わり、排出率も見られます。"},
   {id:"2026-12-27-mission-colors",date:"2026-12-27",title:"🎨 ミッションを色分けしました",
    body:"デイリーは黄色、ウィークリーは青、期間限定はピンクで色分けされ、見た目で区別できるようになりました。"},
   {id:"2026-12-27-mission-groups",date:"2026-12-27",title:"🎯 ミッションを見やすく分けました",
@@ -4730,12 +4732,12 @@ function bumpMission(kind){
   saveMissions();
 }
 const MISSIONS=[
- {id:"d-stamp",type:"デイリー",period:()=>todayStr(),kind:"stamp",goal:1,title:"駅でスタンプを1回押す",reward:{coins:50}},
- {id:"d-game",type:"デイリー",period:()=>todayStr(),kind:"game",goal:1,title:"ミニゲームを1回遊ぶ",reward:{coins:30}},
- {id:"d-care",type:"デイリー",period:()=>todayStr(),kind:"care",goal:1,title:"キャラをお世話する",reward:{item:"apple"}},
- {id:"w-stamp",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"stamp",goal:5,title:"今週、駅でスタンプを5回押す",reward:{coins:300}},
- {id:"w-game",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"game",goal:10,title:"今週、ミニゲームを10回遊ぶ",reward:{coins:200}},
- {id:"w-care",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"care",goal:10,title:"今週、キャラを10回お世話する",reward:{coins:200}},
+ {id:"d-stamp",type:"デイリー",period:()=>todayStr(),kind:"stamp",goal:1,title:"駅でスタンプを1回押す",reward:{ticket:"normal"}},
+ {id:"d-game",type:"デイリー",period:()=>todayStr(),kind:"game",goal:1,title:"ミニゲームを1回遊ぶ",reward:{ticket:"normal"}},
+ {id:"d-care",type:"デイリー",period:()=>todayStr(),kind:"care",goal:1,title:"キャラをお世話する",reward:{ticket:"normal"}},
+ {id:"w-stamp",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"stamp",goal:5,title:"今週、駅でスタンプを5回押す",reward:{ticket:"rare"}},
+ {id:"w-game",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"game",goal:10,title:"今週、ミニゲームを10回遊ぶ",reward:{ticket:"rare"}},
+ {id:"w-care",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"care",goal:10,title:"今週、キャラを10回お世話する",reward:{ticket:"rare"}},
  {id:"event-newyear",type:"期間限定",period:()=>"2027-newyear",kind:"stamp",goal:3,title:"【1/1〜1/31】お正月ミッション：駅でスタンプを3回押す",reward:{coins:1000},from:"2027-01-01",to:"2027-01-31"},
  {id:"event-setsubun",type:"期間限定",period:()=>"2027-setsubun",kind:"game",goal:5,title:"【2/1〜2/7】節分ミッション：ミニゲームを5回遊ぶ",reward:{coins:500},from:"2027-02-01",to:"2027-02-07"},
  {id:"event-valentine",type:"期間限定",period:()=>"2027-valentine",kind:"care",goal:5,title:"【2/10〜2/14】バレンタインミッション：キャラを5回お世話する",reward:{coins:500},from:"2027-02-10",to:"2027-02-14"},
@@ -4756,17 +4758,66 @@ function claimMission(id){
   missionState.claimed[key]=true;saveMissions();
   if(m.reward.coins){market.coins+=m.reward.coins;market.earned+=m.reward.coins;saveMarket();updateProgress()}
   if(m.reward.item){market.foods[m.reward.item]=(market.foods[m.reward.item]||0)+1;saveMarket()}
+  if(m.reward.ticket){missionState.tickets=missionState.tickets||{normal:0,rare:0};missionState.tickets[m.reward.ticket]++;saveMissions()}
   toast("🎁 ミッション報酬を受け取りました",null,null,8000,"mission:"+key);
   renderNews();
+}
+
+function gachaPool(rare){
+  const month=new Date().getMonth();
+  const normalItems=["apple","onigiri","pudding","softcream","soba"];
+  const rareItems=Object.keys(RARE_ITEMS);
+  const rot=(arr,n)=>arr.slice(n%arr.length).concat(arr.slice(0,n%arr.length));
+  if(!rare)return [
+    {label:"🪙100",rate:40,coins:100},
+    {label:"🪙300",rate:20,coins:300},
+    {label:"食べ物アイテム",rate:30,item:rot(normalItems,month)[0]},
+    {label:"🪙1000",rate:10,coins:1000}
+  ];
+  return [
+    {label:"🪙300",rate:35,coins:300},
+    {label:"食べ物アイテム",rate:30,item:rot(normalItems,month+1)[0]},
+    {label:"🪙1000",rate:20,coins:1000},
+    {label:"レアアイテム",rate:15,rareItem:rot(rareItems,month)[0]}
+  ];
+}
+let showGachaRates=false;
+function drawGacha(rare){
+  missionState.tickets=missionState.tickets||{normal:0,rare:0};
+  const key=rare?"rare":"normal";
+  if(!missionState.tickets[key]){toast("ガチャ券がありません",null,null,5000,"gacha:none");return}
+  missionState.tickets[key]--;saveMissions();
+  const pool=gachaPool(rare);let r=Math.random()*100,pick=pool[pool.length-1];
+  for(const p of pool){if(r<p.rate){pick=p;break}r-=p.rate}
+  if(pick.coins){market.coins+=pick.coins;market.earned+=pick.coins;saveMarket();updateProgress()}
+  if(pick.item){market.foods[pick.item]=(market.foods[pick.item]||0)+1;saveMarket()}
+  if(pick.rareItem){market.rares[pick.rareItem]=(market.rares[pick.rareItem]||0)+1;saveMarket()}
+  const name=pick.rareItem?(RARE_ITEMS[pick.rareItem].emoji+" "+RARE_ITEMS[pick.rareItem].name):pick.item?((MARKET_ITEMS[pick.item]||{}).name||pick.item):pick.label;
+  toast(`🎰 ガチャ結果：${name}`,null,null,10000,"gacha:"+Date.now());
+  renderNews();
+}
+function gachaHTML(){
+  missionState.tickets=missionState.tickets||{normal:0,rare:0};
+  const month=new Date().getMonth()+1;
+  const rates=(rare)=>gachaPool(rare).map(p=>`<div class="small">${p.label}：${p.rate}%</div>`).join("");
+  return `<div class="card" style="background:#f3e8ff;border-left:8px solid #8b5cf6"><b style="font-size:17px">🎰 ガチャ（${month}月ラインナップ）</b>
+    <div class="small">ノーマルガチャ券 ${missionState.tickets.normal||0}枚 ／ レアガチャ券 ${missionState.tickets.rare||0}枚</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn orange" id="draw-normal" style="flex:1;margin:0">ノーマルを引く</button>
+      <button class="btn" id="draw-rare" style="flex:1;margin:0;background:#8b5cf6;color:#fff">レアを引く</button>
+    </div>
+    <button class="btn gray" id="gacha-rates" style="margin-top:8px">ラインナップと排出率を見る</button>
+    ${showGachaRates?`<div style="margin-top:8px"><b>ノーマルガチャ</b>${rates(false)}<b>レアガチャ</b>${rates(true)}<div class="small">ラインナップは毎月変わります。</div></div>`:""}
+  </div>`;
 }
 function missionsHTML(){
   const today=todayStr();
   const groups=[["デイリー","☀️ デイリー（毎日）","#fff7e0","#f2b705"],["ウィークリー","📅 ウィークリー（毎週）","#e8f3ff","#3b82f6"],["期間限定","🎉 期間限定（イベント）","#ffeef6","#ec4899"]];
-  return groups.map(([type,label,bg,accent])=>{
+  return gachaHTML()+groups.map(([type,label,bg,accent])=>{
     const list=MISSIONS.filter(m=>m.type===type&&(!m.from||today>=m.from)&&(!m.to||today<=m.to));
     return `<div class="card" style="background:${bg};border-left:8px solid ${accent}"><b style="font-size:17px">${label}</b></div>`+(list.length?list.map(m=>{
       const prog=Math.min(missionProgress(m),m.goal),done=prog>=m.goal,claimed=missionState.claimed[m.id+":"+m.period()];
-      const reward=m.reward.coins?`🪙${m.reward.coins}`:"アイテム1個";
+      const reward=m.reward.coins?`🪙${m.reward.coins}`:m.reward.ticket==="normal"?"ノーマルガチャ券1枚":m.reward.ticket==="rare"?"レアガチャ券1枚":"アイテム1個";
       return `<div class="card" style="background:${bg};border-left:8px solid ${accent}"><b>${esc(m.title)}</b>
         <div class="small">${prog}/${m.goal} ／ 報酬 ${reward}${m.from?` ／ ${m.from.replace(/-/g,"/")}〜${m.to.replace(/-/g,"/")}`:""}</div>
         ${claimed?`<div class="small">受け取り済み</div>`:done?`<button class="btn orange" data-claim-mission="${m.id}" style="margin-top:8px">報酬を受け取る</button>`:`<div class="small">進行中</div>`}
@@ -4798,6 +4849,9 @@ function renderNews(){
   const tm=$("#tab-mission");if(tm)tm.onclick=()=>{newsTab="mission";renderNews()};
   const ts=$("#tab-system");if(ts)ts.onclick=()=>{newsTab="system";renderNews()};
   document.querySelectorAll("[data-claim-mission]").forEach(b=>b.onclick=()=>claimMission(b.dataset.claimMission));
+  const dn=$("#draw-normal");if(dn)dn.onclick=()=>drawGacha(false);
+  const dr=$("#draw-rare");if(dr)dr.onclick=()=>drawGacha(true);
+  const gr=$("#gacha-rates");if(gr)gr.onclick=()=>{showGachaRates=!showGachaRates;renderNews()};
   document.querySelectorAll("[data-news]").forEach(d=>d.onclick=()=>{
     const id=d.dataset.news;
     if(expandedNews.has(id))expandedNews.delete(id);
