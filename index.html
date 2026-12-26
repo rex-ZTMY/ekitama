@@ -1653,20 +1653,22 @@ async function updateNav(force){
 async function loadStationInfo(m,s){
   const el=document.querySelector("#station-info");if(!el)return;
   const title=m==="michi"?("道の駅"+s.name):(s.name+"駅");
-  const candidates=[title,title+" ("+s.prefecture+")",s.name];
-  for(const t of candidates){
+  for(const t of [title,title+" ("+s.prefecture+")"]){
     try{
-      const r=await fetch("https://ja.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t));
-      if(!r.ok)continue;
-      const d=await r.json();
-      if(d.extract){
-        el.innerHTML=esc(d.extract.slice(0,400))+(d.extract.length>400?"…":"")
-          +`<br><a target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(d.title||t)}">Wikipediaで詳しく見る</a>`;
+      const r=await fetch("https://ja.wikipedia.org/w/api.php?action=query&prop=extlinks&ellimit=50&format=json&origin=*&titles="+encodeURIComponent(t));
+      const d=await r.json();const pages=d.query&&d.query.pages?Object.values(d.query.pages):[];
+      const page=pages[0];
+      if(page&&!page.missing){
+        const links=(page.extlinks||[]).map(x=>x["*"]).filter(u=>!/wikipedia|wikimedia|wikidata/.test(u));
+        const official=links[0];
+        el.innerHTML=official
+          ?`<a class="btn blue" target="_blank" rel="noopener" href="${official}">公式サイトを見る</a>`
+          :`<a class="btn blue" target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title||t)}">Wikipediaで見る</a>`;
         return;
       }
     }catch(e){}
   }
-  el.textContent="この駅の詳しい説明は見つかりませんでした。「公式情報を検索」から確認できます。";
+  el.innerHTML=`<a class="btn blue" target="_blank" rel="noopener" href="https://ja.wikipedia.org/w/index.php?search=${encodeURIComponent(title)}">Wikipediaで探す</a>`;
 }
 function showDetail(m,s){
   const v=visits[m][s.id];
@@ -1681,7 +1683,7 @@ function showDetail(m,s){
     ${m==="eki"?(s.lines||[]).map(l=>esc(l[0])+" "+esc(l[1])).join("<br>")+"<br>":""}
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
     ${todayPt?"本日のポイントは獲得済みです":v?`今日訪れると再訪ポイント +${PT[m].revisit}pt`:`初訪問で +${PT[m].first}pt`}</div>
-    <div class="small" id="station-info" style="margin-top:8px">駅の説明を読み込んでいます…</div>
+    <div class="small" id="station-info" style="margin-top:8px">リンクを読み込んでいます…</div>
     <div>
       ${v?`<div class="small">スタンプ登録は取り消しできません。</div>`:`<div class="small">実際に現地へ行き、登録範囲内（半径内）で「スタンプを押す」を押すと登録されます。</div>`}
       ${(()=>{const t=findStampTarget(m);return t&&t.station.id===s.id?`<button class="btn" id="sheet-stamp" style="background:#e53935">🔴 スタンプを押す</button>`:""})()}
@@ -4456,8 +4458,8 @@ async function redeemSerial(code){
 const NEWS=[
   {id:"2026-12-27-child-sleep",date:"2026-12-27",title:"💤 子供も一緒に眠るようになりました",
    body:"就寝中は、子供も睡眠中の姿になるよう直しました。"},
-  {id:"2026-12-27-station-info",date:"2026-12-27",title:"📖 駅の説明が出るようになりました",
-   body:"地図で駅をタップすると、Wikipediaの説明文が表示されるようになりました。"},
+  {id:"2026-12-27-station-info",date:"2026-12-27",title:"🔗 駅の公式サイト・Wikipediaへのリンクが出るようになりました",
+   body:"地図で駅をタップすると、公式サイトがあれば公式サイトへ、なければWikipediaへ飛ぶリンクが表示されるようになりました。"},
   {id:"2026-12-27-share-memorial",date:"2026-12-27",title:"📸 記念画像を共有できるようになりました",
    body:"スタンプ登録・県コンプリート・進化・子供誕生の時と、育成画面の記念撮影から、記念画像をSNSなどに共有できるようになりました。"},
   {id:"2026-12-26-vendor-genre",date:"2026-12-26",title:"👴 移動販売アイテムの分類を直しました",
