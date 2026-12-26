@@ -231,6 +231,7 @@ nav button{font-size:12px}
 .gamecard{margin:0;padding:10px;text-align:center}
 .gamecard .helpbtn{width:18px;height:18px;font-size:11px;margin-left:3px}
 @media(min-width:700px){#checkbtn{right:auto;width:340px}}
+@keyframes cry-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px) rotate(-1deg)}75%{transform:translateX(4px) rotate(1deg)}}.cry-shake svg{animation:cry-shake .5s infinite}
 </style>
 </head>
 <body>
@@ -1660,7 +1661,7 @@ function showDetail(m,s){
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
-  if((name==="game"||name==="market")&&((typeof activeTimedEvent==="function"&&activeTimedEvent())||(pet&&pet.cardMatch))){
+  if((name==="game"||name==="market")&&((typeof activeTimedEvent==="function"&&activeTimedEvent())||(pet&&(pet.cardMatch||pet.crying)))){
     toast("今は選択中です。育成画面で選んでからにしましょう",null,null,6000,"event:lock");
     return;
   }
@@ -1918,6 +1919,7 @@ function sleepStartHour(){
 }
 function nextNine(){const d=new Date();d.setHours(9,0,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
 function isSleepTime(at){
+  if(pet&&pet.crying)return false;
   const start=sleepStartHour();
   if(start==null)return false;
   const t=at||Date.now();
@@ -1934,7 +1936,7 @@ function isSleepTime(at){
   return h>=s||h<9;
 }
 function tickPet(now){
-  if(pet.state!=="alive")return;
+  if(pet.state!=="alive"||pet.crying)return;
   now=now||Date.now();
   let remaining=Math.max(0,(now-(pet.lastTick||now))/3600000);
   if(remaining>0){
@@ -2681,6 +2683,7 @@ function checkLifeEvents(){
       pet.payWith=payWith;
       pet.tribe=child.tribe;pet.sex=child.sex;
       pet.exp=expForLevel(2); // 幼体からスタート
+      pet.crying=true;pet.hunger=0;pet.mood=0;pet.energy=0;
       savePet();
       toast(`🌅 ${parentName}はこっそり旅立ち、第${pet.generation}世代の子供（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）にバトンタッチしました。育成タブで名前を付けてあげてください`,"育成タブへ",()=>switchView("pet"),12000,"pet:handover:"+Date.now());
       playNotes([523.25,659.25,880,1046.5],0.16,0.26);
@@ -2864,6 +2867,26 @@ function renderPet(){
   tickPet();
   updateDesire();
   const el=$("#pet");
+  if(pet.crying&&pet.state==="alive"){
+    el.innerHTML=`<div class="card" style="text-align:center">
+      <b style="font-size:18px">😭 泣いています…</b>
+      <div class="petstage cry-shake" id="crying-stage" style="cursor:pointer">${petSVG()}<div class="healthoverlay">😭</div></div>
+      <div class="small">キャラをタップして、名前を付けてあげてください。</div>
+      <div id="crying-name" style="display:none;margin-top:12px">
+        <input id="petname" maxlength="12" placeholder="名前を入力（12文字まで）">
+        <button class="btn orange" id="pet-naming">この名前にする</button>
+      </div></div>`;
+    const st=$("#crying-stage");if(st)st.onclick=()=>{const n=$("#crying-name");if(n)n.style.display="block";const i=$("#petname");if(i)i.focus()};
+    const nb=$("#pet-naming");if(nb)nb.onclick=()=>{
+      const v=$("#petname").value.trim();
+      if(!v){toast("名前を入力してください",null,null,5000,"pet:name");return}
+      if(!confirm(`名前を「${v}」にしますか？\n付けた名前は変更できません。`))return;
+      pet.name=v;pet.nameSet=true;pet.crying=false;pet.lastTick=Date.now();savePet();renderPet();
+      toast(`名前を「${v}」にしました`,null,null,6000,"pet:name-ok");
+      playNotes([659.25,880,1046.5],0.15,0.24);
+    };
+    return;
+  }
   if(pet.state==="empty"){
     el.innerHTML=`
     <div class="card" style="text-align:center">
@@ -4381,6 +4404,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-crying-newgen",date:"2026-12-26",title:"😭 世代交代後は泣いている子に名前を付けてあげてください",
+   body:"親が旅立って世代交代した直後は、新世代のキャラが泣き続けます。タップして名前を付けると、いつもの育成画面に戻ります。始まった直後のステータスは全て0です。"},
   {id:"2026-12-26-name-top-album-help",date:"2026-12-26",title:"✏️ 名前付けを一番上に統一しました",
    body:"育成タブの名前欄をなくし、一番上の名前のところで名前を付けられるようにしました。アルバムにも？説明を追加しました。"},
   {id:"2026-12-26-album-family-grave",date:"2026-12-26",title:"📖 アルバムに家族・お墓を追加しました",
