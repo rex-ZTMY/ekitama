@@ -3002,7 +3002,7 @@ function renderPet(){
   }
   const lvInfo=levelFromExp(pet.exp),stage=stageFromLevel(lvInfo.level),pers=personality();
   const tribe=TRIBES[pet.tribe];
-  const childHTML=pet.child?`<div class="childwrap" title="子供">${petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:"happy"})}</div>`:"";
+  const childHTML=pet.child?`<div class="childwrap" title="子供">${petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:pet.sleeping?"sleepy":"happy"})}</div>`:"";
   const matchBanner="";
   const locked=healthLocked();
   const zeroStats=STAT_KEYS.filter(k=>pet[k]<=0).map(k=>STAT_LABEL[k]).join("・");
@@ -4454,6 +4454,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-child-sleep",date:"2026-12-27",title:"💤 子供も一緒に眠るようになりました",
+   body:"就寝中は、子供も睡眠中の姿になるよう直しました。"},
   {id:"2026-12-27-station-info",date:"2026-12-27",title:"📖 駅の説明が出るようになりました",
    body:"地図で駅をタップすると、Wikipediaの説明文が表示されるようになりました。"},
   {id:"2026-12-27-share-memorial",date:"2026-12-27",title:"📸 記念画像を共有できるようになりました",
