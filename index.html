@@ -3087,8 +3087,8 @@ function renderPet(){
     stageEl.addEventListener("mouseup",()=>{lastX=lastY=null;stroke=0});
   }
   startPetMotion();
-  const bt=$("#bubble-toggle");if(bt)bt.onclick=e=>{e.stopPropagation();bubbleOpen=!bubbleOpen;clearTimeout(bubbleTimer);if(bubbleOpen)bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},8000);renderPet()};
-  if(bubbleOpen&&bt){clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},8000)}
+  const bt=$("#bubble-toggle");if(bt)bt.onclick=e=>{e.stopPropagation();bubbleOpen=!bubbleOpen;clearTimeout(bubbleTimer);if(bubbleOpen)bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},3000);renderPet()};
+  if(bubbleOpen&&bt){clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{bubbleOpen=false;renderPet()},3000)}
   const tt=$("#taste-toggle");if(tt)tt.onclick=()=>{tasteMemoOpen=!tasteMemoOpen;renderPet()};
   const dt=$("#dress-toggle");if(dt)dt.onclick=()=>{dressOpen=!dressOpen;renderPet()};
   document.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
@@ -4405,6 +4405,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-26-bubble-3s",date:"2026-12-26",title:"💬 キャラのコメントが3秒で消えるようになりました",
+   body:"吹き出しのコメントが自動で消えるまでの時間を3秒に変更しました。"},
   {id:"2026-12-26-matchmaking-fix",date:"2026-12-26",title:"👵 お見合い案内が来ない問題を直しました",
    body:"大人になってから時間が経っているのに、おせっかい婆さんの案内が来ない場合がある問題を修正しました。"},
   {id:"2026-12-26-crying-newgen",date:"2026-12-26",title:"😭 世代交代後は泣いている子に名前を付けてあげてください",
