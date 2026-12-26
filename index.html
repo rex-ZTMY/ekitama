@@ -2730,6 +2730,15 @@ function albumCard(){
 function latestGrave(){return album.filter(a=>(a.outcome==="老衰"||a.outcome==="病気")&&!a.rescued).slice(-1)[0]||null}
 function reaperRescue(){
   const g=latestGrave();if(!g||pet.sickStage<4)return;
+  const ov=document.createElement("div");ov.id="rescueanim";
+  ov.style.cssText="position:fixed;inset:0;background:linear-gradient(#263238,#37474f);z-index:9999;overflow:hidden";
+  ov.innerHTML=`<div id="rescue-reaper" style="position:absolute;left:55%;top:32%;font-size:96px;transition:left 3.2s linear">💀</div>
+  <div id="rescue-hero" style="position:absolute;left:5%;top:30%;width:150px;transition:left 3.2s linear">${petSVGFor({tribe:g.tribe,sex:g.sex,stage:g.stage,form:g.form,old:g.old,mood:"happy",worn:g.worn})}</div>
+  <div style="position:absolute;left:0;right:0;bottom:18%;text-align:center;color:#fff;font-weight:700;font-size:22px">🪦 ${esc(g.name)}が死神を追い払っています！</div>`;
+  document.body.appendChild(ov);
+  playNotes([392,523.25,659.25,783.99,659.25,783.99,1046.5,1318.5],0.2,0.3);
+  requestAnimationFrame(()=>{const r=document.getElementById("rescue-reaper"),hero=document.getElementById("rescue-hero");if(r)r.style.left="105%";if(hero)hero.style.left="72%"});
+  setTimeout(()=>ov.remove(),3600);
   g.rescued=true;saveAlbum();
   pet.sickStage=0;pet.treatNeeded=0;pet.treatCount=0;pet.reaperAt=null;pet.curseShown=false;
   pet.hunger=Math.max(pet.hunger,50);pet.mood=Math.max(pet.mood,50);pet.energy=Math.max(pet.energy,50);
