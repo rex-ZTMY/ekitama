@@ -4295,7 +4295,10 @@ const SERIAL_CODES=[
   {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"},
   {hash:"7d0f9b69e73751d6fa1600a31efb4d84237228aa0ac751515db10d3756783958",title:"TestMoney",coins:5000,reusable:true,expires:"2026-12-31"},
   {hash:"51739fe6584518123840b64efa55a5154846b76ae2df36f424e07ca160963a3b",title:"1時間おはよう",wakeHours:1,reusable:true},
-  {hash:"a969414e93bed3017287eabf2dbd126f6603ab206b8910b3dbf66598784104eb",title:"お見合いカード",unlockItem:"matchcard"}
+  {hash:"a969414e93bed3017287eabf2dbd126f6603ab206b8910b3dbf66598784104eb",title:"お見合いカード",unlockItem:"matchcard"},
+  {hash:"d360b4ed6a9c5336c1f5b7651474bb14057791d5ef409fabd132c0644b929ad0",title:"？お見合いカード💗",unlockItem:"matchcardCute"},
+  {hash:"3ec5a98dbc132821152a302da22733c7c6e52738d5ca3e906610541edd115754",title:"？お見合いカード💙",unlockItem:"matchcardCool"},
+  {hash:"44912e94e090a01c574c7d392e3c12c39cef918e558ae34a670c6c521f1c7b27",title:"？お見合いカード💚",unlockItem:"matchcardGross"}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
