@@ -386,6 +386,7 @@ const MANUAL={
 
 【お見合い・世代交代】
 ・大人になって次の日から、11時と19時におせっかい婆さんのお見合い案内が来て、1時間だけ選べます。
+・お見合いカードを持っていると、使うたびに婆さんがランダムな異性の相手を連れてきて、お見合いするか選べます（カードは消費されません。大人になって1日以上経過し、結婚・子供がいない時だけ使えます）。
 ・お見合いすると結婚し、子供が生まれます。子供の族は8割でお相手の族、2割で自分の族です。
 ・生まれて2日目の夜に親が旅立ち、翌朝子供へバトンタッチして次の世代が始まります。
 ・Lv.40で老体になるとお見合いはできません。Lv.40になってから3日後に老衰します。
@@ -445,6 +446,7 @@ const MANUAL={
 ・旅のくつ（🪙500）：使うとその日、再訪ポイントが+10pt増えます（1日1回）。
 ・接近ブザー（🪙400）：使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）。
 ・記念スタンプ帳（🪙600）：持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます。
+・お見合いカード（🪙10000）：使うとおせっかい婆さんがランダムな異性の相手を連れてきて、お見合いするか選べます。使っても消費されず何回でも使えます（大人になって1日以上経過し、結婚・子供がいない時）。
 ・県コンプリート：その県の道の駅／鉄道駅をそれぞれ全部登録すると、超特別アイテム「👑 県コンプリートの王冠」（全ステータス全回復・経験値+100）とコイン🪙1000がもらえます。
 
 【コーディネート】
@@ -1652,7 +1654,7 @@ function showDetail(m,s){
 }
 let prevView="map"; // メールボックスを閉じたときに元の画面へ戻るため
 function switchView(name){
-  if((name==="game"||name==="market")&&typeof activeTimedEvent==="function"&&activeTimedEvent()){
+  if((name==="game"||name==="market")&&((typeof activeTimedEvent==="function"&&activeTimedEvent())||(pet&&pet.cardMatch))){
     toast("今は選択中です。育成画面で選んでからにしましょう",null,null,6000,"event:lock");
     return;
   }
@@ -1992,6 +1994,7 @@ function petAction(key){
     renderPet();
     return;
   }
+  if(it.kind==="tool"&&key==="matchcard"){useMatchCard();return}
   if(it.kind==="tool"&&key!=="alarmclock"){
     if(!(market.foods[key]>0)){toast(`${it.emoji} ${it.name}を持っていません`,null,null,5000,"market:none");return}
     if(pet.sleeping&&key!=="camera"){toast(`${pet.name}は寝ています。起きるまで待ちましょう`,null,null,5000,"pet:sleeping");return}
@@ -2609,9 +2612,10 @@ function showMatchAnimation(partner,child,done){
     if(done)done();
   },8800);
 }
-function acceptMatchmaking(){
+function acceptMatchmaking(chosenPartner){
   if(!matchmakingEligible())return;
-  const partner={tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
+  const partner=chosenPartner&&TRIBES[chosenPartner.tribe]?chosenPartner:{tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
+  pet.cardMatch=null;
   // 子供の族は8割でお見合い相手の族、2割で自分の族
   const childTribe=Math.random()<0.8?partner.tribe:pet.tribe;
   const today=todayStr();
@@ -2627,6 +2631,22 @@ function declineMatchmaking(){
   pet.matchDeclinedDate=todayStr();savePet();
   toast("💌 今日のお見合いは見送りました。明日また案内が来ます",null,null,6000,"pet:match-decline:"+Date.now());
   renderPet();
+}
+// お見合いカード：消費されず何回でも使える。使うと婆さんがランダムな異性を連れてきて、選べる
+function useMatchCard(){
+  tickPet();
+  if(!(market.foods.matchcard>0)){toast("💌 お見合いカードを持っていません",null,null,5000,"market:none");return}
+  if(pet.sleeping){toast(`${pet.name}は寝ています。起きてから使いましょう`,null,null,5000,"pet:sleeping");return}
+  if(pet.child||pet.partner){toast("💌 すでに結婚して子供がいるため、お見合いカードは使えません",null,null,6000,"pet:matchcard-married");return}
+  if(!matchmakingEligible()){
+    const lv=levelFromExp(pet.exp).level;
+    toast(lv>=40?"💌 老体になるとお見合いはできません":healthLocked()?"💌 病気・重病の間はお見合いできません":"💌 お見合いカードは、大人になって1日以上経ってから使えます",null,null,6000,"pet:matchcard-ineligible");
+    return;
+  }
+  pet.cardMatch={tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
+  savePet();
+  playNotes([659.25,880,1046.5],0.14,0.24);
+  renderPet();scrollToPet();
 }
 let lifeChecking=false;
 function checkLifeEvents(){
@@ -2813,6 +2833,34 @@ function renderPet(){
     ${albumCard()}`;
     $("#pet-newegg").onclick=startNewEgg;
     return;
+  }
+  if(pet.cardMatch){
+    if(!matchmakingEligible()||pet.child||pet.partner){pet.cardMatch=null;savePet()}
+    else{
+      const partner=pet.cardMatch;
+      const partnerSVG=petSVGFor({tribe:partner.tribe,sex:partner.sex,stage:4,form:3,old:false,mood:"happy"});
+      el.innerHTML=`
+      <div class="card" style="text-align:center">
+        <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>
+        <div class="petstage">${petSVG()}</div>
+      </div>
+      <div class="card" style="border:2px solid #ec407a;text-align:center">
+        <div style="font-size:56px">👵</div>
+        <b style="font-size:18px">おせっかい婆さんのお見合い案内</b>
+        <div class="small" style="margin:8px 0">「いい人がいるのよ〜。この子はどう？」</div>
+        <div style="width:45%;max-width:180px;margin:0 auto">${partnerSVG}</div>
+        <div style="margin:8px 0"><b>${TRIBES[partner.tribe].label}・${SEX_LABEL[partner.sex]}</b></div>
+        <button class="btn" id="card-match-accept" style="background:#ec407a;width:100%">💒 この人とお見合いする</button>
+        <button class="btn gray" id="card-match-decline" style="width:100%;margin-top:8px">今回は見送る（カードは減りません）</button>
+      </div>`;
+      $("#card-match-accept").onclick=()=>acceptMatchmaking(partner);
+      $("#card-match-decline").onclick=()=>{
+        pet.cardMatch=null;savePet();
+        toast("💌 今回は見送りました。お見合いカードはまた使えます",null,null,6000,"pet:matchcard-decline:"+Date.now());
+        renderPet();
+      };
+      return;
+    }
   }
   const timedEvent=activeTimedEvent();
   if(timedEvent){
@@ -3088,6 +3136,7 @@ const MARKET_ITEMS={
   travelshoes:{kind:"tool",genre:"tool",emoji:"👟",name:"旅のくつ",price:500,exp:0,fav:null,reaction:"今日は再訪ポイントが増える！"},
   buzzer:{kind:"tool",genre:"tool",emoji:"📍",name:"接近ブザー",price:400,exp:0,fav:null,reaction:"遠くの駅にも気づける！"},
   stampbook:{kind:"tool",genre:"tool",emoji:"🏅",name:"記念スタンプ帳",price:600,exp:0,fav:null,reaction:"10駅ごとにバッジとコイン！"},
+  matchcard:{kind:"tool",genre:"tool",emoji:"💌",name:"お見合いカード",price:10000,exp:0,fav:null,reaction:"いい人がいるのよ〜",unlockOnly:true},
   prefcrown:{kind:"food",genre:"super",emoji:"👑",name:"県コンプリートの王冠",price:0,hunger:100,mood:100,energy:100,exp:100,fav:null,reaction:"県コンプリートの証！すごい！"},
 };
 // ジャンル分け（食べ物／おやつ／おもちゃ／薬）
@@ -3110,6 +3159,7 @@ function itemDesc(it){
     :it.name==="宝の地図"?"使うと、まだ行っていない近くの駅を1つ教えてくれます（使うと消費）"
     :it.name==="旅のくつ"?"使うとその日、再訪ポイントが+10pt増えます（1日1回）"
     :it.name==="接近ブザー"?"使うとその日、未登録駅の接近通知の距離が500m広がります（1日1回）"
+    :it.name==="お見合いカード"?"使うとおせっかい婆さんがお見合い相手を連れてきます。使っても消費されず何回でも使えます（大人になって1日以上経過し、結婚・子供がいない時）"
     :"持っていると、スタンプ登録が10駅ごとにバッジとコイン🪙100がもらえます";
   if(it.kind==="drug")return it.drug==="hunger"?"今日1日、お腹が減らなくなります"
     :it.drug==="mood"?"今日1日、機嫌が減らなくなります":"今日1日、満腹度も機嫌も減らなくなります";
@@ -3125,6 +3175,8 @@ function buyItem(key){
   const it=MARKET_ITEMS[key];if(!it)return;
   if(it.kind==="toy"&&market.toys[key]){toast(`${it.emoji} ${it.name}はもう持っています`,null,null,5000,"market:owned");return}
   if(key==="alarmclock"&&(market.alarmUses||0)>0){toast("⏰ 目覚まし時計は1個ある間は再購入できません（あと"+market.alarmUses+"回使えます）",null,null,6000,"market:alarm-owned");return}
+  if(it.unlockOnly&&!(market.unlocked&&market.unlocked[key])){toast(`${it.emoji} ${it.name}はまだ買えません`,null,null,5000,"market:locked");return}
+  if(key==="matchcard"&&(market.foods[key]||0)>0){toast("💌 お見合いカードはもう持っています（何回でも使えます）",null,null,5000,"market:owned");return}
   if(it.genre==="medicine"&&(market.foods[key]||0)>=3){toast(`${it.emoji} ${it.name}は最大3個までしか持てません`,null,null,6000,"market:drug-max");return}
   if(market.coins<it.price){
     toast(`コインが足りません（🪙${it.price}必要／所持🪙${market.coins}）。ミニゲームで貯めましょう`,null,null,7000,"market:nocoin");
@@ -3153,7 +3205,7 @@ function renderMarket(){
   const el=$("#market");if(!el)return;
   const card=key=>{
     const it=MARKET_ITEMS[key];
-    const owned=it.kind==="toy"&&market.toys[key];
+    const owned=(it.kind==="toy"&&market.toys[key])||(key==="matchcard"&&(market.foods[key]||0)>0);
     const count=it.kind!=="toy"?(market.foods[key]||0):0;
     return `<div class="marketitem">
       <div class="emoji">${it.emoji}</div>
@@ -3179,7 +3231,7 @@ function renderMarket(){
     </div>`;
   }else{
     const g=MARKET_GENRES.find(x=>x.key===marketGenre);
-    const items=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].genre===marketGenre);
+    const items=Object.keys(MARKET_ITEMS).filter(k=>MARKET_ITEMS[k].genre===marketGenre&&(!MARKET_ITEMS[k].unlockOnly||(market.unlocked&&market.unlocked[k])));
     const clothesHTML=marketGenre==="clothes"?CLOTHES_SLOTS.map(sl=>{
       const keys=Object.keys(CLOTHES).filter(k=>CLOTHES[k].slot===sl.key);
       return `<div class="small" style="margin:14px 2px 8px"><b>${sl.label}</b></div>
@@ -3482,6 +3534,7 @@ function tasteMemoCard(){
 function useItem(key){
   const it=MARKET_ITEMS[key]||VENDOR_ITEMS[key]||EVENT_ITEMS[key];if(!it||pet.state!=="alive")return;
   tickPet();
+  if(key==="matchcard"){useMatchCard();return}
   if(it.kind==="medicine"){
     if(pet.sickStage!==3){toast("特効薬は重病のときに使えます",null,null,6000,"pet:medicine");return}
     if(!(market.foods[key]>0)){toast("💊 特効薬を持っていません。マーケットで購入してください",null,null,7000,"market:none");return}
@@ -4226,7 +4279,8 @@ const SERIAL_CODES=[
   {hash:"12dd4fc4e21d7c746273ee424b5761e04a88c434d0f40b049f3ee70d62ad314e",title:"えきたま制作記念",coins:2000,michiPt:200,ekiPt:200},
   {hash:"0f215e36fc321a80c111388b4d9c520bbf5f91cf24908c88693889d4ce11188b",title:"2027明けましておめでとう㊗️",coins:5000,starts:"2027-01-01",expires:"2027-01-31"},
   {hash:"7d0f9b69e73751d6fa1600a31efb4d84237228aa0ac751515db10d3756783958",title:"TestMoney",coins:5000,reusable:true,expires:"2026-12-31"},
-  {hash:"51739fe6584518123840b64efa55a5154846b76ae2df36f424e07ca160963a3b",title:"1時間おはよう",wakeHours:1,reusable:true}
+  {hash:"51739fe6584518123840b64efa55a5154846b76ae2df36f424e07ca160963a3b",title:"1時間おはよう",wakeHours:1,reusable:true},
+  {hash:"a969414e93bed3017287eabf2dbd126f6603ab206b8910b3dbf66598784104eb",title:"お見合いカード",unlockItem:"matchcard"}
 ];
 async function redeemSerial(code){
   if(!/^[A-Za-z0-9]{1,16}$/.test(code)){toast("シリアルコードは16字以内の英数字です",null,null,6000,"serial:format");return}
@@ -4239,6 +4293,7 @@ async function redeemSerial(code){
   if(entry.starts&&todayStr()<entry.starts){toast("そのシリアルコードはまだ使えません",null,null,6000,"serial:not-started");return}
   if(entry.expires&&todayStr()>entry.expires){toast("そのシリアルコードは有効期限が切れています",null,null,6000,"serial:expired");return}
   if(entry.wakeHours){tickPet();if(pet.state!=="alive"||!pet.sleeping){toast("⏰ 今は起こす必要がありません（就寝中に使えます）",null,null,6000,"serial:wake-awake");return}}
+  if(entry.unlockItem&&market.unlocked&&market.unlocked[entry.unlockItem]){toast("🎁 そのアイテムはすでに買えるようになっています",null,null,6000,"serial:unlocked");return}
   if(!entry.reusable){settings.usedSerials.push(hash);saveSettings()}
   const rewards=[];
   if(entry.item){
@@ -4247,6 +4302,12 @@ async function redeemSerial(code){
     else if(it&&it.kind==="toy")market.toys[entry.item]=true;
     else market.foods[entry.item]=(market.foods[entry.item]||0)+(entry.count||1);
     rewards.push(`${it?it.emoji+" "+it.name:entry.item} ×${entry.count||1}（もちものに入っています）`);
+  }
+  if(entry.unlockItem){
+    if(!market.unlocked)market.unlocked={};
+    market.unlocked[entry.unlockItem]=true;
+    const it=MARKET_ITEMS[entry.unlockItem];
+    rewards.push(`${it?it.emoji+" "+it.name:entry.unlockItem}がマーケット（どうぐ）で買えるようになりました（🪙${it?it.price:""}）`);
   }
   if(entry.coins){market.coins+=entry.coins;market.earned+=entry.coins;rewards.push(`🪙${entry.coins}`)}
   if(entry.michiPt){points.michi+=entry.michiPt;points.earned.michi+=entry.michiPt;rewards.push(`🟠道の駅${entry.michiPt}pt`)}
@@ -4687,6 +4748,10 @@ function renderSettings(){
         }
         for(const k in RARE_ITEMS)
           market.rares[k]=Math.max(market.rares[k]||0,+(d.market.rares||{})[k]||0);
+        if(d.market.unlocked&&typeof d.market.unlocked==="object"){
+          if(!market.unlocked)market.unlocked={};
+          for(const k in d.market.unlocked)if(d.market.unlocked[k])market.unlocked[k]=true;
+        }
         saveMarket();updateProgress();
       }
       if(Array.isArray(d.album)){
