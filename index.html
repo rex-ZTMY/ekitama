@@ -1655,15 +1655,19 @@ async function loadStationInfo(m,s){
   const title=m==="michi"?("道の駅"+s.name):(s.name+"駅");
   for(const t of [title,title+" ("+s.prefecture+")"]){
     try{
-      const r=await fetch("https://ja.wikipedia.org/w/api.php?action=query&prop=extlinks&ellimit=50&format=json&origin=*&titles="+encodeURIComponent(t));
-      const d=await r.json();const pages=d.query&&d.query.pages?Object.values(d.query.pages):[];
-      const page=pages[0];
-      if(page&&!page.missing){
-        const links=(page.extlinks||[]).map(x=>x["*"]).filter(u=>!/wikipedia|wikimedia|wikidata/.test(u));
-        const official=links[0];
+      const r=await fetch("https://ja.wikipedia.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&page="+encodeURIComponent(t));
+      const d=await r.json();
+      if(d.parse&&d.parse.wikitext){
+        const wt=d.parse.wikitext["*"]||"";
+        let official=null;
+        const sec=wt.split(/==\s*外部リンク\s*==/)[1]||"";
+        const m1=sec.match(/\[(https?:\/\/[^\s\]]+)[^\]]*公式/);
+        const m2=wt.match(/公式サイト\s*=\s*(https?:\/\/[^\s|\]]+)/);
+        const m3=sec.match(/公式[^\n]*\[(https?:\/\/[^\s\]]+)/);
+        official=(m1&&m1[1])||(m2&&m2[1])||(m3&&m3[1])||null;
         el.innerHTML=official
           ?`<a class="btn blue" target="_blank" rel="noopener" href="${official}">公式サイトを見る</a>`
-          :`<a class="btn blue" target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(page.title||t)}">Wikipediaで見る</a>`;
+          :`<a class="btn blue" target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(d.parse.title||t)}">Wikipediaで見る</a>`;
         return;
       }
     }catch(e){}
