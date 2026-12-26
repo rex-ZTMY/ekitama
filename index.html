@@ -709,24 +709,49 @@ async function shareMemorial(title,text){
       const img=new Image();await new Promise(r=>{img.onload=r;img.onerror=r;img.src=BG_IMAGES[sb.img]});
       if(img.width)x.drawImage(img,0,0,1200,675);
     }else{const g=x.createLinearGradient(0,0,0,675);g.addColorStop(0,"#e3f2fd");g.addColorStop(1,"#e8f5e9");x.fillStyle=g;x.fillRect(0,0,1200,675)}
-    const svg=petSVG();const simg=new Image();
-    await new Promise(r=>{simg.onload=r;simg.onerror=r;simg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
-    if(simg.width)x.drawImage(simg,420,90,360,360);
+    const drawSVG=async(svg,dx,dy,w)=>{
+      let s=svg;
+      if(!/xmlns=/.test(s))s=s.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360"');
+      const img=new Image();
+      await new Promise(r=>{img.onload=r;img.onerror=r;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
+      if(img.width)x.drawImage(img,dx,dy,w,w);
+    };
+    if(pet&&pet.child){
+      await drawSVG(petSVG(),330,80,380);
+      await drawSVG(petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:pet.sleeping?"sleepy":"happy"}),680,220,240);
+    }else{
+      await drawSVG(petSVG(),420,80,360);
+    }
     x.fillStyle="rgba(255,255,255,.88)";x.fillRect(0,500,1200,175);
     x.fillStyle="#263238";x.textAlign="center";
     x.font="bold 52px sans-serif";x.fillText(title,600,575);
     x.font="34px sans-serif";x.fillText(new Date().toLocaleDateString("ja-JP")+"　えきたま",600,630);
     const blob=await new Promise(r=>c.toBlob(r,"image/png"));
-    const file=new File([blob],"ekitama.png",{type:"image/png"});
     const url="https://rex-ztmy.github.io/ekitama/";
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],text:text+" "+url});
-    }else{
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ekitama.png";a.click();
-      try{await navigator.clipboard.writeText(text+" "+url)}catch(e){}
-      toast("📸 記念画像を保存し、投稿文をコピーしました",null,null,8000,"share:fallback");
-    }
-  }catch(e){if(e&&e.name!=="AbortError")toast("共有できませんでした",null,null,6000,"share:error")}
+    const imgUrl=URL.createObjectURL(blob);
+    let ov=document.querySelector("#share-overlay");
+    if(!ov){ov=document.createElement("div");ov.id="share-overlay";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px";document.body.appendChild(ov)}
+    ov.innerHTML=`<img src="${imgUrl}" style="max-width:100%;max-height:60vh;border-radius:12px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button class="btn blue" id="share-x">Xに投稿</button>
+        <button class="btn orange" id="share-save">写真を保存</button>
+        <button class="btn gray" id="share-close">×</button>
+      </div>`;
+    ov.style.display="flex";
+    ov.querySelector("#share-close").onclick=()=>{ov.style.display="none"};
+    ov.querySelector("#share-save").onclick=async()=>{
+      const file=new File([blob],"ekitama.png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}}
+      else{const a=document.createElement("a");a.href=imgUrl;a.download="ekitama.png";a.click()}
+    };
+    ov.querySelector("#share-x").onclick=async()=>{
+      const file=new File([blob],"ekitama.png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],text:text+" "+url});return}catch(e){if(e&&e.name==="AbortError")return}
+      }
+      window.open("https://x.com/intent/post?text="+encodeURIComponent(text+" "+url),"_blank");
+    };
+  }catch(e){toast("記念画像を作れませんでした",null,null,6000,"share:error")}
 }
 function awardPoints(m,s,first){
   // 各駅1日1回まで。翌日になれば再び獲得できる。
@@ -3040,6 +3065,7 @@ function renderPet(){
       <div class="statrow"><span class="lab">⭐ 経験値</span><span class="bar exp"><i style="width:${Math.round(lvInfo.into/lvInfo.next*100)}%"></i></span><span class="val">${lvInfo.into}/${lvInfo.next}</span></div>
     </div>
     <div class="small">使ったポイント: 🟠道の駅 ${pet.spent.michi}pt ／ 🟢鉄道 ${pet.spent.eki}pt</div>
+    <button class="btn orange" id="pet-share" style="margin-top:10px">📸 記念撮影</button>
   </div>
   ${familyCard}
   <div class="card"><b>お世話する</b>${helpBtn("care")}
@@ -3055,8 +3081,6 @@ function renderPet(){
   ${belongingsCard()}
   ${tasteMemoCard()}
   ${dressCard()}
-  <div class="card"><b>📸 記念撮影</b><div class="small">今のキャラの記念画像を作って共有できます。</div>
-    <button class="btn orange" id="pet-share" style="margin-top:10px">📸 記念画像を共有</button></div>
   ${albumCard()}
   <div class="card"><b>お別れ</b>${helpBtn("farewell")}
     <button class="btn gray" id="pet-farewell" ${locked?"disabled":""} style="margin-top:10px">👋 お別れする</button>
@@ -4441,6 +4465,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-share-modal",date:"2026-12-27",title:"📸 記念撮影を直しました",
+   body:"記念撮影ボタンが育成画面の上の方に移り、撮影後に画像を表示して「Xに投稿」「写真を保存」「×」を選べるようになりました。子供と一緒の時も写ります。"},
   {id:"2026-12-27-child-sleep",date:"2026-12-27",title:"💤 子供も一緒に眠るようになりました",
    body:"就寝中は、子供も睡眠中の姿になるよう直しました。"},
   {id:"2026-12-27-station-info",date:"2026-12-27",title:"🔗 駅のWikipediaリンクが出るようになりました",
