@@ -2727,7 +2727,7 @@ function albumCard(){
   const tabs=`<div style="display:flex;gap:8px;margin:8px 0">
     <button class="btn ${albumTab==="family"?"":"gray"}" data-albumtab="family" style="flex:1">👨‍👩‍👧 家族</button>
     <button class="btn ${albumTab==="grave"?"":"gray"}" data-albumtab="grave" style="flex:1">🪦 お墓</button>
-    <button class="btn ${albumTab==="all"?"":"gray"}" data-albumtab="all" style="flex:1">📖 全部</button></div>`;
+</div>`;
   const body=albumTab==="family"?(family||'<div class="small">まだ記録がありません。</div>')
     :albumTab==="grave"?(grave.length?grave.map(a=>albumRow(a)).join(""):'<div class="small">まだ記録がありません。</div>')
     :(rows||'<div class="small">まだ記録がありません。</div>');
@@ -4378,7 +4378,7 @@ const NEWS=[
   {id:"2026-12-26-name-top-album-help",date:"2026-12-26",title:"✏️ 名前付けを一番上に統一しました",
    body:"育成タブの名前欄をなくし、一番上の名前のところで名前を付けられるようにしました。アルバムにも？説明を追加しました。"},
   {id:"2026-12-26-album-family-grave",date:"2026-12-26",title:"📖 アルバムに家族・お墓を追加しました",
-   body:"アルバムの中で家族・お墓・全部を選んで見返せるようになりました。家族はひいじいちゃん・ひいばあちゃんまで、お墓は死亡したキャラを新しい順に死因付きで記録します。死神が出た時、一番新しいお墓のキャラに1回だけ助けてもらえます。"},
+   body:"アルバムの中で家族・お墓を選んで見返せるようになりました。家族はひいじいちゃん・ひいばあちゃんまで、お墓は死亡したキャラを新しい順に死因付きで記録します。死神が出た時、一番新しいお墓のキャラに1回だけ助けてもらえます。"},
   {id:"2026-12-26-match-sound-cleanup",date:"2026-12-26",title:"💒 お見合い演出に音を付け、表示を整理しました",
    body:"お見合いアニメーションに効果音とBGMを付け、子供が生まれた時の通知やマーケットの説明表示をすっきりさせました。"},
   {id:"2026-12-26-toy-playable-fix",date:"2026-12-26",title:"🧸 使えなくなっていたおもちゃを直しました",
