@@ -2521,7 +2521,8 @@ function matchmakingEligible(){
   if(pet.state!=="alive"||pet.child||healthLocked())return false;
   const lv=levelFromExp(pet.exp).level;
   if(lv<17||lv>=40)return false; // 大人（Lv.17〜39）
-  if(!pet.adultSince){pet.adultSince=addDaysStr(todayStr(),-1);savePet();return true}
+  if(!pet.adultSince){pet.adultSince=addDaysStr(todayStr(),-1);pet.adultSinceFixed=true;savePet();return true}
+  if(!pet.adultSinceFixed){pet.adultSince=addDaysStr(pet.adultSince,-1);pet.adultSinceFixed=true;savePet()}
   return todayStr()>pet.adultSince; // 大人になって1日経ったら案内が来る
 }
 // お見合い演出：キス→夜空の花火（音付き）→子供が生まれて喜ぶ
