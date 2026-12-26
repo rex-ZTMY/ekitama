@@ -699,6 +699,35 @@ function updatePosGraphics(){
   if(rad)rad.setData(circleGeo(pos.lng,pos.lat,effectiveRadius(mode)));
 }
 // ---------- ポイント ----------
+
+async function shareMemorial(title,text){
+  try{
+    const c=document.createElement("canvas");c.width=1200;c.height=675;
+    const x=c.getContext("2d");
+    const sb=typeof stationBackground==="function"?stationBackground():null;
+    if(sb&&BG_IMAGES[sb.img]){
+      const img=new Image();await new Promise(r=>{img.onload=r;img.onerror=r;img.src=BG_IMAGES[sb.img]});
+      if(img.width)x.drawImage(img,0,0,1200,675);
+    }else{const g=x.createLinearGradient(0,0,0,675);g.addColorStop(0,"#e3f2fd");g.addColorStop(1,"#e8f5e9");x.fillStyle=g;x.fillRect(0,0,1200,675)}
+    const svg=petSVG();const simg=new Image();
+    await new Promise(r=>{simg.onload=r;simg.onerror=r;simg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+    if(simg.width)x.drawImage(simg,420,90,360,360);
+    x.fillStyle="rgba(255,255,255,.88)";x.fillRect(0,500,1200,175);
+    x.fillStyle="#263238";x.textAlign="center";
+    x.font="bold 52px sans-serif";x.fillText(title,600,575);
+    x.font="34px sans-serif";x.fillText(new Date().toLocaleDateString("ja-JP")+"　えきたま",600,630);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const file=new File([blob],"ekitama.png",{type:"image/png"});
+    const url="https://rex-ztmy.github.io/ekitama/";
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],text:text+" "+url});
+    }else{
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ekitama.png";a.click();
+      try{await navigator.clipboard.writeText(text+" "+url)}catch(e){}
+      toast("📸 記念画像を保存し、投稿文をコピーしました",null,null,8000,"share:fallback");
+    }
+  }catch(e){if(e&&e.name!=="AbortError")toast("共有できませんでした",null,null,6000,"share:error")}
+}
 function awardPoints(m,s,first){
   // 各駅1日1回まで。翌日になれば再び獲得できる。
   const today=todayStr();
@@ -750,7 +779,7 @@ function register(m,s,auto){
   const pt=awardPoints(m,s,true);
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
-  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,null,null,10000,`stamp:${m}:${s.id}:${date}`);
+  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,"📸 記念画像を共有",()=>shareMemorial(stationLabel(m,s),`${stationLabel(m,s)}でスタンプを押しました🥚 #えきたま ${m==="michi"?"#道の駅":"#駅巡り"}`),12000,`stamp:${m}:${s.id}:${date}`);
   if(market.foods&&market.foods.stampbook>0){
     const total=Object.keys(visits.michi).length+Object.keys(visits.eki).length;
     if(total%10===0){market.coins+=100;market.earned+=100;saveMarket();updateProgress();
@@ -765,7 +794,7 @@ function register(m,s,auto){
       settings.prefComplete.push(prefKey);saveSettings();
       market.foods.prefcrown=(market.foods.prefcrown||0)+1;
       market.coins+=1000;market.earned+=1000;saveMarket();updateProgress();
-      setTimeout(()=>toast(`👑 ${s.prefecture}の${MODES[m].label}をコンプリート！超特別アイテム「県コンプリートの王冠」とコイン🪙1000をもらいました`,null,null,14000,"prefcomplete:"+prefKey),1000);
+      setTimeout(()=>toast(`👑 ${s.prefecture}の${MODES[m].label}をコンプリート！超特別アイテム「県コンプリートの王冠」とコイン🪙1000をもらいました`,"📸 記念画像を共有",()=>shareMemorial(`${s.prefecture}コンプリート！`,`${s.prefecture}の${MODES[m].label}をコンプリートしました👑 #えきたま`),14000,"prefcomplete:"+prefKey),1000);
     }
   }
   if(settings.registerNotify)notifyRegistered(m,s,pt);
@@ -2137,7 +2166,7 @@ function petAction(key){
     toast(`👴 ${pet.name}は老体になりました。お見合いはできなくなります`,null,null,10000,"pet:old:"+Date.now());
     playNotes([523.25,659.25,783.99],0.18,0.24);
   }else if(afterStage>beforeStage){
-    toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,null,null,10000,"pet:evolve:"+afterStage+":"+Date.now());
+    toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,"📸 記念画像を共有",()=>shareMemorial("進化しました！",`${pet.name}が進化しました🌟 #えきたま`),12000,"pet:evolve:"+afterStage+":"+Date.now());
     playNotes([659.25,880,1046.5,1318.5],0.16,0.28);
   }else{
     toast(`${act.label} をあげました（経験値 +${gained}）`,null,null,4000,"pet:action:"+key+":"+Date.now());
@@ -2644,7 +2673,7 @@ function acceptMatchmaking(chosenPartner){
   pet.child={tribe:childTribe,sex:randomSex(),bornDate:today,handoverDate:addDaysStr(today,2)};
   savePet();
   showMatchAnimation(partner,pet.child,()=>{
-    toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました`,null,null,12000,"pet:marriage:"+Date.now());
+    toast(`💒 ${TRIBES[partner.tribe].label}の相手と結婚し、${TRIBES[childTribe].label}の幼体（${SEX_LABEL[pet.child.sex]}）が一緒に来ました`,"📸 記念画像を共有",()=>shareMemorial("子供が生まれました！",`${pet.name}に子供が生まれました🎉 #えきたま`),14000,"pet:marriage:"+Date.now());
     renderPet();
   });
 }
@@ -3023,6 +3052,8 @@ function renderPet(){
   ${belongingsCard()}
   ${tasteMemoCard()}
   ${dressCard()}
+  <div class="card"><b>📸 記念撮影</b><div class="small">今のキャラの記念画像を作って共有できます。</div>
+    <button class="btn orange" id="pet-share" style="margin-top:10px">📸 記念画像を共有</button></div>
   ${albumCard()}
   <div class="card"><b>お別れ</b>${helpBtn("farewell")}
     <button class="btn gray" id="pet-farewell" ${locked?"disabled":""} style="margin-top:10px">👋 お別れする</button>
@@ -3106,6 +3137,7 @@ function renderPet(){
   const rescueBtn=$("#pet-rescue");if(rescueBtn)rescueBtn.onclick=reaperRescue;
   document.querySelectorAll("[data-albumtab]").forEach(b=>b.onclick=()=>{albumTab=b.dataset.albumtab;renderPet()});
   $("#pet-farewell").onclick=farewell;
+  const shareBtn=$("#pet-share");if(shareBtn)shareBtn.onclick=()=>shareMemorial(pet.nameSet?pet.name:"えきたま",`${pet.nameSet?pet.name+"と":""}駅巡り中🥚 #えきたま`);
   const mb=$("#pet-match");if(mb)mb.onclick=acceptMatchmaking;
   const md=$("#pet-match-decline");if(md)md.onclick=declineMatchmaking;
   const namingBtn=$("#pet-naming");
@@ -3677,7 +3709,7 @@ function useItem(key){
   if(beforeLv<40&&afterLv>=40){
     toast(`👴 ${pet.name}は老体になりました。お見合いはできなくなります`,null,null,10000,"pet:old:"+Date.now());
   }else if(afterStage>beforeStage){
-    toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,null,null,10000,"pet:evolve:"+afterStage+":"+Date.now());
+    toast(`🌟 ${pet.name}が「${stageLabelFor(afterLv,personality().type,pet.sex)}」に進化しました！`,"📸 記念画像を共有",()=>shareMemorial("進化しました！",`${pet.name}が進化しました🌟 #えきたま`),12000,"pet:evolve:"+afterStage+":"+Date.now());
   }else{
     toast(`${it.emoji} ${it.kind==="food"?it.name+"を食べました":it.kind==="recover"?it.name+"を使いました（元気度 +"+it.energy+"）":it.name+"で遊びました"}。「${reaction}」${fav?`大好きボーナスで機嫌 +${favMoodBonus}！`:""}${gained?`（経験値 +${gained}）`:expNote}`,null,null,6000,"pet:item:"+key+":"+Date.now());
   }
@@ -4406,6 +4438,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-27-share-memorial",date:"2026-12-27",title:"📸 記念画像を共有できるようになりました",
+   body:"スタンプ登録・県コンプリート・進化・子供誕生の時と、育成画面の記念撮影から、記念画像をSNSなどに共有できるようになりました。"},
   {id:"2026-12-26-vendor-genre",date:"2026-12-26",title:"👴 移動販売アイテムの分類を直しました",
    body:"移動販売のじいちゃんから買ったものが、もちものの中でごはん・おやつ・ドリンクに分類されるようになりました。"},
   {id:"2026-12-26-bubble-3s",date:"2026-12-26",title:"💬 キャラのコメントが3秒で消えるようになりました",
