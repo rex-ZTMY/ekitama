@@ -1329,8 +1329,7 @@ async function showRoute(m,s,profile,keepNav){
     <div style="margin:8px 0">
       <button class="btn ${profile==="car"?"blue":"gray"}" id="route-car">🚗 車</button>
       <button class="btn ${profile==="foot"?"blue":"gray"}" id="route-foot">🚶 歩行</button>
-      <button class="btn gray" id="route-transit">🚃🚌 公共交通機関</button>
-      ${profile==="car"?`<button class="btn ${avoid?"blue":"gray"}" id="route-avoid">有料・高速：${avoid?"使わない":"使う"}</button>`:""}
+            ${profile==="car"?`<button class="btn ${avoid?"blue":"gray"}" id="route-avoid">有料・高速：${avoid?"使わない":"使う"}</button>`:""}
       <button class="btn" id="route-nav" style="background:#2e7d32">▶ ナビ開始</button>
       <a class="btn orange" target="_blank" rel="noopener" href="${gurl}">Googleマップで案内</a>
     </div>
@@ -1349,7 +1348,6 @@ async function showRoute(m,s,profile,keepNav){
   $("#route-nav").onclick=startNav;
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
-  $("#route-transit").onclick=()=>showTransitRoute(m,s);
   const avoidBtn=$("#route-avoid");
   if(avoidBtn)avoidBtn.onclick=()=>{
     settings.avoidTollHighway=!settings.avoidTollHighway;saveSettings();
@@ -1469,7 +1467,6 @@ function renderTransit(selected,fit){
   };
   $("#route-car").onclick=()=>showRoute(m,s,"car");
   $("#route-foot").onclick=()=>showRoute(m,s,"foot");
-  $("#route-transit").onclick=()=>showTransitRoute(m,s);
   const retry=$("#route-transit-retry");if(retry)retry.onclick=()=>showTransitRoute(m,s);
   el.querySelectorAll("[data-transit-opt]").forEach(b=>{
     b.onclick=()=>renderTransit(Number(b.dataset.transitOpt),true);
@@ -1671,8 +1668,7 @@ function showDetail(m,s){
       <div style="margin:10px 0 4px"><b style="font-size:14px">経路案内</b><br>
       <button class="btn blue" id="sheet-route-car">🚗 車で案内</button>
       <button class="btn blue" id="sheet-route-foot">🚶 歩いて案内</button>
-      <button class="btn blue" id="sheet-route-transit">🚃🚌 公共交通機関で案内</button><br>
-      <button class="btn ${settings.avoidTollHighway?"blue":"gray"}" id="sheet-avoid-toggle">🚗 有料・高速：${settings.avoidTollHighway?"使わない":"使う"}</button></div>
+            <button class="btn ${settings.avoidTollHighway?"blue":"gray"}" id="sheet-avoid-toggle">🚗 有料・高速：${settings.avoidTollHighway?"使わない":"使う"}</button></div>
       <a class="btn blue" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}">公式情報を検索</a>
       <a class="btn gray" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}">地図アプリで開く</a>
     </div>`;
@@ -1681,7 +1677,6 @@ function showDetail(m,s){
   if(sb)sb.onclick=()=>{pressStamp(m);showDetail(m,s)};
   $("#sheet-route-car").onclick=()=>showRoute(m,s,"car");
   $("#sheet-route-foot").onclick=()=>showRoute(m,s,"foot");
-  $("#sheet-route-transit").onclick=()=>showTransitRoute(m,s);
   $("#sheet-avoid-toggle").onclick=e=>{
     settings.avoidTollHighway=!settings.avoidTollHighway;saveSettings();
     e.target.textContent=`🚗 有料・高速：${settings.avoidTollHighway?"使わない":"使う"}`;
