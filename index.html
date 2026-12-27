@@ -433,7 +433,12 @@ const MANUAL={
 ・🚃 ぴったり停車：走る電車をホームの中心で止める全5回。
 ・🔍 ちがいさがし：30秒間、並んだ絵から1つだけ違うものをタップ。間違えると減点。
 ・🚦 信号ダッシュ：信号が青になったら速くタップする全5回。フライングは0点。
-・🔢 数字タッチ：1から12まで順番にタップ。速く間違い少なく終わらせるほど高得点。`},
+・🔢 数字タッチ：1から12まで順番にタップ。速く間違い少なく終わらせるほど高得点。
+
+【ガチャ】
+・ミニゲームタブで引けます。その日のデイリーミッションを全クリアするとノーマルガチャ券、その週のウィークリーミッションを全クリアするとレアガチャ券がもらえます。
+・ノーマルガチャではコインや食べ物アイテム、レアガチャではコイン・通常アイテムに加えて15%でレアアイテムが出ます。
+・ラインナップは1か月ごとに変わり、具体的なアイテム名と排出率を見られます。`},
   market:{label:"🛒 マーケット",body:`【コイン】
 ・コインはミニゲーム（1回🪙5〜30）と道の駅訪問（初訪問+50・再訪+20）、おねだりのお礼で貯まります。
 
@@ -485,6 +490,12 @@ const MANUAL={
 ・スタンプ記録・ポイント・キャラクターはこのブラウザの中に保存されます。
 ・設定タブからバックアップを取ったり読み込んだりできます。機種変更やブラウザ変更の前にバックアップを取ってください。
 ・道の駅版・鉄道駅版の記録は、同じブラウザなら自動で取り込まれます（手動取り込みもできます）。
+
+【ミッション】
+・ヘッダーの📬を開くと「🎯 ミッション」と「📬 システム通知」のタブがあります。
+・ミッションはデイリー（黄色）・ウィークリー（青）・期間限定（ピンク）に分かれていて、クリア後はミッション画面でコインやアイテムの報酬を受け取れます。
+・その日のデイリーを全クリアするとノーマルガチャ券、その週のウィークリーを全クリアするとレアガチャ券がもらえます。
+・期間限定には季節イベントのミッションもあり、開催期間になると自動で表示されます。
 
 【お知らせ】
 ・ヘッダーの📬から更新内容を見られます。未読があるとバッジが付きます。
@@ -781,7 +792,10 @@ let dailyBonusDate=localStorage.getItem(LS.daily)||"";
 const VISIT_EXP={michi:{first:20,revisit:8},eki:{first:12,revisit:5}};
 function gainExp(n){
   if(!pet||pet.state!=="alive"||n<=0)return 0;
-  pet.exp+=n;savePet();checkLifeEvents();
+  const beforeLv=levelFromExp(pet.exp).level;
+  pet.exp+=n;
+  if(beforeLv<2&&levelFromExp(pet.exp).level>=2)pet.wakeUntil=Date.now()+30*60000; // 孵った直後は就寝時間でも30分起きる
+  savePet();checkLifeEvents();
   return n;
 }
 function claimDailyBonus(showToast){
@@ -2013,6 +2027,9 @@ function tickPet(now){
       const before={hunger:pet.hunger,mood:pet.mood,energy:pet.energy};
       if(isSleepTime(cursor)){
         pet.energy=Math.min(100,pet.energy+12*step);
+        // 寝ている間は0状態の病気カウントダウンを止める（起きている時間だけ計測）
+        if(pet.zeroSince)for(const k of STAT_KEYS)if(pet.zeroSince[k])pet.zeroSince[k]+=step*3600000;
+        if(pet.reaperAt)pet.reaperAt+=step*3600000;
       }else{
         const segDate=todayStr(new Date(cursor));
         const decayMul=pet.conditionDate===segDate?(pet.condition==="lively"?0.7:pet.condition==="verySleepy"?1.4:1):1;
@@ -2749,7 +2766,7 @@ function checkLifeEvents(){
       pet.payWith=payWith;
       pet.tribe=child.tribe;pet.sex=child.sex;
       pet.exp=expForLevel(2); // 幼体からスタート
-      pet.crying=true;pet.hunger=0;pet.mood=0;pet.energy=0;
+      pet.crying=true;pet.hunger=0;pet.mood=0;pet.energy=0;pet.wakeUntil=Date.now()+30*60000;
       savePet();
       toast(`🌅 ${parentName}はこっそり旅立ち、第${pet.generation}世代の子供（${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}）にバトンタッチしました。育成タブで名前を付けてあげてください`,"育成タブへ",()=>switchView("pet"),12000,"pet:handover:"+Date.now());
       playNotes([523.25,659.25,880,1046.5],0.16,0.26);
@@ -2947,7 +2964,7 @@ function renderPet(){
       const v=$("#petname").value.trim();
       if(!v){toast("名前を入力してください",null,null,5000,"pet:name");return}
       if(!confirm(`名前を「${v}」にしますか？\n付けた名前は変更できません。`))return;
-      pet.name=v;pet.nameSet=true;pet.crying=false;pet.lastTick=Date.now();savePet();renderPet();
+      pet.name=v;pet.nameSet=true;pet.crying=false;pet.lastTick=Date.now();pet.wakeUntil=Date.now()+30*60000;pet.sleeping=false;savePet();renderPet();
       toast(`名前を「${v}」にしました`,null,null,6000,"pet:name-ok");
       playNotes([659.25,880,1046.5],0.15,0.24);
     };
@@ -4477,6 +4494,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-28-sleep-health",date:"2026-12-28",title:"💤 寝ている間は病気のカウントが止まります",
+   body:"ステータスが0でも、寝ている間は病気や死亡へのカウントダウンが進まなくなりました。起きている時間だけ計測します。また、たまごから孵った時や世代交代した時は、就寝時間でも30分起きるようになりました。"},
   {id:"2026-12-27-gacha-allclear",date:"2026-12-27",title:"🎫 ガチャ券は全クリア報酬になりました",
    body:"各ミッションの報酬はコインやアイテムで、その日のデイリーを全クリアするとノーマルガチャ券、その週のウィークリーを全クリアするとレアガチャ券がもらえます。"},
   {id:"2026-12-27-gacha-names",date:"2026-12-27",title:"🎰 ガチャのラインナップにアイテム名が出ます",
