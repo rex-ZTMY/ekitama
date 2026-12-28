@@ -795,6 +795,7 @@ function gainExp(n){
   const beforeLv=levelFromExp(pet.exp).level;
   pet.exp+=n;
   if(beforeLv<2&&levelFromExp(pet.exp).level>=2)pet.wakeUntil=Date.now()+30*60000; // 孵った直後は就寝時間でも30分起きる
+  if(beforeLv<17&&levelFromExp(pet.exp).level>=17&&!pet.adultSince){pet.adultSince=todayStr();pet.adultSinceFixed=true} // 大人になった日を記録
   savePet();checkLifeEvents();
   return n;
 }
@@ -2600,7 +2601,7 @@ function farewell(){
   renderPet();
 }
 function matchmakingEligible(){
-  if(pet.state!=="alive"||pet.child||healthLocked())return false;
+  if(pet.state!=="alive"||pet.child||pet.partner||healthLocked())return false;
   const lv=levelFromExp(pet.exp).level;
   if(lv<17||lv>=40)return false; // 大人（Lv.17〜39）
   if(!pet.adultSince){pet.adultSince=addDaysStr(todayStr(),-1);pet.adultSinceFixed=true;savePet();return true}
@@ -4498,6 +4499,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-28-matchmaking-check",date:"2026-12-28",title:"👵 お見合い案内の判定を直しました",
+   body:"大人になった日を記録するようになり、お見合い案内（11時・19時）の判定が安定しました。結婚している間は案内が来ません。"},
   {id:"2026-12-28-petting-mood-hourly",date:"2026-12-28",title:"💗 撫での機嫌アップは1時間に1回になりました",
    body:"撫でて機嫌が上がるのは、コインと同じく1時間に1回になりました。"},
   {id:"2026-12-28-petting-mood",date:"2026-12-28",title:"💗 撫でると機嫌が上がるようになりました",
