@@ -3116,7 +3116,6 @@ function renderPet(){
       ${Object.entries(PET_ACTIONS).map(([k,a])=>`<button data-action="${k}" ${locked||pet.sleeping||points[pet.payWith]<a.cost||(a.energyCost&&pet.energy<a.energyCost)?"disabled":""}>${a.label}<small>${a.cost}pt ／ ${a.desc}${a.energyCost&&pet.energy<a.energyCost?"（元気度不足）":""}</small></button>`).join("")}
     </div>
     <div class="small" style="text-align:center;margin-top:10px">${sleepStartHour()==null?"🥚 たまごは寝ません":pet.sleeping?`💤 寝ています（${sleepStartHour()}時〜9時・元気度が回復中）`:`🌙 睡眠時間は${sleepStartHour()}時〜9時です`}</div>
-    ${matchmakingStatus()?`<div class="small" style="text-align:center;margin-top:6px">${matchmakingStatus()}</div>`:""}
   </div>
   ${belongingsCard()}
   ${tasteMemoCard()}
