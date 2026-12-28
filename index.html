@@ -3219,8 +3219,15 @@ function renderPet(){
     playNotes([659.25,880,1046.5],0.15,0.24);
   };
 }
-setInterval(()=>{tickPet();claimDailyBonus(true);checkEventBonus();checkLifeEvents();
-  if($("#view-pet").classList.contains("active")&&document.activeElement?.id!=="petname")renderPet()},15000);
+function refreshTimedEvents(){
+  tickPet();claimDailyBonus(true);checkEventBonus();checkLifeEvents();
+  const nameEl=document.activeElement?.id==="petname"?document.activeElement:null;
+  if($("#view-pet").classList.contains("active")&&!(nameEl&&nameEl.value))renderPet();
+}
+setInterval(refreshTimedEvents,5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshTimedEvents()});
+window.addEventListener("focus",refreshTimedEvents);
+window.addEventListener("pageshow",refreshTimedEvents);
 // ---------- えきたまマーケット ----------
 // お金（コイン🪙）はミニゲームで貯まる。食べ物は使うと消費、おもちゃは買ったら消えない。
 // 好きな族（fav）がいるものは、その族のキャラが大喜びして特別な反応をする。
@@ -4512,6 +4519,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-28-timed-event-robust",date:"2026-12-28",title:"👵 お見合い・移動販売の表示を安定させました",
+   body:"時間帯イベントの確認を5秒ごとに行い、アプリに戻った時にもすぐ確認するようになりました。"},
   {id:"2026-12-28-matchmaking-decline",date:"2026-12-28",title:"👵 お見合いを断っても次にまた来ます",
    body:"お見合い案内を断っても、その回だけ見送りになり、次の時間（11時・19時）にまた案内が来ます。"},
   {id:"2026-12-28-matchmaking-status",date:"2026-12-28",title:"👵 次のお見合い案内が分かるようになりました",
