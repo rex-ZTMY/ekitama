@@ -3152,7 +3152,10 @@ function renderPet(){
       heart.style.left=(30+Math.random()*40)+"%";heart.style.top="26%";
       stageEl.appendChild(heart);setTimeout(()=>heart.remove(),1300);
       if(!pet.sleeping)petReaction={emoji,text,at:Date.now()};
-      if(cls==="pet-happy")pet.mood=Math.min(100,pet.mood+5);else if(cls==="pet-angry"&&pet.sickStage<2)pet.mood=Math.min(100,pet.mood+2);
+      if(Date.now()-(pet.lastPetMoodAt||0)>=3600000&&(cls==="pet-happy"||(cls==="pet-angry"&&pet.sickStage<2))){
+        pet.lastPetMoodAt=Date.now();
+        pet.mood=Math.min(100,pet.mood+(cls==="pet-happy"?5:2));
+      }
       // 撫でると1時間に1回コインがもらえる（寝ているときはもらえない）
       if(!pet.sleeping&&Date.now()-(pet.lastPetCoinAt||0)>=3600000){
         pet.lastPetCoinAt=Date.now();
@@ -4495,6 +4498,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-28-petting-mood-hourly",date:"2026-12-28",title:"💗 撫での機嫌アップは1時間に1回になりました",
+   body:"撫でて機嫌が上がるのは、コインと同じく1時間に1回になりました。"},
   {id:"2026-12-28-petting-mood",date:"2026-12-28",title:"💗 撫でると機嫌が上がるようになりました",
    body:"キャラを撫でて喜んだ時は機嫌が+5、機嫌が悪くて怒った時も少しだけ+2上がるようになりました。"},
   {id:"2026-12-28-sleep-health",date:"2026-12-28",title:"💤 寝ている間は病気のカウントが止まります",
