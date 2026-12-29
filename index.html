@@ -3206,10 +3206,19 @@ function renderPet(){
     playNotes([659.25,880,1046.5],0.15,0.24);
   };
 }
+let lastTimedKey="";
 function refreshTimedEvents(){
   tickPet();claimDailyBonus(true);checkEventBonus();checkLifeEvents();
   const nameEl=document.activeElement?.id==="petname"?document.activeElement:null;
-  if($("#view-pet").classList.contains("active")&&!(nameEl&&nameEl.value))renderPet();
+  if(!$("#view-pet").classList.contains("active")||(nameEl&&nameEl.value))return;
+  const key=[timedEventKey(),pet.sleeping,pet.sickStage,pet.state,pet.crying,pet.desire?.at||"",pet.partner?1:0,pet.child?1:0].join("|");
+  if(key===lastTimedKey)return;
+  lastTimedKey=key;
+  const openStates=[...document.querySelectorAll("#view-pet details")].map(d=>d.open);
+  const scrollY=window.scrollY;
+  renderPet();
+  document.querySelectorAll("#view-pet details").forEach((d,i)=>{if(openStates[i])d.open=true});
+  window.scrollTo(0,scrollY);
 }
 setInterval(refreshTimedEvents,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshTimedEvents()});
@@ -4506,6 +4515,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-29-album-close-fix",date:"2026-12-29",title:"🛠 アルバムが勝手に閉じる不具合を直しました",
+   body:"好みメモなど開いた項目が、数秒で勝手に閉じてしまう不具合を直しました。"},
   {id:"2026-12-29-yearend-mission",date:"2026-12-29",title:"🎉 年末ミッションが始まりました",
    body:"12/26〜12/31の期間限定ミッションです。駅でスタンプを3回押すとコイン🪙500がもらえます。12/26以降に押した分も数に入ります。"},
   {id:"2026-12-28-timed-event-robust",date:"2026-12-28",title:"👵 お見合い・移動販売の表示を安定させました",
