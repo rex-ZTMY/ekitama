@@ -3211,7 +3211,8 @@ function refreshTimedEvents(){
   tickPet();claimDailyBonus(true);checkEventBonus();checkLifeEvents();
   const nameEl=document.activeElement?.id==="petname"?document.activeElement:null;
   if(!$("#view-pet").classList.contains("active")||(nameEl&&nameEl.value))return;
-  const key=[timedEventKey(),pet.sleeping,pet.sickStage,pet.state,pet.crying,pet.desire?.at||"",pet.partner?1:0,pet.child?1:0].join("|");
+  const te=activeTimedEvent();
+  const key=[te?te.type+te.key:"",pet.sleeping,pet.sickStage,pet.state,pet.crying,pet.desire?.at||"",pet.partner?1:0,pet.child?1:0].join("|");
   if(key===lastTimedKey)return;
   lastTimedKey=key;
   const openStates=[...document.querySelectorAll("#view-pet details")].map(d=>d.open);
