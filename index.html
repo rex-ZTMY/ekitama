@@ -2600,19 +2600,6 @@ function farewell(){
   toast(`👋 ${pet.name}は旅立ちました。部屋が空っぽになりました`,null,null,8000,"pet:farewell:"+Date.now());
   renderPet();
 }
-function matchmakingStatus(){
-  const lv=levelFromExp(pet.exp).level;
-  if(lv<17)return "";
-  if(lv>=40)return "👵 お見合い案内：老体のため来ません";
-  if(pet.child||pet.partner)return "👵 お見合い案内：結婚・子供がいるため来ません";
-  if(healthLocked())return "👵 お見合い案内：病気のため来ません";
-  if(!matchmakingEligible())return "👵 お見合い案内：大人になった次の日から来ます";
-  const h=new Date().getHours();
-  if((h===11||h===19)&&pet.matchDeclinedKey!==eventWindowKey(h))return "👵 お見合い案内が来ています";
-  if(h===11)return "👵 今回は見送り済みです。次のお見合い案内：今日19時";
-  if(h===19)return "👵 今回は見送り済みです。次のお見合い案内：明日11時";
-  return "👵 次のお見合い案内："+(h<11?"今日11時":h<19?"今日19時":"明日11時");
-}
 function matchmakingEligible(){
   if(pet.state!=="alive"||pet.child||pet.partner||healthLocked())return false;
   const lv=levelFromExp(pet.exp).level;
@@ -4519,12 +4506,12 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-29-yearend-mission",date:"2026-12-29",title:"🎉 年末ミッションが始まりました",
+   body:"12/26〜12/31の期間限定ミッションです。駅でスタンプを3回押すとコイン🪙500がもらえます。12/26以降に押した分も数に入ります。"},
   {id:"2026-12-28-timed-event-robust",date:"2026-12-28",title:"👵 お見合い・移動販売の表示を安定させました",
    body:"時間帯イベントの確認を5秒ごとに行い、アプリに戻った時にもすぐ確認するようになりました。"},
   {id:"2026-12-28-matchmaking-decline",date:"2026-12-28",title:"👵 お見合いを断っても次にまた来ます",
    body:"お見合い案内を断っても、その回だけ見送りになり、次の時間（11時・19時）にまた案内が来ます。"},
-  {id:"2026-12-28-matchmaking-status",date:"2026-12-28",title:"👵 次のお見合い案内が分かるようになりました",
-   body:"育成画面に、次のお見合い案内の時間や、案内が来ない理由が表示されるようになりました。"},
   {id:"2026-12-28-matchmaking-check",date:"2026-12-28",title:"👵 お見合い案内の判定を直しました",
    body:"大人になった日を記録するようになり、お見合い案内（11時・19時）の判定が安定しました。結婚している間は案内が来ません。"},
   {id:"2026-12-28-petting-mood-hourly",date:"2026-12-28",title:"💗 撫での機嫌アップは1時間に1回になりました",
@@ -4804,6 +4791,7 @@ const MISSIONS=[
  {id:"w-stamp",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"stamp",goal:5,title:"今週、駅でスタンプを5回押す",reward:{coins:300}},
  {id:"w-game",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"game",goal:10,title:"今週、ミニゲームを10回遊ぶ",reward:{coins:200}},
  {id:"w-care",type:"ウィークリー",period:()=>"week:"+weekKey(),kind:"care",goal:10,title:"今週、キャラを10回お世話する",reward:{coins:200}},
+ {id:"event-yearend-2026",type:"期間限定",period:()=>"2026-yearend",kind:"stamp",goal:3,title:"【12/26〜12/31】年末ミッション：駅でスタンプを3回押す",reward:{coins:500},from:"2026-12-26",to:"2026-12-31"},
  {id:"event-newyear",type:"期間限定",period:()=>"2027-newyear",kind:"stamp",goal:3,title:"【1/1〜1/31】お正月ミッション：駅でスタンプを3回押す",reward:{coins:1000},from:"2027-01-01",to:"2027-01-31"},
  {id:"event-setsubun",type:"期間限定",period:()=>"2027-setsubun",kind:"game",goal:5,title:"【2/1〜2/7】節分ミッション：ミニゲームを5回遊ぶ",reward:{coins:500},from:"2027-02-01",to:"2027-02-07"},
  {id:"event-valentine",type:"期間限定",period:()=>"2027-valentine",kind:"care",goal:5,title:"【2/10〜2/14】バレンタインミッション：キャラを5回お世話する",reward:{coins:500},from:"2027-02-10",to:"2027-02-14"},
@@ -4816,7 +4804,14 @@ const MISSIONS=[
  {id:"event-christmas",type:"期間限定",period:()=>"2027-christmas",kind:"care",goal:10,title:"【12/20〜12/25】クリスマスミッション：キャラを10回お世話する",reward:{coins:1000},from:"2027-12-20",to:"2027-12-25"},
  {id:"event-yearend",type:"期間限定",period:()=>"2027-yearend",kind:"stamp",goal:5,title:"【12/26〜12/31】年末ミッション：駅でスタンプを5回押す",reward:{coins:1000},from:"2027-12-26",to:"2027-12-31"}
 ];
-function missionProgress(m){return missionState.counters[m.kind+":"+m.period()]||0}
+function missionProgress(m){
+  if(m.id==="event-yearend-2026"){
+    let n=0;
+    for(let d=26;d<=31;d++)n+=missionState.counters["stamp:2026-12-"+d]||0;
+    return n;
+  }
+  return missionState.counters[m.kind+":"+m.period()]||0;
+}
 function claimMission(id){
   const m=MISSIONS.find(x=>x.id===id);if(!m)return;
   const key=m.id+":"+m.period();
