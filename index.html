@@ -66,6 +66,7 @@ main{flex:1;position:relative;overflow:hidden}
 .routesteps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.7;color:#444}
 #checkbtn{position:absolute;left:12px;right:72px;bottom:72px;padding:14px;border:none;border-radius:999px;background:#1a73e8;color:#fff;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 #checkbtn.disabled{background:#9e9e9e;font-size:13px}
+#photobtn{position:absolute;left:12px;bottom:132px;padding:11px 16px;border:none;border-radius:999px;background:#fff;color:#263238;font-size:15px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:4;display:none}
 #checkbtn.ready{background:#e53935;animation:stampPulse 1.2s ease-in-out infinite}
 @keyframes stampPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 #statuschip{position:absolute;left:12px;top:52px;background:rgba(255,255,255,.95);border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:4;cursor:pointer;max-width:80%}
@@ -268,6 +269,7 @@ nav button{font-size:12px}
     </div>
     <div id="statuschip">現在地を取得中…</div>
     <button id="checkbtn" class="disabled">スタンプを押す</button>
+    <button id="photobtn">📸 記念写真</button>
     <button id="compassbtn" title="地図の向き：ノースアップ（上が北）。タップでヘディングアップに切り替え"><span class="arrow" id="compassarrow">↑</span>N</button>
     <button id="locbtn" title="現在地を追跡する">◎</button>
     <div id="routeinfo"></div>
@@ -359,7 +361,12 @@ const MANUAL={
 【経路案内】
 ・駅詳細から車・歩行の経路を見られます。車は有料・高速の使用／不使用を選べます。
 ・代替ルートを比較して回り道の少ない経路を選びます。渋滞情報はありません。
-・車・歩行はアプリ内ナビ（音声案内・自動リルート・画面消灯防止）も使えます。`},
+・車・歩行はアプリ内ナビ（音声案内・自動リルート・画面消灯防止）も使えます。
+
+【記念写真】
+・駅の登録範囲内（200m以内）にいる間、地図画面に「📸 記念写真」ボタンが出ます。範囲外では出ません。
+・カメラで撮るか、スマホの写真を選ぶと、ロゴとキャラ（子供がいる時は子供も）と駅名・日付を付けた記念写真を作ってシェアできます。イラスト版も選べます。
+・写真に現在地の座標や地図は入りません。`},
   pet:{label:"🥚 育成",body:`【背景】
 ・道の駅や鉄道駅の登録範囲内にいる間、育成画面のキャラの背景がその駅の特色に合わせた背景イラストになります。駅名・路線名の言葉（温泉・海・山・森・水辺・空港・歴史・花・雪・星空）で決め、当てはまらない場合は都道府県や道の駅／鉄道駅の基本背景になります。
 
@@ -496,6 +503,7 @@ const MANUAL={
 ・ミッションはデイリー（黄色）・ウィークリー（青）・期間限定（ピンク）に分かれていて、クリア後はミッション画面でコインやアイテムの報酬を受け取れます。
 ・その日のデイリーを全クリアするとノーマルガチャ券、その週のウィークリーを全クリアするとレアガチャ券がもらえます。
 ・期間限定には季節イベントのミッションもあり、開催期間になると自動で表示されます。
+・クリアしたのに受け取り忘れた報酬は、ミッション画面の「受け取り忘れ」から受け取れます（デイリーは翌日まで、ウィークリーは翌週まで、期間限定は終了後7日まで）。
 
 【お知らせ】
 ・ヘッダーの📬から更新内容を見られます。未読があるとバッジが付きます。
@@ -771,6 +779,118 @@ async function shareMemorial(title,text){
     };
   }catch(e){toast("記念画像を作れませんでした",null,null,6000,"share:error")}
 }
+
+// ---------- 記念写真（カメラ／写真選択＋合成＋共有） ----------
+const EKITAMA_LOGO_DATA="data:image/webp;base64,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";
+function photoTargetStation(){
+  if(!pos||(accuracy&&accuracy>100))return null;
+  let best=null;
+  for(const m of displayModes()){
+    for(const st of stations[m]){
+      const d=haversine(pos.lat,pos.lng,st.latitude,st.longitude);
+      if(d<=effectiveRadius(m)&&(!best||d<best.dist))best={m,station:st,dist:d};
+    }
+  }
+  return best;
+}
+function updatePhotoButton(){
+  const b=$("#photobtn");if(!b)return;
+  b.style.display=photoTargetStation()?"block":"none";
+}
+function photoOverlay(){
+  let ov=document.querySelector("#photo-overlay");
+  if(!ov){ov=document.createElement("div");ov.id="photo-overlay";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px";document.body.appendChild(ov)}
+  ov.style.display="flex";return ov;
+}
+function openPhotoShare(title,text,fallback){
+  const ov=photoOverlay();
+  ov.innerHTML=`<div style="color:#fff;font-weight:700;font-size:17px">📸 記念写真</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn blue" id="photo-camera">📷 カメラで撮る</button>
+      <button class="btn orange" id="photo-pick">🖼 写真を選ぶ</button>
+      ${fallback?'<button class="btn gray" id="photo-illust">🎨 イラスト版</button>':""}
+      <button class="btn gray" id="photo-cancel">×</button>
+    </div>
+    <input type="file" id="photo-input-camera" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="photo-input-pick" accept="image/*" style="display:none">`;
+  ov.querySelector("#photo-cancel").onclick=()=>{ov.style.display="none"};
+  if(fallback)ov.querySelector("#photo-illust").onclick=()=>{ov.style.display="none";fallback()};
+  const cam=ov.querySelector("#photo-input-camera"),pick=ov.querySelector("#photo-input-pick");
+  ov.querySelector("#photo-camera").onclick=()=>cam.click();
+  ov.querySelector("#photo-pick").onclick=()=>pick.click();
+  const onFile=async e=>{
+    const f=e.target.files&&e.target.files[0];e.target.value="";
+    if(!f)return;
+    try{await composePhotoShare(f,title,text)}catch(err){toast("記念写真を作れませんでした",null,null,6000,"photo:error")}
+  };
+  cam.onchange=onFile;pick.onchange=onFile;
+}
+async function composePhotoShare(file,title,text){
+  const bmp=await createImageBitmap(file).catch(()=>null);
+  let img=bmp;
+  if(!img){
+    img=new Image();
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=URL.createObjectURL(file)});
+  }
+  const iw=img.width,ih=img.height;
+  const scale=Math.min(1,1600/Math.max(iw,ih));
+  const W=Math.round(iw*scale),H=Math.round(ih*scale);
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");
+  x.drawImage(img,0,0,W,H);
+  const drawImg=async(src,dx,dy,w,h)=>{
+    const im=new Image();
+    await new Promise(r=>{im.onload=r;im.onerror=r;im.src=src});
+    if(im.width)x.drawImage(im,dx,dy,w,h||w*im.height/im.width);
+  };
+  const drawSVG=async(svg,dx,dy,w)=>{
+    let sv=svg;
+    if(!/xmlns=/.test(sv))sv=sv.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360"');
+    await drawImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(sv),dx,dy,w,w);
+  };
+  // ロゴ（左上）
+  const logoW=Math.round(W*0.34);
+  await drawImg(EKITAMA_LOGO_DATA,Math.round(W*0.02),Math.round(H*0.02),logoW,Math.round(logoW*112/340));
+  // キャラ（右下、邪魔にならない小さめ）
+  if(pet){
+    const pw=Math.round(Math.min(W,H)*0.30);
+    if(pet.child){
+      await drawSVG(petSVG(),W-pw-Math.round(pw*0.55),H-pw-Math.round(H*0.10),pw);
+      await drawSVG(petSVGFor({tribe:pet.child.tribe,sex:pet.child.sex,stage:1,form:3,mood:pet.sleeping?"sleepy":"happy"}),W-Math.round(pw*0.62),H-Math.round(pw*0.62)-Math.round(H*0.10),Math.round(pw*0.62));
+    }else{
+      await drawSVG(petSVG(),W-pw-Math.round(W*0.02),H-pw-Math.round(H*0.10),pw);
+    }
+  }
+  // 駅名・日付（左下）
+  const dateStr=new Date().toLocaleDateString("ja-JP");
+  const fs=Math.max(22,Math.round(W*0.038));
+  x.font=`bold ${fs}px sans-serif`;
+  const tw=Math.max(x.measureText(title).width,x.measureText(dateStr).width);
+  const bh=fs*2.6;
+  x.fillStyle="rgba(255,255,255,.85)";
+  x.fillRect(0,H-bh,tw+fs*1.2,bh);
+  x.fillStyle="#263238";x.textAlign="left";
+  x.fillText(title,fs*0.6,H-bh+fs*1.15);
+  x.font=`${Math.round(fs*0.8)}px sans-serif`;
+  x.fillText(dateStr,fs*0.6,H-fs*0.45);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));
+  const url="https://rex-ztmy.github.io/ekitama/";
+  const imgUrl=URL.createObjectURL(blob);
+  const ov=photoOverlay();
+  ov.innerHTML=`<img src="${imgUrl}" style="max-width:100%;max-height:65vh;border-radius:12px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn blue" id="photo-share">シェア</button>
+      <button class="btn gray" id="photo-close">×</button>
+    </div>`;
+  ov.querySelector("#photo-close").onclick=()=>{ov.style.display="none"};
+  ov.querySelector("#photo-share").onclick=async()=>{
+    const f=new File([blob],"ekitama-photo.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],text:text+" "+url});return}catch(e){if(e&&e.name==="AbortError")return}
+    }
+    try{await navigator.share({text:text+" "+url})}catch(e){}
+  };
+}
 function awardPoints(m,s,first){
   // 各駅1日1回まで。翌日になれば再び獲得できる。
   const today=todayStr();
@@ -826,7 +946,7 @@ function register(m,s,auto){
   const pt=awardPoints(m,s,true);
   refreshPins();if(bookMode===m)renderBook();
   removeToast(activeToasts.get(`approach:${m}:${s.id}`));
-  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,"📸 記念画像を共有",()=>shareMemorial(stationLabel(m,s),`${stationLabel(m,s)}でスタンプを押しました🥚 #えきたま ${m==="michi"?"#道の駅":"#駅巡り"}`),12000,`stamp:${m}:${s.id}:${date}`);
+  toast(`🎉 ${MODES[m].label}${stationLabel(m,s)}をスタンプ登録しました${pt?`（+${pt}pt${m==="michi"?`・🪙+${MICHI_COINS.first}`:""}・経験値+${VISIT_EXP[m].first}）`:""}`,"📸 記念写真",()=>openPhotoShare(stationLabel(m,s),`${stationLabel(m,s)}でスタンプを押しました🥚 #えきたま ${m==="michi"?"#道の駅":"#駅巡り"}`,()=>shareMemorial(stationLabel(m,s),`${stationLabel(m,s)}でスタンプを押しました🥚 #えきたま ${m==="michi"?"#道の駅":"#駅巡り"}`)),12000,`stamp:${m}:${s.id}:${date}`);
   if(market.foods&&market.foods.stampbook>0){
     const total=Object.keys(visits.michi).length+Object.keys(visits.eki).length;
     if(total%10===0){market.coins+=100;market.earned+=100;saveMarket();updateProgress();
@@ -914,6 +1034,7 @@ function stampTargetAny(){
   return best;
 }
 function updateStampButton(){
+  updatePhotoButton();
   const btn=$("#checkbtn");if(!btn)return;
   const t=stampTargetAny();
   if(t){
@@ -4516,6 +4637,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-30-photo-memorial",date:"2026-12-30",title:"📸 記念写真が撮れるようになりました",
+   body:"駅の登録範囲内にいる間、地図画面に「📸 記念写真」ボタンが出ます。カメラで撮るか写真を選ぶと、ロゴとキャラを付けた記念写真をシェアできます。あわせて、ミッション報酬の受け取り忘れをミッション画面の「受け取り忘れ」から受け取れるようになりました。"},
   {id:"2026-12-29-album-close-fix",date:"2026-12-29",title:"🛠 アルバムが勝手に閉じる不具合を直しました",
    body:"好みメモなど開いた項目が、数秒で勝手に閉じてしまう不具合を直しました。"},
   {id:"2026-12-29-yearend-mission",date:"2026-12-29",title:"🎉 年末ミッションが始まりました",
@@ -4786,6 +4909,7 @@ let newsTab="mission";
 let missionState=loadJSON("stampquest.missions.v1",{counters:{},claimed:{}});
 const saveMissions=()=>localStorage.setItem("stampquest.missions.v1",JSON.stringify(missionState));
 function weekKey(){const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10)}
+function prevWeekPeriod(){const d=new Date();d.setDate(d.getDate()-7);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return "week:"+d.toISOString().slice(0,10)}
 function bumpMission(kind){
   const dk=kind+":"+todayStr(),wk=kind+":week:"+weekKey();
   missionState.counters[dk]=(missionState.counters[dk]||0)+1;
@@ -4816,18 +4940,18 @@ const MISSIONS=[
  {id:"event-christmas",type:"期間限定",period:()=>"2027-christmas",kind:"care",goal:10,title:"【12/20〜12/25】クリスマスミッション：キャラを10回お世話する",reward:{coins:1000},from:"2027-12-20",to:"2027-12-25"},
  {id:"event-yearend",type:"期間限定",period:()=>"2027-yearend",kind:"stamp",goal:5,title:"【12/26〜12/31】年末ミッション：駅でスタンプを5回押す",reward:{coins:1000},from:"2027-12-26",to:"2027-12-31"}
 ];
-function missionProgress(m){
+function missionProgress(m,period){
   if(m.id==="event-yearend-2026"){
     let n=0;
     for(let d=26;d<=31;d++)n+=missionState.counters["stamp:2026-12-"+d]||0;
     return n;
   }
-  return missionState.counters[m.kind+":"+m.period()]||0;
+  return missionState.counters[m.kind+":"+(period||m.period())]||0;
 }
-function claimMission(id){
+function claimMission(id,period){
   const m=MISSIONS.find(x=>x.id===id);if(!m)return;
-  const key=m.id+":"+m.period();
-  if(missionState.claimed[key]||missionProgress(m)<m.goal)return;
+  const key=m.id+":"+(period||m.period());
+  if(missionState.claimed[key]||missionProgress(m,period)<m.goal)return;
   missionState.claimed[key]=true;saveMissions();
   if(m.reward.coins){market.coins+=m.reward.coins;market.earned+=m.reward.coins;saveMarket();updateProgress()}
   if(m.reward.item){market.foods[m.reward.item]=(market.foods[m.reward.item]||0)+1;saveMarket()}
@@ -4899,10 +5023,10 @@ function gachaHTML(){
     ${showGachaRates?`<div style="margin-top:8px"><b>ノーマルガチャ</b>${rates(false)}<b>レアガチャ</b>${rates(true)}<div class="small">ラインナップは毎月変わります。</div></div>`:""}
   </div>`;
 }
-function claimAllClear(type){
+function claimAllClear(type,periodArg){
   const list=MISSIONS.filter(m=>m.type===type);
-  if(!list.every(m=>missionProgress(m)>=m.goal))return;
-  const period=list[0].period(),key="allclear:"+type+":"+period;
+  if(!list.every(m=>missionProgress(m,periodArg)>=m.goal))return;
+  const period=periodArg||list[0].period(),key="allclear:"+type+":"+period;
   if(missionState.claimed[key])return;
   missionState.claimed[key]=true;
   missionState.tickets=missionState.tickets||{normal:0,rare:0};
@@ -4911,10 +5035,32 @@ function claimAllClear(type){
   toast(type==="デイリー"?"🎫 ノーマルガチャ券をゲットしました":"🎫 レアガチャ券をゲットしました",null,null,8000,"allclear:"+key);
   renderNews();
 }
+function unclaimedHTML(){
+  const today=todayStr(),cards=[];
+  const rewardText=m=>m.reward.coins?`🪙${m.reward.coins}`:"アイテム1個";
+  const addMission=(m,period,label)=>{
+    if(missionProgress(m,period)>=m.goal&&!missionState.claimed[m.id+":"+period])
+      cards.push(`<div class="card" style="background:#fff3e0;border-left:8px solid #f97316"><b>${label}：${esc(m.title)}</b><div class="small">クリア済み ／ 報酬 ${rewardText(m)}</div><button class="btn orange" data-claim-mission="${m.id}" data-claim-period="${period}" style="margin-top:8px">報酬を受け取る</button></div>`);
+  };
+  const addAllClear=(type,period,label,ticket)=>{
+    const list=MISSIONS.filter(m=>m.type===type);
+    if(list.every(m=>missionProgress(m,period)>=m.goal)&&!missionState.claimed["allclear:"+type+":"+period])
+      cards.push(`<div class="card" style="background:#fff3e0;border-left:8px solid #f97316"><b>${label}：全クリア報酬</b><div class="small">クリア済み ／ 報酬 ${ticket}1枚</div><button class="btn orange" data-allclear="${type}" data-allclear-period="${period}" style="margin-top:8px">ガチャ券を受け取る</button></div>`);
+  };
+  const yesterday=addDaysStr(today,-1);
+  MISSIONS.filter(m=>m.type==="デイリー").forEach(m=>addMission(m,yesterday,"昨日のデイリー"));
+  addAllClear("デイリー",yesterday,"昨日のデイリー","ノーマルガチャ券");
+  const prevWeek=prevWeekPeriod();
+  MISSIONS.filter(m=>m.type==="ウィークリー").forEach(m=>addMission(m,prevWeek,"先週のウィークリー"));
+  addAllClear("ウィークリー",prevWeek,"先週のウィークリー","レアガチャ券");
+  MISSIONS.filter(m=>m.to&&today>m.to&&today<=addDaysStr(m.to,7)).forEach(m=>addMission(m,m.period(),"終了した期間限定"));
+  if(!cards.length)return "";
+  return `<div class="card" style="background:#fff3e0;border-left:8px solid #f97316"><b style="font-size:17px">🎁 受け取り忘れ</b><div class="small">クリアしたのに受け取っていない報酬です。</div></div>`+cards.join("");
+}
 function missionsHTML(){
   const today=todayStr();
   const groups=[["デイリー","☀️ デイリー（毎日）","#fff7e0","#f2b705"],["ウィークリー","📅 ウィークリー（毎週）","#e8f3ff","#3b82f6"],["期間限定","🎉 期間限定（イベント）","#ffeef6","#ec4899"]];
-  return groups.map(([type,label,bg,accent])=>{
+  return unclaimedHTML()+groups.map(([type,label,bg,accent])=>{
     const list=MISSIONS.filter(m=>m.type===type&&(!m.from||today>=m.from)&&(!m.to||today<=m.to));
     const allDone=list.length&&list.every(m=>missionProgress(m)>=m.goal);
     const allClaimed=list.length&&missionState.claimed["allclear:"+type+":"+list[0].period()];
@@ -4952,8 +5098,8 @@ function renderNews(){
   }).join("")}`}`;
   const tm=$("#tab-mission");if(tm)tm.onclick=()=>{newsTab="mission";renderNews()};
   const ts=$("#tab-system");if(ts)ts.onclick=()=>{newsTab="system";renderNews()};
-  document.querySelectorAll("[data-claim-mission]").forEach(b=>b.onclick=()=>claimMission(b.dataset.claimMission));
-  document.querySelectorAll("[data-allclear]").forEach(b=>b.onclick=()=>claimAllClear(b.dataset.allclear));
+  document.querySelectorAll("[data-claim-mission]").forEach(b=>b.onclick=()=>claimMission(b.dataset.claimMission,b.dataset.claimPeriod));
+  document.querySelectorAll("[data-allclear]").forEach(b=>b.onclick=()=>claimAllClear(b.dataset.allclear,b.dataset.allclearPeriod));
   const dn=$("#draw-normal");if(dn)dn.onclick=()=>drawGacha(false);
   const dr=$("#draw-rare");if(dr)dr.onclick=()=>drawGacha(true);
   const gr=$("#gacha-rates");if(gr)gr.onclick=()=>{showGachaRates=!showGachaRates;renderNews()};
@@ -5178,6 +5324,7 @@ function renderSettings(){
   };
 }
 $("#checkbtn").onclick=()=>pressStamp();
+$("#photobtn").onclick=()=>{const t=photoTargetStation();if(!t)return;const label=stationLabel(t.m,t.station);openPhotoShare(label,`${label}で記念写真🥚 #えきたま ${t.m==="michi"?"#道の駅":"#駅巡り"}`,()=>shareMemorial(label,`${label}で記念写真🥚 #えきたま ${t.m==="michi"?"#道の駅":"#駅巡り"}`))};
 $("#locbtn").onclick=()=>{
   tracking=true;userMoved=false;updateLocButton();
   if(pos&&map)map.flyTo({center:[pos.lng,pos.lat],zoom:14,bearing:(settings.headingUp&&lastHeading!=null)?lastHeading:0}); // 尺度はデフォルト（14）に戻す
