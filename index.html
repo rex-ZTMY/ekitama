@@ -345,6 +345,7 @@ const MANUAL={
 ・GPS精度が±100mより粗いときは判定を保留します。
 ・登録の取り消しはできません。
 ・道の駅は範囲内の最寄り未訪問駅、なければ再訪ポイントがもらえる最寄り登録済み駅が対象です。鉄道駅は最寄り1駅だけが対象です。
+・駅詳細を開くと、訪問済みの駅にはえきたまロゴと訪問日が表示され、未訪問の駅ではロゴがグレーで「未訪問」と表示されます。
 ・地図左上で道の駅だけ／鉄道駅だけ／両方の表示を選べます。両方表示では近い方の駅でスタンプを押せます。
 
 【ポイント・コイン・経験値】
@@ -1994,6 +1995,12 @@ function loadStationInfo(m,s){
   const title=m==="michi"?("道の駅"+s.name):(s.name+"駅");
   el.innerHTML=`<a target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(title)}" style="font-size:12px">Wikipedia</a>`;
 }
+function visitedStampHTML(v){
+  const date=v?new Date(v.date).toLocaleDateString("ja-JP"):"";
+  return `<div style="display:flex;align-items:center;gap:12px;margin:8px 0 4px">
+    <img src="${EKITAMA_LOGO_DATA}" alt="えきたま" style="width:128px;max-width:45%;transform:rotate(-4deg);${v?"":"filter:grayscale(1);opacity:.45"}">
+    <span style="font-weight:700;font-size:16px;color:${v?"#e65100":"#80868b"}">${v?`訪問済み<br><span style="font-size:13px">${date}</span>`:"未訪問"}</span></div>`;
+}
 function showDetail(m,s){
   const v=visits[m][s.id];
   const dist=pos?fmtDist(haversine(pos.lat,pos.lng,s.latitude,s.longitude)):"—";
@@ -2003,6 +2010,7 @@ function showDetail(m,s){
   sheet.innerHTML=`
     <button class="close" onclick="document.querySelector('#sheet').style.display='none'">×</button>
     <h2>${v?MODES[m].emoji:"⚪"} ${m==="michi"?"道の駅 ":""}${esc(s.name)}${m==="eki"?"駅":""}</h2>
+    ${visitedStampHTML(v)}
     <div class="small">${esc(s.prefecture)} ／ 緯度 ${s.latitude.toFixed(5)} 経度 ${s.longitude.toFixed(5)}<br>
     ${m==="eki"?(s.lines||[]).map(l=>esc(l[0])+" "+esc(l[1])).join("<br>")+"<br>":""}
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
@@ -4810,6 +4818,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-30-visited-stamp-logo",date:"2026-12-30",title:"🥚 駅詳細で訪問済みが一目で分かるようになりました",
+   body:"駅の詳細を開くと、訪問済みの駅にはえきたまロゴと訪問日が表示されます。未訪問の駅ではロゴがグレーになります。"},
   {id:"2026-12-30-photo-album",date:"2026-12-30",title:"📸 記念写真を見返せるようになりました",
    body:"撮った記念写真が端末内に保存され、スタンプ帳のサムネイルや駅詳細から日付付きで見返せるようになりました。駅ごとに複数枚残せて、削除もできます。記念写真はバックアップファイルには含まれません。"},
   {id:"2026-12-30-photo-memorial",date:"2026-12-30",title:"📸 記念写真が撮れるようになりました",
