@@ -345,7 +345,7 @@ const MANUAL={
 ・GPS精度が±100mより粗いときは判定を保留します。
 ・登録の取り消しはできません。
 ・道の駅は範囲内の最寄り未訪問駅、なければ再訪ポイントがもらえる最寄り登録済み駅が対象です。鉄道駅は最寄り1駅だけが対象です。
-・駅詳細を開くと、訪問済みの駅にはえきたまロゴと訪問日が表示され、未訪問の駅ではロゴがグレーで「未訪問」と表示されます。
+・駅詳細を開くと、訪問済みの駅には赤いスタンプ（道の駅は山と建物、鉄道駅は電車）と訪問日が表示され、未訪問の駅ではスタンプがグレーで「未訪問」と表示されます。
 ・地図左上で道の駅だけ／鉄道駅だけ／両方の表示を選べます。両方表示では近い方の駅でスタンプを押せます。
 
 【ポイント・コイン・経験値】
@@ -1995,11 +1995,18 @@ function loadStationInfo(m,s){
   const title=m==="michi"?("道の駅"+s.name):(s.name+"駅");
   el.innerHTML=`<a target="_blank" rel="noopener" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(title)}" style="font-size:12px">Wikipedia</a>`;
 }
-function visitedStampHTML(v){
+const STAMP_LOGO_SVGS={
+  michi:`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#d32f2f" stroke-width="7"/><circle cx="100" cy="100" r="76" fill="none" stroke="#d32f2f" stroke-width="2.5"/><path d="M45 128 L82 78 L105 108 L122 88 L158 128 Z" fill="none" stroke="#d32f2f" stroke-width="5" stroke-linejoin="round"/><rect x="82" y="112" width="38" height="24" fill="none" stroke="#d32f2f" stroke-width="4"/><path d="M76 112 L101 96 L126 112" fill="none" stroke="#d32f2f" stroke-width="4"/><rect x="95" y="120" width="12" height="16" fill="#d32f2f"/><circle cx="138" cy="62" r="11" fill="none" stroke="#d32f2f" stroke-width="4"/><text x="100" y="160" text-anchor="middle" font-size="19" font-weight="bold" fill="#d32f2f" letter-spacing="3">道の駅</text><text x="100" y="48" text-anchor="middle" font-size="11" fill="#d32f2f" letter-spacing="2">MICHINOEKI</text></svg>`,
+  eki:`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#d32f2f" stroke-width="7"/><circle cx="100" cy="100" r="76" fill="none" stroke="#d32f2f" stroke-width="2.5"/><rect x="62" y="58" width="76" height="62" rx="14" fill="none" stroke="#d32f2f" stroke-width="5"/><rect x="72" y="68" width="56" height="24" rx="4" fill="none" stroke="#d32f2f" stroke-width="4"/><line x1="100" y1="68" x2="100" y2="92" stroke="#d32f2f" stroke-width="4"/><circle cx="80" cy="106" r="6" fill="#d32f2f"/><circle cx="120" cy="106" r="6" fill="#d32f2f"/><path d="M74 120 L58 142 M126 120 L142 142 M66 134 L134 134" stroke="#d32f2f" stroke-width="4" fill="none"/><text x="100" y="164" text-anchor="middle" font-size="19" font-weight="bold" fill="#d32f2f" letter-spacing="3">鉄道駅</text><text x="100" y="48" text-anchor="middle" font-size="11" fill="#d32f2f" letter-spacing="2">EKI STAMP</text></svg>`
+};
+function visitedStampHTML(v,m){
+  const base=STAMP_LOGO_SVGS[m]||STAMP_LOGO_SVGS.michi;
+  const svg=(v?base:base.split("#d32f2f").join("#9aa0a6"))
+    .replace('width="400" height="400"','width="92" height="92"');
   const date=v?new Date(v.date).toLocaleDateString("ja-JP"):"";
   return `<div style="display:flex;align-items:center;gap:12px;margin:8px 0 4px">
-    <img src="${EKITAMA_LOGO_DATA}" alt="えきたま" style="width:128px;max-width:45%;transform:rotate(-4deg);${v?"":"filter:grayscale(1);opacity:.45"}">
-    <span style="font-weight:700;font-size:16px;color:${v?"#e65100":"#80868b"}">${v?`訪問済み<br><span style="font-size:13px">${date}</span>`:"未訪問"}</span></div>`;
+    <span style="display:inline-block;${v?"":"opacity:.6"}">${svg}</span>
+    <span style="font-weight:700;font-size:16px;color:${v?"#c62828":"#80868b"}">${v?`訪問済み<br><span style="font-size:13px">${date}</span>`:"未訪問"}</span></div>`;
 }
 function showDetail(m,s){
   const v=visits[m][s.id];
@@ -2010,7 +2017,7 @@ function showDetail(m,s){
   sheet.innerHTML=`
     <button class="close" onclick="document.querySelector('#sheet').style.display='none'">×</button>
     <h2>${v?MODES[m].emoji:"⚪"} ${m==="michi"?"道の駅 ":""}${esc(s.name)}${m==="eki"?"駅":""}</h2>
-    ${visitedStampHTML(v)}
+    ${visitedStampHTML(v,m)}
     <div class="small">${esc(s.prefecture)} ／ 緯度 ${s.latitude.toFixed(5)} 経度 ${s.longitude.toFixed(5)}<br>
     ${m==="eki"?(s.lines||[]).map(l=>esc(l[0])+" "+esc(l[1])).join("<br>")+"<br>":""}
     現在地から ${dist} ／ ${v?`訪問済み（${new Date(v.date).toLocaleDateString("ja-JP")}・GPS登録）`:"未訪問"}<br>
@@ -4818,6 +4825,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-30-visited-stamp-logo-red",date:"2026-12-30",title:"🔴 駅詳細のスタンプ表示を変えました",
+   body:"駅の詳細を開くと、訪問済みの駅には赤いスタンプ（道の駅は山と建物、鉄道駅は電車）と訪問日が表示されます。未訪問の駅ではスタンプがグレーになります。"},
   {id:"2026-12-30-visited-stamp-logo",date:"2026-12-30",title:"🥚 駅詳細で訪問済みが一目で分かるようになりました",
    body:"駅の詳細を開くと、訪問済みの駅にはえきたまロゴと訪問日が表示されます。未訪問の駅ではロゴがグレーになります。"},
   {id:"2026-12-30-photo-album",date:"2026-12-30",title:"📸 記念写真を見返せるようになりました",
