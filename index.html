@@ -4825,6 +4825,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-31-sns-links",date:"2026-12-31",title:"📣 設定から公式SNSへ行けるようになりました",
+   body:"設定画面にXとTikTokへのリンクを追加しました。更新情報やイベントのお知らせを投稿しています。"},
   {id:"2026-12-31-weekly-fix",date:"2026-12-31",title:"🎯 ウィークリーミッションの進捗を直しました",
    body:"週は月曜始まりで、朝と昼で進捗が分かれることはなくなりました。すでに分かれていた進捗は合算されます。"},
   {id:"2026-12-30-visited-stamp-logo-red",date:"2026-12-30",title:"🔴 駅詳細のスタンプ表示を変えました",
@@ -5410,6 +5412,13 @@ function renderSettings(){
     <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
       <input id="s-serial" type="text" maxlength="16" placeholder="16字以内の英数字" style="font-size:16px;padding:8px;width:160px">
       <button class="btn orange" id="s-serial-redeem" style="margin:0">引き換える</button>
+    </div>
+  </div>
+  <div class="card"><b>📣 公式SNS</b>
+    <div class="small">更新情報やイベント、シリアルコードのお知らせを投稿しています。</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="https://x.com/_Ekitama_" target="_blank" rel="noopener" style="text-decoration:none">𝕏 X（@_Ekitama_）</a>
+      <a class="btn" href="https://www.tiktok.com/@ekitama_stamprally" target="_blank" rel="noopener" style="text-decoration:none">♪ TikTok（@ekitama_stamprally）</a>
     </div>
   </div>
   <div class="card"><b>💬 ご意見・ご要望</b>
