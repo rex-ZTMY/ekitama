@@ -4825,6 +4825,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2026-12-31-weekly-fix",date:"2026-12-31",title:"🎯 ウィークリーミッションの進捗を直しました",
+   body:"週は月曜始まりで、朝と昼で進捗が分かれることはなくなりました。すでに分かれていた進捗は合算されます。"},
   {id:"2026-12-30-visited-stamp-logo-red",date:"2026-12-30",title:"🔴 駅詳細のスタンプ表示を変えました",
    body:"駅の詳細を開くと、訪問済みの駅には赤いスタンプ（道の駅は山と建物、鉄道駅は電車）と訪問日が表示されます。未訪問の駅ではスタンプがグレーになります。"},
   {id:"2026-12-30-visited-stamp-logo",date:"2026-12-30",title:"🥚 駅詳細で訪問済みが一目で分かるようになりました",
@@ -5101,9 +5103,24 @@ function updateMailBadge(){
 
 let newsTab="mission";
 let missionState=loadJSON("stampquest.missions.v1",{counters:{},claimed:{}});
+(function(){let changed=false;
+  const merge=(obj,isCounter)=>{
+    Object.keys(obj).forEach(k=>{
+      const m=k.match(/^(.*week:)(\d{4}-\d{2}-\d{2})$/);if(!m)return;
+      const d=new Date(m[2]+"T12:00:00");if(d.getDay()!==0)return;
+      d.setDate(d.getDate()+1);
+      const nk=m[1]+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+      if(isCounter)obj[nk]=(obj[nk]||0)+obj[k];else obj[nk]=obj[nk]||obj[k];
+      delete obj[k];changed=true;
+    });
+  };
+  merge(missionState.counters||{},true);merge(missionState.claimed||{},false);
+  if(changed)localStorage.setItem("stampquest.missions.v1",JSON.stringify(missionState));
+})();
 const saveMissions=()=>localStorage.setItem("stampquest.missions.v1",JSON.stringify(missionState));
-function weekKey(){const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10)}
-function prevWeekPeriod(){const d=new Date();d.setDate(d.getDate()-7);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return "week:"+d.toISOString().slice(0,10)}
+function localDateStr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function weekKey(){const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return localDateStr(d)}
+function prevWeekPeriod(){const d=new Date();d.setDate(d.getDate()-7);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return "week:"+localDateStr(d)}
 function bumpMission(kind){
   const dk=kind+":"+todayStr(),wk=kind+":week:"+weekKey();
   missionState.counters[dk]=(missionState.counters[dk]||0)+1;
