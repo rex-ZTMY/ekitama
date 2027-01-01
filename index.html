@@ -3208,13 +3208,24 @@ function vendorStock(key){
   }
   return picked;
 }
+function timedMatchPartner(ev){
+  if(!pet.timedMatch||pet.timedMatch.key!==ev.key){
+    pet.timedMatch={key:ev.key,tribe:randomTribe(),sex:pet.sex==="male"?"female":"male"};
+    savePet();
+  }
+  return pet.timedMatch;
+}
 function eventCardHTML(ev){
   if(ev.type==="match"){
+    const partner=timedMatchPartner(ev);
+    const partnerSVG=petSVGFor({tribe:partner.tribe,sex:partner.sex,stage:4,form:3,old:false,mood:"happy"});
     return `<div class="card" style="border:2px solid #ec407a;text-align:center">
       <div style="font-size:56px">👵</div>
       <b style="font-size:18px">おせっかい婆さんのお見合い案内</b>
-      <div class="small" style="margin:8px 0">「いい人がいるのよ〜。お見合いしてみない？」<br>選べるのは${ev.hour+1}時までです。</div>
-      <button class="btn" id="event-match" style="background:#ec407a;width:100%">💒 お見合いする</button>
+      <div class="small" style="margin:8px 0">「いい人がいるのよ〜。この子はどう？」<br>選べるのは${ev.hour+1}時までです。</div>
+      <div style="width:45%;max-width:180px;margin:0 auto">${partnerSVG}</div>
+      <div style="margin:8px 0"><b>${TRIBES[partner.tribe].label}・${SEX_LABEL[partner.sex]}</b></div>
+      <button class="btn" id="event-match" style="background:#ec407a;width:100%">💒 この人とお見合いする</button>
       <button class="btn gray" id="event-decline" style="width:100%;margin-top:8px">お見合いしない</button>
     </div>`;
   }
@@ -3243,7 +3254,7 @@ function bindEventCard(ev){
     savePet();renderPet();
   };
   const match=$("#event-match");
-  if(match)match.onclick=acceptMatchmaking;
+  if(match)match.onclick=()=>{const p=timedMatchPartner(ev);pet.timedMatch=null;acceptMatchmaking(p)};
   document.querySelectorAll("[data-vendor-buy]").forEach(b=>b.onclick=()=>{
     const k=b.dataset.vendorBuy,it=VENDOR_ITEMS[k];
     if(market.coins<it.price)return;
@@ -4825,6 +4836,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2027-01-01-match-partner",date:"2027-01-01",title:"👵 お見合い相手の姿が見えるようになりました",
+   body:"おせっかい婆さんの案内で、お見合い相手の姿と種族を見てから選べるようになりました。"},
   {id:"2026-12-31-sns-links",date:"2026-12-31",title:"📣 設定から公式SNSへ行けるようになりました",
    body:"設定画面にXとTikTokへのリンクを追加しました。更新情報やイベントのお知らせを投稿しています。"},
   {id:"2026-12-31-weekly-fix",date:"2026-12-31",title:"🎯 ウィークリーミッションの進捗を直しました",
