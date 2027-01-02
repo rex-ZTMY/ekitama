@@ -3322,7 +3322,9 @@ function renderPet(){
     if(!matchmakingEligible()||pet.child||pet.partner){pet.cardMatch=null;savePet()}
     else{
       const partner=pet.cardMatch;
-      const partnerSVG=petSVGFor({tribe:partner.tribe,sex:partner.sex,stage:4,form:3,old:false,mood:"happy"});
+      const partnerSVG=partner.hatenaChild
+        ?`<svg viewBox="0 0 300 300" style="width:100%"><ellipse cx="150" cy="165" rx="95" ry="105" fill="#37474f"/><text x="150" y="205" text-anchor="middle" font-size="110" font-weight="bold" fill="#eceff1">？</text></svg>`
+        :petSVGFor({tribe:partner.tribe,sex:partner.sex,stage:4,form:3,old:false,mood:"happy"});
       el.innerHTML=`
       <div class="card" style="text-align:center">
         <b style="font-size:18px">${pet.nameSet?esc(pet.name):"（名前未定）"}</b>
