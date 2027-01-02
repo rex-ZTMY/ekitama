@@ -3275,7 +3275,7 @@ function renderPet(){
     el.innerHTML=`<div class="card" style="text-align:center">
       <b style="font-size:18px">😭 泣いています…</b>
       <div class="petstage cry-shake" id="crying-stage" style="cursor:pointer">${petSVG()}<div class="healthoverlay">😭</div></div>
-      <div class="small">キャラをタップして、名前を付けてあげてください。</div>
+      <div class="small">${TRIBES[pet.tribe].label}・${SEX_LABEL[pet.sex]}の子です。<br>キャラをタップして、名前を付けてあげてください。</div>
       <div id="crying-name" style="display:none;margin-top:12px">
         <input id="petname" maxlength="12" placeholder="名前を入力（12文字まで）">
         <button class="btn orange" id="pet-naming">この名前にする</button>
@@ -4838,6 +4838,8 @@ async function redeemSerial(code){
   toast(`🎁 ${entry.title?`「${entry.title}」`:"シリアルコード"}の引換が完了しました：${rewards.join("・")}`,null,null,10000,"serial:ok:"+Date.now());
 }
 const NEWS=[
+  {id:"2027-01-03-naming-sex",date:"2027-01-03",title:"🥚 名前を付ける時にオス・メスが分かるようになりました",
+   body:"世代交代で泣いている子の名前を付ける画面でも、種族とオス・メスが表示されます。"},
   {id:"2027-01-01-match-partner",date:"2027-01-01",title:"👵 お見合い相手の姿が見えるようになりました",
    body:"おせっかい婆さんの案内で、お見合い相手の姿と種族を見てから選べるようになりました。"},
   {id:"2026-12-31-sns-links",date:"2026-12-31",title:"📣 設定から公式SNSへ行けるようになりました",
